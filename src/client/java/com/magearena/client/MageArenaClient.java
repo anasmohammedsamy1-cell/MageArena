@@ -22,6 +22,7 @@ public final class MageArenaClient implements ClientModInitializer {
 	private static final Identifier MANA_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "mana_bar");
 	private static final Identifier VOICE_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "voice_mic");
 	private static final Identifier BOOK_DIAG_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "book_diagnostics");
+	private static final Identifier FX_BUDGET_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "fx_budget");
 
 	@Override
 	public void onInitializeClient() {
@@ -32,12 +33,24 @@ public final class MageArenaClient implements ClientModInitializer {
 						com.magearena.client.book.BookCastState.onCast(
 								payload.casterEntityId(), payload.spellId(), payload.level(),
 								payload.fizzle(), payload.cooldownTicks())));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FxEventPayload.TYPE,
+				(payload, context) -> context.client().execute(() ->
+						com.magearena.client.fx.ClientFxEngine.handle(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
 
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 			ClientPlayNetworking.registerGlobalReceiver(OpenBookTuningPayload.TYPE, (payload, context) ->
 					context.client().setScreenAndShow(new BookTuningScreen(context.client().gui.screen())));
+			ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FxPreviewPayload.TYPE, (payload, context) ->
+					context.client().execute(() -> {
+						if (payload.stop()) {
+							com.magearena.client.fx.FxPreviewController.stop();
+						} else {
+							com.magearena.client.fx.FxPreviewController.start(
+									payload.spellId(), payload.level(), payload.slowMotion(), payload.loop());
+						}
+					}));
 		}
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -47,10 +60,16 @@ public final class MageArenaClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientMana.reset();
 			com.magearena.client.book.BookCastState.clear();
+			com.magearena.client.fx.ClientFxEngine.reset();
+			com.magearena.client.fx.FxPreviewController.stop();
+			com.magearena.client.fx.ScreenShakeService.reset(client.player);
 			VoiceController.get().onDisconnect();
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			VoiceController.get().setWindowFocused(client.isWindowActive());
+			if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+				com.magearena.client.fx.FxPreviewController.tick(client);
+			}
 			// First-run consent: asked once, when the player first reaches a world with no answer yet.
 			if (client.player != null && client.gui.screen() == null
 					&& VoiceSettings.consent() == VoiceSettings.Consent.UNSET) {
@@ -62,6 +81,7 @@ public final class MageArenaClient implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, VOICE_HUD_ID, new VoiceHud());
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 			HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BOOK_DIAG_HUD_ID, com.magearena.client.book.BookDiagnostics.HUD);
+			HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, FX_BUDGET_HUD_ID, com.magearena.client.fx.FxPreviewController.BUDGET_HUD);
 		}
 		// Third-person floating Spell Book layer (F5 and other players' view, S03b).
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register(

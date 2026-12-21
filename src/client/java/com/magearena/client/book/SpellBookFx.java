@@ -56,11 +56,11 @@ public final class SpellBookFx {
 				spawnBurst(level, bookPos, ParticleTypes.END_ROD, count, 0.16, 0.08);
 			}
 			case FIZZLE -> {
-				// Burnt-edge fizzle puff (spec 04) + dull extinguish sound.
-				spawnBurst(level, bookPos, ParticleTypes.SMOKE, 10, 0.12, 0.02);
-				spawnBurst(level, bookPos, ParticleTypes.ASH, 6, 0.14, 0.01);
-				level.playLocalSound(bookPos.x, bookPos.y, bookPos.z, SoundEvents.FIRE_EXTINGUISH,
-						SoundSource.PLAYERS, 0.45F, 0.65F, false);
+				// Fizzle smoke/ash/sound plays through ClientFxEngine (budgeted S2C FxSync.sendFizzle).
+				if (mc.player != null) {
+					com.magearena.client.fx.ClientFxEngine.play(level, mc.player,
+							com.magearena.fx.FxKind.FIZZLE, spellId, 1, bookPos, Vec3.ZERO, false, false, false);
+				}
 			}
 			default -> {
 			}

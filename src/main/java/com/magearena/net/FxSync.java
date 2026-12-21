@@ -1,0 +1,88 @@
+package com.magearena.net;
+
+import com.magearena.fx.FxKind;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Registers and broadcasts {@link FxEventPayload} (and dev-only {@link FxPreviewPayload}).
+ * Safe to invoke during GameTests with mock players or null connections.
+ */
+public final class FxSync {
+	private static final double BROADCAST_RADIUS = 72.0;
+
+	private FxSync() {
+	}
+
+	public static void register() {
+		PayloadTypeRegistry.clientboundPlay().register(FxEventPayload.TYPE, FxEventPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FxPreviewPayload.TYPE, FxPreviewPayload.CODEC);
+	}
+
+	public static void sendCastBook(ServerPlayer caster, String spellId, int level, Vec3 bookPos, Vec3 dir, boolean helix) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE
+				| (helix ? FxEventPayload.FLAG_HELIX : 0);
+		broadcastAround((ServerLevel) caster.level(), bookPos, new FxEventPayload(
+				FxKind.CAST_BOOK.id(), spellId, level,
+				bookPos.x, bookPos.y, bookPos.z,
+				dir.x, dir.y, dir.z,
+				caster.getId(), flags));
+	}
+
+	public static void sendTrail(ServerLevel world, String spellId, int level, Vec3 pos, Vec3 dir, boolean helix, boolean playTravelSound) {
+		int flags = (helix ? FxEventPayload.FLAG_HELIX : 0) | (playTravelSound ? FxEventPayload.FLAG_WITH_SOUND : 0);
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.MISSILE_TRAIL.id(), spellId, level,
+				pos.x, pos.y, pos.z,
+				dir.x, dir.y, dir.z,
+				-1, flags));
+	}
+
+	public static void sendSplit(ServerLevel world, String spellId, int level, Vec3 pos, Vec3 dir) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE | FxEventPayload.FLAG_HELIX;
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.MISSILE_SPLIT.id(), spellId, level,
+				pos.x, pos.y, pos.z,
+				dir.x, dir.y, dir.z,
+				-1, flags));
+	}
+
+	public static void sendHit(ServerLevel world, String spellId, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.MISSILE_HIT.id(), spellId, level,
+				pos.x, pos.y, pos.z,
+				0.0, 0.0, 0.0,
+				-1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendFizzle(ServerPlayer caster, String spellId, Vec3 bookPos) {
+		broadcastAround((ServerLevel) caster.level(), bookPos, new FxEventPayload(
+				FxKind.FIZZLE.id(), spellId, 1,
+				bookPos.x, bookPos.y, bookPos.z,
+				0.0, 0.0, 0.0,
+				caster.getId(), FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void broadcastAround(ServerLevel world, Vec3 pos, FxEventPayload payload) {
+		if (world == null) {
+			return;
+		}
+		try {
+			double maxSq = BROADCAST_RADIUS * BROADCAST_RADIUS;
+			for (ServerPlayer player : PlayerLookup.world(world)) {
+				if (player.connection == null || !ServerPlayNetworking.canSend(player, FxEventPayload.TYPE)) {
+					continue;
+				}
+				if (player.position().distanceToSqr(pos) <= maxSq) {
+					ServerPlayNetworking.send(player, payload);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
+	}
+}

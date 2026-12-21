@@ -78,9 +78,25 @@ public final class MageCommands {
 								.executes(ctx -> setMana(ctx, IntegerArgument.getInteger(ctx, "amount")))));
 		mage.then(Commands.literal("voice").executes(MageCommands::openVoice));
 		if (DevBuildFlags.DEV_TOOLS) {
-			// Dev builds only: give a Spell Book, and open the live tuning panel (session-only values).
+			// Dev builds only: give a Spell Book, open live tuning panel, and preview spell FX (no cost, no cooldown).
 			mage.then(Commands.literal("book").executes(MageCommands::giveBook)
 					.then(Commands.literal("tune").executes(MageCommands::openBookTuning)));
+			var fx = Commands.literal("fx")
+					.then(Commands.literal("stop").executes(MageCommands::stopFxPreview));
+			for (String id : com.magearena.fx.SpellBookPalette.allIds()) {
+				fx.then(Commands.literal(id)
+						.then(Commands.argument("level", IntegerArgument.integer(1, 3))
+								.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), false, false))
+								.then(Commands.literal("slow")
+										.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), true, false))
+										.then(Commands.literal("loop")
+												.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), true, true))))
+								.then(Commands.literal("loop")
+										.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), false, true))
+										.then(Commands.literal("slow")
+												.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), true, true))))));
+			}
+			mage.then(fx);
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -160,6 +176,29 @@ public final class MageCommands {
 		int mana = com.magearena.core.PlayerMana.mana(player);
 		int max = com.magearena.core.PlayerMana.maxMana(player);
 		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.mana.set", mana, max), false);
+		return 1;
+	}
+
+	/** Dev-only FX preview (no mana, no cooldown, no damage). Supports slow motion and looping. */
+	private static int sendFxPreview(CommandContext<CommandSourceStack> ctx, String spellId, int level,
+			boolean slow, boolean loop) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		if (!ServerPlayNetworking.canSend(player, com.magearena.net.FxPreviewPayload.TYPE)) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.fx.command.needs_mod"));
+			return 0;
+		}
+		ServerPlayNetworking.send(player, new com.magearena.net.FxPreviewPayload(spellId, level, slow, loop, false));
+		String flags = (slow ? " slow" : "") + (loop ? " loop" : "");
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.fx.command.started", spellId, level, flags), false);
+		return 1;
+	}
+
+	private static int stopFxPreview(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		if (ServerPlayNetworking.canSend(player, com.magearena.net.FxPreviewPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new com.magearena.net.FxPreviewPayload("", 1, false, false, true));
+		}
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.fx.command.stopped"), false);
 		return 1;
 	}
 

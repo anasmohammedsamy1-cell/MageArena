@@ -7,12 +7,9 @@ import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
 import com.magearena.core.PlayerMana;
 import com.magearena.config.MageArenaConfig;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -102,9 +99,7 @@ public final class CastService {
 		double[] off = com.magearena.fx.BookMath.bookWorldOffset(player.getYRot(),
 				book.forward, book.right, book.down, book.hoverHeight);
 		Vec3 pos = eye.add(off[0], off[1], off[2]);
-		level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y, pos.z, 10, 0.12, 0.12, 0.12, 0.02);
-		level.sendParticles(ParticleTypes.ASH, pos.x, pos.y, pos.z, 6, 0.14, 0.10, 0.14, 0.01);
-		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 0.6f);
+		com.magearena.net.FxSync.sendFizzle(player, spell.id(), pos);
 		com.magearena.net.BookCastSync.sendFizzle(player, spell.id(), 1);
 		feedback(player, spell.id(), "mage_arena.spell.fizzle", name, mana, cost);
 	}

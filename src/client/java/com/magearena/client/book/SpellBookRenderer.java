@@ -71,6 +71,7 @@ public final class SpellBookRenderer {
 				player.setXRot((float) BookMath.clamp(player.getXRot() + appliedKickDegrees, -90.0, 90.0));
 				appliedKickDegrees = 0.0F;
 			}
+			com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 			springInit = false;
 			lastLevel = null;
 			attachReady = false;
@@ -80,6 +81,7 @@ public final class SpellBookRenderer {
 			springInit = false;
 			lastLevel = mc.level;
 			appliedKickDegrees = 0.0F;
+			com.magearena.client.fx.ScreenShakeService.reset(player);
 		}
 		ItemStackRenderState state = BookGizmos.state(BookGizmos.BOOK);
 		mc.getItemModelResolver().updateForNonLiving(state, BOOK_STACK, ItemDisplayContext.NONE, player);
@@ -98,6 +100,7 @@ public final class SpellBookRenderer {
 			player.setXRot((float) BookMath.clamp(player.getXRot() - kickDelta, -90.0, 90.0));
 			appliedKickDegrees = targetKick;
 		}
+		com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 
 		double bob = BookMath.bobOffset(seconds, BookTuning.get(BookTuning.Param.BOB_AMPLITUDE),
 				BookTuning.get(BookTuning.Param.BOB_PERIOD));

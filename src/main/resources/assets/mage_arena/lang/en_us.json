@@ -153,5 +153,10 @@
   "mage_arena.book.tune.section.spin_cast": "Spin curve & cast feel",
   "mage_arena.book.tune.section.cast_timing": "Cast phase timings & 3P bob",
   "mage_arena.book.tune.section.third_person": "3P Book: position, 3-axis rot & scale",
-  "mage_arena.book.tune.section.toggles": "Toggles, previews & presets"
+  "mage_arena.book.tune.section.toggles": "Toggles, previews & presets",
+  "mage_arena.fx.command.started": "Previewing FX: %s level %s%s",
+  "mage_arena.fx.command.stopped": "Stopped FX preview.",
+  "mage_arena.fx.command.needs_mod": "FX preview needs the Mage Arena client mod.",
+  "mage_arena.fx.hud.budget": "FX particles: %s / %s (LOD %s)",
+  "mage_arena.fx.hud.preview": "FX mode: %s"
 }

@@ -74,6 +74,9 @@ public final class MagicMissileSpell implements Spell {
 		Vec3 aim = first == null ? look : MissileTargeting.aimPoint(first).subtract(start).normalize();
 		UUID firstId = first == null ? null : first.getUUID();
 
+		// S03c: broadcast cast FX (3 glows at book, tier rings, light/strong shake, whistle sound).
+		com.magearena.net.FxSync.sendCastBook(caster, ID, level.number(), start, aim, level == SpellLevel.III);
+
 		CastBudget budget = new CastBudget(particleBudget(cfg, level));
 		if (level == SpellLevel.III) {
 			// One unified bolt: seven missiles evenly spaced around the helix.
@@ -82,7 +85,7 @@ public final class MagicMissileSpell implements Spell {
 				members.add(new Missile(damage, 2 * Math.PI * i / count));
 			}
 			Bolt bolt = new Bolt(world, casterId, true, start, aim.scale(mm.speedBlocksPerTick), firstId,
-					mm.lifetimeTicks, members, budget);
+					mm.lifetimeTicks, members, budget, level.number());
 			MissileManager.spawn(bolt);
 			return;
 		}
@@ -93,7 +96,7 @@ public final class MagicMissileSpell implements Spell {
 			Vec3 dir = rotateY(aim, Math.toRadians(offset));
 			List<Missile> single = List.of(new Missile(damage, 0.0));
 			Bolt bolt = new Bolt(world, casterId, false, start, dir.scale(mm.speedBlocksPerTick), firstId,
-					mm.lifetimeTicks, single, budget);
+					mm.lifetimeTicks, single, budget, level.number());
 			if (!MissileManager.spawn(bolt)) {
 				break;
 			}

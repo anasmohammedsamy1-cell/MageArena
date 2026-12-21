@@ -2,15 +2,12 @@ package com.magearena.spell.missile;
 
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
-import com.magearena.spell.CastBudget;
+import com.magearena.net.FxSync;
 import com.magearena.spell.SpellDamage;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -152,12 +149,14 @@ public final class MissileManager {
 				continue;
 			}
 			if (target != null && target.isAlive() && target.getBoundingBox().inflate(mm.hitMargin).contains(pos)) {
-				hit(level, caster, target, m.damage, pos);
+				hit(level, caster, target, m.damage, pos, b.spellLevel);
 				it.remove();
 				continue;
 			}
 			if (b.budget.spend(1)) {
-				level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+				boolean isHelix = b.members.size() > 1 || b.spellLevel >= 3;
+				boolean travelWhistle = isHelix && (b.age % 6 == 0) && m == b.members.get(0);
+				FxSync.sendTrail(level, MagicMissileSpell.ID, b.spellLevel, pos, dir, isHelix, travelWhistle);
 			}
 		}
 		return b.members.isEmpty() ? List.of() : List.of(b);
@@ -165,6 +164,7 @@ public final class MissileManager {
 
 	/** Splits a unified bolt into one stream per target, up to its member count. The nearest gets the remainder. */
 	private static List<Bolt> split(Bolt b, List<LivingEntity> targets) {
+		FxSync.sendSplit(b.level, MagicMissileSpell.ID, b.spellLevel, b.center, b.velocity.normalize());
 		int streams = Math.min(targets.size(), b.members.size());
 		int[] sizes = MissileMath.splitSizes(b.members.size(), streams);
 		List<Bolt> out = new ArrayList<>(streams);
@@ -180,14 +180,14 @@ public final class MissileManager {
 	/**
 	 * One missile hits. Each missile is its own hit: the damage cooldown is cleared first, otherwise the vanilla
 	 * window would merge simultaneous missiles into one (spec 05: each missile keeps its own damage).
+	 * No blast or area damage — only a small non-damaging hit puff and chime.
 	 */
-	private static void hit(ServerLevel level, ServerPlayer caster, LivingEntity target, float damage, Vec3 pos) {
+	private static void hit(ServerLevel level, ServerPlayer caster, LivingEntity target, float damage, Vec3 pos, int spellLevel) {
 		DamageSource source = caster == null
 				? SpellDamage.source(level, SpellDamage.MAGIC_DARK, null)
 				: SpellDamage.source(level, SpellDamage.MAGIC_DARK, caster);
 		target.damageCooldownTime = 0;
 		target.hurtServer(level, source, damage);
-		level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 4, 0.1, 0.1, 0.1, 0.02);
-		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.4f, 1.6f);
+		FxSync.sendHit(level, MagicMissileSpell.ID, spellLevel, pos);
 	}
 }

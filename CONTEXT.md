@@ -496,5 +496,37 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Added `Preview cast`, `Preview fizzle`, and `Stay open` toggles to the tuning panel toggles page.
   - Book now stays open after finishing a cast/attack by default (`bookStayOpen = 1.0`, tracked per entity in `BookCastState.hasCastOpen`) in both first person and third person.
 
+## S03b ACCEPTED by human (2026-12-21)
+- **Status:** Accepted ("S03b build is green and I tested it. S03b is accepted."). No extra test-note defects recorded yet (placeholder left blank). All tuned S03a/S03b defaults (`bookDefaultsVersion = 3`, 55 params) and hard hand rules (spin only, zero dip/translation, book stays open after cast) preserved verbatim.
 
-
+## S03c: Classic MC pixel-art pass (Task A) + FX framework, Magic Missile final look & `/mage fx` (Task B)
+- **Decisions from human:**
+  - Classic Minecraft pixel art (`16×16` items/particles/mic icons, `64×32` open book entity texture, hard pixels, limited palette per sprite, no anti-aliasing).
+  - Generator source-of-truth in `tools/art/` (`sprites.py` palette-indexed pixel maps + `generate_art.py` pure-stdlib PNG/contact-sheet generator). PNGs committed. Override rule: replace any PNG at exact path & size with zero code changes.
+  - Zero audio files created yet — compose from layered vanilla `SoundEvents`; future custom sound wishlist recorded in `docs/ART_SPEC.md`.
+  - Voice behavior untouched (only `VoiceHud` icon rectangles replaced with `mic_*.png` sprites).
+- **26.4.1 API notes (Task A & B):**
+  - `GuiGraphicsExtractor.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, regionW, regionH, texW, texH)` used for `ManaHud` and `VoiceHud` (`net.minecraft.client.renderer.RenderPipelines`).
+  - `DustParticleOptions(int rgb, float scale)` used for colour-accurate spec 04 spell palettes.
+  - `ClientFxEngine.unwrap(...)` overloaded for both `SoundEvent` and `Holder<SoundEvent>` so vanilla sound fields work regardless of holder wrapping in MC 26.4.1.
+  - `FxEventPayload` & `FxPreviewPayload` encoded with `StreamCodec.of(...)` (avoids composite arity limits).
+  - `/mage fx` registers literal spell branches from `SpellBookPalette.allIds()` (no `StringArgumentType`).
+  - *Note on old `spell_book_3d.png`:* the previous 64×32 texture had covers/pages outside vanilla `BookModel` UV regions (`[0..33, 0..18]`). Rebuilt to exact vanilla `BookModel.createBodyLayer()` UV boxes with purple leather, gold trim, gem/rune, ribbed spine, and horizontal cream ink lines.
+- **Task A files added / updated:**
+  - `tools/art/sprites.py`, `tools/art/generate_art.py` (44 PNG sprites, 10 `assets/mage_arena/particles/*.json` definitions, 2 × 8× contact sheets).
+  - `docs/ART_SPEC.md`, `docs/art-preview/{contact_sheet_neutral.png,contact_sheet_dark.png,README.md}`.
+  - `src/main/resources/assets/mage_arena/textures/{item/spell_book.png, entity/spell_book_3d.png, particle/*.png, gui/mana_bar_*.png, gui/mic_*.png}`.
+  - `src/client/java/com/magearena/client/ManaHud.java`, `src/client/java/com/magearena/voice/VoiceHud.java`.
+- **Task B files added / updated:**
+  - Pure FX framework (`com.magearena.fx`): `FxKind.java`, `FxTier.java`, `FxEmitters.java` (`ring`/`helix`/`sphere`/`tripleGlow`), `FxBudgetTracker.java` (1 s rolling window, 300/450/600 config budget, LOD 1.0/0.5/0.25/0.0 at 24/48/64 m), `ScreenShakeMath.java` (radius falloff, level scaling, strictly 0 under `reduceMotion`), `FxSoundSpec.java` (layered vanilla SoundEvents; light whistle for Magic Missile), `SpellBookPalette.allIds()`.
+  - Unit tests: `src/test/java/com/magearena/fx/FxFrameworkTest.java`.
+  - Networking: `FxEventPayload.java`, `FxPreviewPayload.java`, `FxSync.java` (registered in `MageArena.java`).
+  - Client FX runtime: `ClientFxEngine.java`, `ScreenShakeService.java`, `FxPreviewController.java` (slow-mo 0.35×, loop, dev-only particle budget overlay), wired into `MageArenaClient.java`, `SpellBookRenderer.java`, and `SpellBookFx.java` (fizzle routed once cleanly).
+  - Gameplay integration (damage rules & non-explosive rule unchanged): `Bolt.java` (`spellLevel`), `MagicMissileSpell.java` (`sendCastBook`), `MissileManager.java` (`sendTrail`, `sendSplit`, `sendHit`), `CastService.java` (`sendFizzle`).
+  - Dev command: `/mage fx <spell> <level> [slow] [loop]` and `/mage fx stop` inside `DevBuildFlags.DEV_TOOLS` in `MageCommands.java`.
+  - Lang & CI: `en_us.json` (`mage_arena.fx.*`), `.github/workflows/build.yml` (artifact `S03c-delivery-universal` + jar checks for particle/GUI assets + copies `ART_SPEC.md` and contact sheets).
+  - Delivery docs: `docs/checklists/S03c.md`, `outputs/deliveries/S03c/{INSTALL.md,S03c-checklist.md}`.
+- **Honestly NOT yet verified:**
+  - Container has no JDK 25, no display, and no `.git` remote: compile, JUnit, GameTests, release-mode compile (`-Pmagearena.release=true`), universal jar packaging, and `SHA256SUMS.txt` must run via **GitHub Actions** after pushing.
+  - Visual alignment of the redrawn 64×32 `BookModel` UV texture in 1P & 3P, `ManaHud`/`VoiceHud` sprite rendering, particle look/FPS at levels I/II/III, whistle sound balance, `ScreenShakeService` feel (`reduceMotion` on & off), and `/mage fx` overlay layout all require in-game verification.
+  - Custom `SimpleParticleType` registration binding the shipped `particles/*.json` PNGs directly into the MC 26.4.1 particle engine is deferred until verified via `javap`/runtime; current client emits colour-accurate `DustParticleOptions` + vanilla `ParticleTypes`.

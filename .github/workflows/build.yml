@@ -1,4 +1,4 @@
-name: Build, verify, and package (S03a/S03b)
+name: Build, verify, and package (S03c)
 
 on:
   push:
@@ -67,6 +67,19 @@ jobs:
             "assets/mage_arena/lang/en_us.json" \
             "assets/mage_arena/textures/item/spell_book.png" \
             "assets/mage_arena/textures/entity/spell_book_3d.png" \
+            "assets/mage_arena/textures/particle/magic_missile_0.png" \
+            "assets/mage_arena/textures/particle/hit_puff_0.png" \
+            "assets/mage_arena/textures/particle/ring_0.png" \
+            "assets/mage_arena/textures/particle/glow_0.png" \
+            "assets/mage_arena/textures/particle/spark_0.png" \
+            "assets/mage_arena/textures/particle/smoke_0.png" \
+            "assets/mage_arena/textures/particle/paper_fleck_0.png" \
+            "assets/mage_arena/textures/particle/frost_0.png" \
+            "assets/mage_arena/textures/particle/ember_0.png" \
+            "assets/mage_arena/textures/gui/mana_bar_bg.png" \
+            "assets/mage_arena/textures/gui/mana_bar_fill.png" \
+            "assets/mage_arena/textures/gui/mic_listening.png" \
+            "assets/mage_arena/particles/magic_missile.json" \
             "assets/mage_arena/voice/variant.properties" \
             "data/mage_arena/tags/entity_type/bosses.json" \
             "data/mage_arena/tags/entity_type/nether_mobs.json"; do
@@ -80,16 +93,17 @@ jobs:
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
-          cp outputs/deliveries/S03b/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
-          cp docs/checklists/S03b.md delivery-out/S03b-checklist.md 2>/dev/null || true
-          cp outputs/deliveries/S03a/INSTALL.md delivery-out/S03a-INSTALL.md 2>/dev/null || true
-          cp docs/checklists/S03a.md delivery-out/S03a-checklist.md 2>/dev/null || true
+          cp outputs/deliveries/S03c/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
+          cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
+          cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
+          cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
+          cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
 
-      - name: Upload S03b universal delivery artifact
+      - name: Upload S03c universal delivery artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S03b-delivery-universal
+          name: S03c-delivery-universal
           path: delivery-out/**
           if-no-files-found: warn
 

@@ -63,4 +63,9 @@ public final class SpellBookPalette {
 	public static int count() {
 		return BY_ID.size();
 	}
+
+	/** All spell IDs in spec 04 palette order (used by dev-only /mage fx preview command). */
+	public static java.util.List<String> allIds() {
+		return java.util.List.copyOf(BY_ID.keySet());
+	}
 }

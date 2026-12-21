@@ -36,6 +36,7 @@ public final class MageArena implements ModInitializer {
 		MageAttachments.register();
 		ManaSync.register();
 		com.magearena.net.BookCastSync.register();
+		com.magearena.net.FxSync.register();
 		VoiceNetworking.register();
 		PayloadTypeRegistry.clientboundPlay().register(OpenBookTuningPayload.TYPE, OpenBookTuningPayload.CODEC);
 		SpellBook.register();
