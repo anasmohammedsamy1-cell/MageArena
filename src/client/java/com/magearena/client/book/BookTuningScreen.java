@@ -48,11 +48,28 @@ public final class BookTuningScreen extends Screen {
 			int y = TOP + i * ROW_HEIGHT;
 			Component label = Component.translatable("mage_arena.book.tune." + p.key());
 			EditBox box = new EditBox(font, px + 180, y, 70, 16, label);
+			String initial = formatCompact(BookTuning.get(p));
 			box.setMaxLength(16);
-			box.setValue(formatCompact(BookTuning.get(p)));
+			box.setValue(initial);
 			box.setTextColor(BookTuning.overridden(p) ? 0xFFFFD27F : 0xFFFFFFFF);
-			box.setFilter(BookTuningScreen::isNumericInput);
-			box.setResponder(text -> onNumberTyped(p, box, text));
+			String[] prev = {initial};
+			boolean[] updating = {false};
+			box.setResponder(text -> {
+				if (updating[0]) {
+					return;
+				}
+				if (!isNumericInput(text)) {
+					updating[0] = true;
+					try {
+						box.setValue(prev[0]);
+					} finally {
+						updating[0] = false;
+					}
+					return;
+				}
+				prev[0] = text;
+				onNumberTyped(p, box, text);
+			});
 			addRenderableWidget(box);
 			valueBoxes.add(box);
 		}
