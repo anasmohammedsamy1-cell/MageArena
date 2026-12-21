@@ -36,6 +36,11 @@ public final class BookVisualMath {
 	 * </ul>
 	 */
 	public static int bookTintArgb(CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette) {
+		return bookTintArgb(cast, cooldownDim, palette, 0.35);
+	}
+
+	public static int bookTintArgb(CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
+			double glowBlend) {
 		double dim = BookMath.clamp(cooldownDim, 0.0, 1.0);
 		double r = 1.0 - dim * 0.45;
 		double g = 1.0 - dim * 0.45;
@@ -49,7 +54,7 @@ public final class BookVisualMath {
 		} else if (cast.glowIntensity() > 0.0 && palette != null) {
 			double glow = BookMath.clamp(cast.glowIntensity(), 0.0, 1.0);
 			// Blend lightly toward spell accent so the purple/gold binding stays recognisable.
-			double blend = 0.35 * glow;
+			double blend = BookMath.clamp(glowBlend, 0.0, 1.0) * glow;
 			double pr = 0.55 + 0.45 * palette.primaryR();
 			double pg = 0.55 + 0.45 * palette.primaryG();
 			double pb = 0.55 + 0.45 * palette.primaryB();
@@ -69,9 +74,25 @@ public final class BookVisualMath {
 	 * Idle keeps a subtle 0.08 crack so the floating book reads as alive rather than a rigid brick.
 	 */
 	public static float modelOpenness(CastSequence.Sample cast) {
-		double raw = cast.phase() == CastSequence.Phase.IDLE
-				? 0.08
-				: Math.max(0.08, BookMath.clamp(cast.openAmount(), 0.0, 1.0));
+		return modelOpenness(cast, 0.08, 1.0, false);
+	}
+
+	/**
+	 * Maps cast state and open settings into vanilla {@code BookModel} openness.
+	 * When {@code keepOpenNow} is true (after finishing a cast with stay-open enabled), the book stays open
+	 * at {@code castOpen} instead of closing back down to {@code idleOpen}.
+	 */
+	public static float modelOpenness(CastSequence.Sample cast, double idleOpen, double castOpen, boolean keepOpenNow) {
+		double idle = BookMath.clamp(idleOpen, 0.0, 1.0);
+		double openTarget = BookMath.clamp(castOpen, 0.0, 1.0);
+		double raw;
+		if (cast.phase() == CastSequence.Phase.IDLE) {
+			raw = keepOpenNow ? openTarget : idle;
+		} else if (cast.phase() == CastSequence.Phase.FIZZLE) {
+			raw = Math.max(keepOpenNow ? openTarget : idle, BookMath.clamp(cast.openAmount(), 0.0, 1.0));
+		} else {
+			raw = Math.max(keepOpenNow ? openTarget : idle, BookMath.clamp(cast.openAmount(), 0.0, 1.0));
+		}
 		return (float) (raw * MAX_OPENNESS);
 	}
 

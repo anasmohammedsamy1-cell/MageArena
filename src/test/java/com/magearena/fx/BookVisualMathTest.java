@@ -60,4 +60,12 @@ class BookVisualMathTest {
 		CastSequence.Sample peakCharge = CastSequence.sampleCast(0.69, 2, 3, false);
 		assertEquals(0x00F000F0, BookVisualMath.packedBookLight(peakCharge, 0.5));
 	}
+
+	@Test
+	void keepOpenAfterCastKeepsIdleOpennessAtTarget() {
+		float closedIdle = BookVisualMath.modelOpenness(CastSequence.Sample.IDLE, 0.08, 1.0, false);
+		float stayOpenIdle = BookVisualMath.modelOpenness(CastSequence.Sample.IDLE, 0.08, 1.0, true);
+		assertEquals((float) (0.08 * BookVisualMath.MAX_OPENNESS), closedIdle, 1e-4F);
+		assertEquals((float) BookVisualMath.MAX_OPENNESS, stayOpenIdle, 1e-4F);
+	}
 }

@@ -177,6 +177,41 @@ public final class MageArenaConfig {
 		public double handSpinAxis = 1.0;
 		/** Ease: 0 = sine, 1 = smoothstep. Proposal. */
 		public double handSpinEase = 0.0;
+
+		/** Additional first-person book rotation (degrees) applied after tiltDegrees (X). */
+		public double bookRotY = 0.0;
+		public double bookRotZ = 0.0;
+		/** 1 = keep the 3D book open after finishing a cast/attack; 0 = close back to idleOpenness. */
+		public double bookStayOpen = 1.0;
+		/** 3D book openness (0..1) before the first cast or when bookStayOpen is 0. */
+		public double bookIdleOpen = 0.08;
+		/** 3D book openness (0..1) during charge/release and when kept open after a cast. */
+		public double bookCastOpen = 1.0;
+
+		/** Cast animation timing & curves (S03b, spec 04). */
+		public double castSpeed = 1.0;
+		public double castFlashSeconds = 0.15;
+		public double castFlipSeconds = 0.35;
+		public double castChargeSeconds = 0.20;
+		public double castReleaseSeconds = 0.10;
+		public double castRecoilSeconds = 0.25;
+		public double castFizzleSeconds = 0.45;
+		public double castFlipPages = 4.5;
+		public double castSpinMultiplier = 4.0;
+		public double castKickDegrees = 2.2;
+		public double castRecoilDegrees = 14.0;
+		public double castCooldownDim = 0.65;
+		public double castGlowBlend = 0.35;
+
+		/** Third-person floating book position (avatar-local), 3-axis rotation (deg), scale, and bob multiplier. */
+		public double tpX = 0.55;
+		public double tpY = 0.33;
+		public double tpZ = -0.41;
+		public double tpRotX = -24.5;
+		public double tpRotY = 180.0;
+		public double tpRotZ = 0.0;
+		public double tpScale = 0.62;
+		public double tpBobMultiplier = 1.0;
 	}
 
 	public static final class Chat {

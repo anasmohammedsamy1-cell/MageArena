@@ -489,5 +489,11 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Exact 3D `BookModel` orientation/angles in first person and beside-player offsets in third person (F5) need visual review via screenshots / in-game checklist.
   - Screenshot assertions in `visual-rig.yml`, per-class GameTest batching, and 10× flaky zombie test check remain pending.
   - Full FX framework, final Magic Missile look, and `/mage fx` remain in S03c.
+- **S03b tuning & stay-open update (2026-12-21, human request):**
+  - Replaced `-`/`+` buttons in `BookTuningScreen` with live numeric `EditBox` text inputs (gold when overridden, red on incomplete/invalid input).
+  - Exposed **every** book, hand, 3-axis rotation (`tiltDegrees`/`bookRotY`/`bookRotZ`, `handRotX/Y/Z`, `tpRotX/Y/Z`), position (`forward`/`right`/`down`/`hover`, `handX/Y/Z`, `holdX/Y/Z`, `tpX/Y/Z`), bob/sway/spring/spin, openness/stay-open, cast timing/curve (`castSpeed`, `castFlashSeconds`, `castFlipSeconds`, `castChargeSeconds`, `castReleaseSeconds`, `castRecoilSeconds`, `castFizzleSeconds`, `castFlipPages`, `castSpinMultiplier`, `castKickDegrees`, `castRecoilDegrees`, `castCooldownDim`, `castGlowBlend`), and third-person (`tpScale`, `tpBobMultiplier`) parameter in `BookTuning`, `MageArenaConfig.Book`, `ConfigValidator`, Copy values, and Save as defaults — preserving all S03a Final defaults verbatim (`bookDefaultsVersion = 3` unchanged).
+  - Added `Preview cast`, `Preview fizzle`, and `Stay open` toggles to the tuning panel toggles page.
+  - Book now stays open after finishing a cast/attack by default (`bookStayOpen = 1.0`, tracked per entity in `BookCastState.hasCastOpen`) in both first person and third person.
+
 
 

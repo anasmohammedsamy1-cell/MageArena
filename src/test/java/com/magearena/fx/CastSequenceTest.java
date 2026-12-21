@@ -90,4 +90,11 @@ class CastSequenceTest {
 		assertEquals(0.0, CastSequence.cooldownDim(0.0, 6.0), EPS);
 		assertEquals(0.0, CastSequence.cooldownDim(3.0, 0.0), EPS);
 	}
+
+	@Test
+	void stayOpenAfterCastKeepsBookOpenDuringRecoil() {
+		CastSequence.Sample recoil = CastSequence.sampleCast(0.98, 1, 3, false, CastSequence.Params.DEFAULT);
+		assertEquals(CastSequence.Phase.RECOIL, recoil.phase());
+		assertEquals(1.0, recoil.openAmount(), EPS);
+	}
 }

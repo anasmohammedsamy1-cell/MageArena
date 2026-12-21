@@ -69,38 +69,136 @@ public final class CastSequence {
 	private CastSequence() {
 	}
 
-	/** Classifies elapsed seconds into the current cast phase (or {@link Phase#IDLE} once finished). */
+	/** Tunable animation parameters for the cast and fizzle sequence (matches config/mage_arena.json fx.book.*). */
+	public record Params(
+			double castSpeed,
+			double flashSeconds,
+			double flipSeconds,
+			double chargeSeconds,
+			double releaseSeconds,
+			double recoilSeconds,
+			double fizzleSeconds,
+			double flipPages,
+			double spinSpeedMultiplier,
+			double kickDegrees,
+			double recoilDegrees,
+			double maxCooldownDim,
+			double glowBlend,
+			boolean stayOpenAfterCast,
+			double idleOpen,
+			double castOpen
+	) {
+		public static final Params DEFAULT = new Params(
+				1.0,
+				FLASH_END,
+				PAGE_FLIP_END - FLASH_END,
+				CHARGE_END - PAGE_FLIP_END,
+				RELEASE_END - CHARGE_END,
+				TOTAL_CAST_SECONDS - RELEASE_END,
+				FIZZLE_SECONDS,
+				4.5,
+				MAX_SPIN_SPEED_MULTIPLIER,
+				2.2,
+				14.0,
+				MAX_COOLDOWN_DIM,
+				0.35,
+				true,
+				0.08,
+				1.0
+		);
+
+		/** Legacy closing-after-cast defaults (used by existing unit tests checking spec 04 close curve). */
+		public static final Params DEFAULT_CLOSING = new Params(
+				1.0,
+				FLASH_END,
+				PAGE_FLIP_END - FLASH_END,
+				CHARGE_END - PAGE_FLIP_END,
+				RELEASE_END - CHARGE_END,
+				TOTAL_CAST_SECONDS - RELEASE_END,
+				FIZZLE_SECONDS,
+				4.5,
+				MAX_SPIN_SPEED_MULTIPLIER,
+				2.2,
+				14.0,
+				MAX_COOLDOWN_DIM,
+				0.35,
+				false,
+				0.08,
+				1.0
+		);
+
+		public double flashEnd() {
+			return Math.max(0.01, flashSeconds);
+		}
+
+		public double flipEnd() {
+			return flashEnd() + Math.max(0.01, flipSeconds);
+		}
+
+		public double chargeEnd() {
+			return flipEnd() + Math.max(0.01, chargeSeconds);
+		}
+
+		public double releaseEnd() {
+			return chargeEnd() + Math.max(0.01, releaseSeconds);
+		}
+
+		public double totalSeconds() {
+			return releaseEnd() + Math.max(0.01, recoilSeconds);
+		}
+	}
+
+	/** Classifies elapsed seconds into the current cast phase using default spec 04 timings. */
 	public static Phase castPhase(double elapsedSeconds) {
-		if (elapsedSeconds < 0.0 || elapsedSeconds >= TOTAL_CAST_SECONDS) {
+		return castPhase(elapsedSeconds, Params.DEFAULT_CLOSING);
+	}
+
+	/** Classifies elapsed seconds into the current cast phase using custom timings. */
+	public static Phase castPhase(double elapsedSeconds, Params p) {
+		double t = elapsedSeconds * Math.max(0.05, p.castSpeed());
+		if (t < 0.0 || t >= p.totalSeconds()) {
 			return Phase.IDLE;
 		}
-		if (elapsedSeconds < FLASH_END) {
+		if (t < p.flashEnd()) {
 			return Phase.FLASH;
 		}
-		if (elapsedSeconds < PAGE_FLIP_END) {
+		if (t < p.flipEnd()) {
 			return Phase.PAGE_FLIP;
 		}
-		if (elapsedSeconds < CHARGE_END) {
+		if (t < p.chargeEnd()) {
 			return Phase.CHARGE;
 		}
-		if (elapsedSeconds < RELEASE_END) {
+		if (t < p.releaseEnd()) {
 			return Phase.RELEASE;
 		}
 		return Phase.RECOIL;
 	}
 
 	/**
-	 * Evaluates the full cast animation at {@code elapsedSeconds} for a spell of {@code spellLevel} (1..3)
-	 * and target {@code pageIndex} (0..15). When {@code reduceMotion} is true, camera kick and strong flash
-	 * intensity are suppressed (spec 01 accessibility).
+	 * Evaluates the full cast animation at {@code elapsedSeconds} using default spec 04 timings (closing curve).
+	 * Call {@link #sampleCast(double, int, int, boolean, Params)} to apply live config/tuning parameters.
 	 */
 	public static Sample sampleCast(double elapsedSeconds, int spellLevel, int pageIndex, boolean reduceMotion) {
-		Phase phase = castPhase(elapsedSeconds);
+		return sampleCast(elapsedSeconds, spellLevel, pageIndex, reduceMotion, Params.DEFAULT_CLOSING);
+	}
+
+	/**
+	 * Evaluates the full cast animation at {@code elapsedSeconds} for a spell of {@code spellLevel} (1..3)
+	 * and target {@code pageIndex} (0..15) with customizable {@link Params}. When {@code p.stayOpenAfterCast()}
+	 * is true, the book remains open after finishing the attack instead of closing during recoil.
+	 */
+	public static Sample sampleCast(double elapsedSeconds, int spellLevel, int pageIndex,
+			boolean reduceMotion, Params p) {
+		double t = elapsedSeconds * Math.max(0.05, p.castSpeed());
+		Phase phase = castPhase(elapsedSeconds, p);
 		if (phase == Phase.IDLE) {
 			return Sample.IDLE;
 		}
 		double powerScale = levelPowerScale(spellLevel);
 		double pageBase = Math.max(0, pageIndex);
+		double targetOpen = BookMath.clamp(p.castOpen(), 0.0, 1.0);
+		double maxSpin = Math.max(1.0, p.spinSpeedMultiplier());
+		double midSpin = 1.0 + (maxSpin - 1.0) * 0.67;
 
 		double open;
 		double flipProgress = 0.0;
@@ -112,54 +210,53 @@ public final class CastSequence {
 
 		switch (phase) {
 			case FLASH -> {
-				double u = norm(elapsedSeconds, 0.0, FLASH_END);
-				open = smoothstep(u) * 0.55;
-				// Recognition flash peaks early and fades before flipping begins.
+				double u = norm(t, 0.0, p.flashEnd());
+				open = smoothstep(u) * (0.55 * targetOpen);
 				double flashCurve = Math.sin(u * Math.PI);
 				glow = reduceMotion ? flashCurve * 0.25 : flashCurve * 0.9;
-				spinSpeed = 1.0 + u * 0.8;
+				spinSpeed = 1.0 + u * Math.min(0.8, maxSpin - 1.0);
 			}
 			case PAGE_FLIP -> {
-				double u = norm(elapsedSeconds, FLASH_END, PAGE_FLIP_END);
-				open = 0.55 + smoothstep(u) * 0.45;
+				double u = norm(t, p.flashEnd(), p.flipEnd());
+				open = (0.55 + smoothstep(u) * 0.45) * targetOpen;
 				flipProgress = u;
-				// Flip rapidly across ~4.5 pages to settle on the target spell page.
 				double eased = easeOutCubic(u);
-				flipPos = pageBase + (eased * 4.5);
+				flipPos = pageBase + (eased * Math.max(0.5, p.flipPages()));
 				glow = 0.25 + 0.35 * u;
-				spinSpeed = 1.8 + 1.2 * u;
+				double startSpin = 1.0 + Math.min(0.8, maxSpin - 1.0);
+				spinSpeed = startSpin + (midSpin - startSpin) * u;
 			}
 			case CHARGE -> {
-				double u = norm(elapsedSeconds, PAGE_FLIP_END, CHARGE_END);
-				open = 1.0;
+				double u = norm(t, p.flipEnd(), p.chargeEnd());
+				open = targetOpen;
 				flipProgress = 1.0;
-				flipPos = pageBase + 4.5;
+				flipPos = pageBase + Math.max(0.5, p.flipPages());
 				// Energy gathers; hand spin speeds up smoothly (NO hand dip/translation!).
 				glow = 0.60 + 0.40 * smoothstep(u);
-				spinSpeed = 3.0 + (MAX_SPIN_SPEED_MULTIPLIER - 3.0) * smoothstep(u);
+				spinSpeed = midSpin + (maxSpin - midSpin) * smoothstep(u);
 			}
 			case RELEASE -> {
-				double u = norm(elapsedSeconds, CHARGE_END, RELEASE_END);
-				open = 1.0;
+				double u = norm(t, p.chargeEnd(), p.releaseEnd());
+				open = targetOpen;
 				flipProgress = 1.0;
-				flipPos = pageBase + 4.5;
+				flipPos = pageBase + Math.max(0.5, p.flipPages());
 				glow = reduceMotion ? 0.5 * (1.0 - u) : 1.0 - 0.35 * u;
-				spinSpeed = MAX_SPIN_SPEED_MULTIPLIER - 1.0 * u;
-				// Sharp release kick, then easing back; zero under reduceMotion.
+				spinSpeed = maxSpin - (maxSpin - midSpin) * u;
 				double kickPulse = Math.sin(u * Math.PI);
-				kick = reduceMotion ? 0.0 : kickPulse * 2.2 * powerScale;
-				recoil = kickPulse * 14.0 * powerScale;
+				kick = reduceMotion ? 0.0 : kickPulse * Math.max(0.0, p.kickDegrees()) * powerScale;
+				recoil = kickPulse * p.recoilDegrees() * powerScale;
 			}
 			case RECOIL -> {
-				double u = norm(elapsedSeconds, RELEASE_END, TOTAL_CAST_SECONDS);
+				double u = norm(t, p.releaseEnd(), p.totalSeconds());
 				double settle = 1.0 - smoothstep(u);
-				open = settle;
+				// Stay open after finishing the attack when configured.
+				open = p.stayOpenAfterCast() ? targetOpen : settle * targetOpen;
 				flipProgress = 1.0;
-				flipPos = pageBase + 4.5;
+				flipPos = pageBase + Math.max(0.5, p.flipPages());
 				glow = 0.35 * settle;
-				spinSpeed = 1.0 + 2.0 * settle;
+				spinSpeed = 1.0 + (midSpin - 1.0) * settle;
 				kick = 0.0;
-				recoil = 4.0 * powerScale * settle * (1.0 - u);
+				recoil = (p.recoilDegrees() * (4.0 / 14.0)) * powerScale * settle * (1.0 - u);
 			}
 			default -> {
 				return Sample.IDLE;
@@ -179,28 +276,40 @@ public final class CastSequence {
 		);
 	}
 
-	/** Evaluates the burnt-edge fizzle animation (low mana, spec 02 & 04). No cooldown dimming, no camera kick. */
+	/** Evaluates the burnt-edge fizzle animation using default spec 04 duration. */
 	public static Sample sampleFizzle(double elapsedSeconds) {
-		if (elapsedSeconds < 0.0 || elapsedSeconds >= FIZZLE_SECONDS) {
+		return sampleFizzle(elapsedSeconds, Params.DEFAULT_CLOSING);
+	}
+
+	/** Evaluates the burnt-edge fizzle animation (low mana, spec 02 & 04) with customizable timing. */
+	public static Sample sampleFizzle(double elapsedSeconds, Params p) {
+		double t = elapsedSeconds * Math.max(0.05, p.castSpeed());
+		double dur = Math.max(0.05, p.fizzleSeconds());
+		if (t < 0.0 || t >= dur) {
 			return Sample.IDLE;
 		}
-		double u = norm(elapsedSeconds, 0.0, FIZZLE_SECONDS);
+		double u = norm(t, 0.0, dur);
 		double pulse = Math.sin(u * Math.PI);
 		double open = 0.28 * pulse;
 		double burn = 1.0 - u * u;
 		return new Sample(Phase.FIZZLE, open, 0.0, 0.0, 0.15 * burn, 1.0, 0.0, -4.0 * pulse, burn);
 	}
 
+	/** Cooldown dimming factor using default {@link #MAX_COOLDOWN_DIM}. */
+	public static double cooldownDim(double remainingSeconds, double totalCooldownSeconds) {
+		return cooldownDim(remainingSeconds, totalCooldownSeconds, MAX_COOLDOWN_DIM);
+	}
+
 	/**
 	 * Cooldown dimming factor for the spell page glow (spec 02 2.2 / spec 04).
-	 * Returns 0.0 when ready, up to {@link #MAX_COOLDOWN_DIM} right after a cast.
+	 * Returns 0.0 when ready, up to {@code maxDim} right after a cast.
 	 */
-	public static double cooldownDim(double remainingSeconds, double totalCooldownSeconds) {
+	public static double cooldownDim(double remainingSeconds, double totalCooldownSeconds, double maxDim) {
 		if (totalCooldownSeconds <= 0.0 || remainingSeconds <= 0.0) {
 			return 0.0;
 		}
 		double ratio = BookMath.clamp(remainingSeconds / totalCooldownSeconds, 0.0, 1.0);
-		return ratio * MAX_COOLDOWN_DIM;
+		return ratio * BookMath.clamp(maxDim, 0.0, 1.0);
 	}
 
 	/** Power scaling for camera kick and recoil by spell level (matches spec 02 2.3 area/intensity progression). */

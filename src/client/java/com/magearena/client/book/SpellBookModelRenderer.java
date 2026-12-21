@@ -57,16 +57,19 @@ public final class SpellBookModelRenderer {
 	 * Returns {@code true} if submitted, or {@code false} if the caller should fall back to the flat item.
 	 */
 	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
-			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette) {
+			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette, boolean keepOpenNow) {
 		BookModel target = model != null ? model : getOrBake(Minecraft.getInstance().getEntityModels());
 		if (target == null) {
 			return false;
 		}
-		float openness = BookVisualMath.modelOpenness(cast);
+		double idleOpen = BookTuning.get(BookTuning.Param.BOOK_IDLE_OPEN);
+		double castOpen = BookTuning.get(BookTuning.Param.BOOK_CAST_OPEN);
+		double glowBlend = BookTuning.get(BookTuning.Param.CAST_GLOW_BLEND);
+		float openness = BookVisualMath.modelOpenness(cast, idleOpen, castOpen, keepOpenNow);
 		float[] flips = BookVisualMath.modelPageFlips(cast);
 		BookModel.State bookState = new BookModel.State(openness, flips[0], flips[1]);
 		int light = BookVisualMath.packedBookLight(cast, cooldownDim);
-		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette);
+		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette, glowBlend);
 		collector.submitModel(
 				target,
 				bookState,

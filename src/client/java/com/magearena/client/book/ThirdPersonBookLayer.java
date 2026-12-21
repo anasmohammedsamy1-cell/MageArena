@@ -42,27 +42,34 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 		double seconds = now / 1.0e9;
 
 		MageArenaConfig cfg = ConfigManager.get();
-		MageArenaConfig.Book book = cfg.fx.book;
 		boolean reduceMotion = cfg.accessibility.reduceMotion;
 
 		CastSequence.Sample cast = BookCastState.sample(entityId, now, reduceMotion, SpellBookFx::onEnterPhase);
 		double cooldownDim = BookCastState.cooldownDim(entityId, now);
 		SpellBookPalette.Entry palette = BookCastState.activePalette(entityId);
-		double bob = BookMath.bobOffset(seconds, book.bobAmplitude, book.bobPeriodSeconds);
+		boolean keepOpen = BookCastState.isKeptOpen(entityId);
+		double bob = BookMath.bobOffset(seconds,
+				BookTuning.get(BookTuning.Param.BOB_AMPLITUDE),
+				BookTuning.get(BookTuning.Param.BOB_PERIOD))
+				* BookTuning.get(BookTuning.Param.TP_BOB_MULT);
 
 		// Entity-local space: Y points down from head toward feet, +X is the model's left, -X is the model's right.
 		float sideSign = renderState.mainArm == HumanoidArm.LEFT ? 1.0F : -1.0F;
-		float offsetX = sideSign * (float) Math.max(0.45, book.right + 0.25);
-		float offsetY = (float) (0.28 + book.down * 0.25 - book.hoverHeight - bob);
-		float offsetZ = (float) (-Math.max(0.28, book.forward * 0.55));
-		float scale = (float) Math.max(0.35, book.scale * 0.95);
+		float offsetX = sideSign * (float) BookTuning.get(BookTuning.Param.TP_X);
+		float offsetY = (float) (BookTuning.get(BookTuning.Param.TP_Y) - bob);
+		float offsetZ = (float) BookTuning.get(BookTuning.Param.TP_Z);
+		float scale = (float) BookTuning.get(BookTuning.Param.TP_SCALE);
 
 		poseStack.pushPose();
 		poseStack.translate(offsetX, offsetY, offsetZ);
-		poseStack.rotateDegrees(Axis.YP, 180.0F);
-		poseStack.rotateDegrees(Axis.XP, (float) (book.tiltDegrees * 0.35 + cast.bookRecoilDegrees()));
+		poseStack.rotateDegrees(Axis.YP, (float) BookTuning.get(BookTuning.Param.TP_ROT_Y));
+		poseStack.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TP_ROT_X) + cast.bookRecoilDegrees()));
+		float tpRotZ = (float) BookTuning.get(BookTuning.Param.TP_ROT_Z);
+		if (tpRotZ != 0.0F) {
+			poseStack.rotateDegrees(Axis.ZP, tpRotZ);
+		}
 		poseStack.scale(scale, scale, scale);
-		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim, palette);
+		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim, palette, keepOpen);
 		poseStack.popPose();
 	}
 }

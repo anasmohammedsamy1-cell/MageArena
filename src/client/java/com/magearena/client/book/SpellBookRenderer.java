@@ -147,10 +147,18 @@ public final class SpellBookRenderer {
 			spinDegrees = 0.0F;
 		}
 
-		// The book: the attachment, then its tilt, cast recoil pitch, and scale.
+		// The book: the attachment, then its 3-axis rotation (X tilt + cast recoil, Y, Z) and scale.
 		PoseStack bookPose = new PoseStack();
 		bookPose.last().set(ATTACH.last());
 		bookPose.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TILT) + cast.bookRecoilDegrees()));
+		float bookRotY = (float) BookTuning.get(BookTuning.Param.BOOK_ROT_Y);
+		if (bookRotY != 0.0F) {
+			bookPose.rotateDegrees(Axis.YP, bookRotY);
+		}
+		float bookRotZ = (float) BookTuning.get(BookTuning.Param.BOOK_ROT_Z);
+		if (bookRotZ != 0.0F) {
+			bookPose.rotateDegrees(Axis.ZP, bookRotZ);
+		}
 		float scale = (float) BookTuning.get(BookTuning.Param.SCALE);
 		bookPose.scale(scale, scale, scale);
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS && BookDiagnostics.triad) {
@@ -158,8 +166,9 @@ public final class SpellBookRenderer {
 		}
 		BOOK_MAT.set(bookPose.last().pose());
 		com.magearena.fx.SpellBookPalette.Entry palette = BookCastState.activePalette(player.getId());
+		boolean keepOpen = BookCastState.isKeptOpen(player.getId());
 		// Render the 3D enchanting-table BookModel with our purple/gold texture; fall back to flat item only if baking failed.
-		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette)) {
+		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette, keepOpen)) {
 			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim);
 			state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
 		}

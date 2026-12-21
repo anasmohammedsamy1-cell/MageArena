@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Client-side monotonic (System.nanoTime) state for Spell Book cast, fizzle, and cooldown animations.
+ * Client-side monotonic (System.nanoTime) state for Spell Book cast, fizzle, stay-open, and cooldown animations.
  * Keyed by entity id so both the local player (first-person and F5) and other players (third-person)
  * animate accurately. No game ticks, no partialTick.
  */
@@ -16,6 +16,7 @@ public final class BookCastState {
 		String spellId = "magic_missile";
 		int spellLevel = 1;
 		boolean fizzle;
+		boolean hasCastOpen;
 		long startNanos;
 		CastSequence.Phase lastPhase = CastSequence.Phase.IDLE;
 		long cooldownEndNanos;
@@ -33,6 +34,9 @@ public final class BookCastState {
 		e.spellId = spellId != null ? spellId : "magic_missile";
 		e.spellLevel = Math.max(1, Math.min(3, level));
 		e.fizzle = fizzle;
+		if (!fizzle) {
+			e.hasCastOpen = true;
+		}
 		e.startNanos = now;
 		e.lastPhase = CastSequence.Phase.IDLE;
 		if (!fizzle && cooldownTicks > 0) {
@@ -45,18 +49,19 @@ public final class BookCastState {
 		ENTRIES.clear();
 	}
 
-	/** Samples the active cast/fizzle animation for an entity, firing minimal phase hooks once per transition. */
+	/** Samples the active cast/fizzle animation for an entity using live {@link BookTuning#castParams()}. */
 	public static CastSequence.Sample sample(int entityId, long nowNanos, boolean reduceMotion,
 			PhaseListener listener) {
 		Entry e = ENTRIES.get(entityId);
 		if (e == null) {
 			return CastSequence.Sample.IDLE;
 		}
+		CastSequence.Params params = BookTuning.castParams();
 		double elapsed = (nowNanos - e.startNanos) / 1.0e9;
 		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(e.spellId);
 		CastSequence.Sample s = e.fizzle
-				? CastSequence.sampleFizzle(elapsed)
-				: CastSequence.sampleCast(elapsed, e.spellLevel, palette.pageIndex(), reduceMotion);
+				? CastSequence.sampleFizzle(elapsed, params)
+				: CastSequence.sampleCast(elapsed, e.spellLevel, palette.pageIndex(), reduceMotion, params);
 		if (s.phase() != e.lastPhase) {
 			e.lastPhase = s.phase();
 			if (listener != null && s.phase() != CastSequence.Phase.IDLE) {
@@ -66,14 +71,24 @@ public final class BookCastState {
 		return s;
 	}
 
-	/** Returns the cooldown dimming factor (0 = ready, up to MAX_COOLDOWN_DIM right after cast). */
+	/** True when this entity's book should remain open after finishing a cast/attack. */
+	public static boolean isKeptOpen(int entityId) {
+		if (BookTuning.get(BookTuning.Param.BOOK_STAY_OPEN) < 0.5) {
+			return false;
+		}
+		Entry e = ENTRIES.get(entityId);
+		return e != null && e.hasCastOpen;
+	}
+
+	/** Returns the cooldown dimming factor (0 = ready, up to live maxCooldownDim right after cast). */
 	public static double cooldownDim(int entityId, long nowNanos) {
 		Entry e = ENTRIES.get(entityId);
 		if (e == null || e.cooldownTotalSeconds <= 0.0 || nowNanos >= e.cooldownEndNanos) {
 			return 0.0;
 		}
 		double remaining = (e.cooldownEndNanos - nowNanos) / 1.0e9;
-		return CastSequence.cooldownDim(remaining, e.cooldownTotalSeconds);
+		return CastSequence.cooldownDim(remaining, e.cooldownTotalSeconds,
+				BookTuning.get(BookTuning.Param.CAST_COOLDOWN_DIM));
 	}
 
 	/** Palette for the entity's most recent cast spell. */
