@@ -4,7 +4,7 @@ import com.magearena.MageArena;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -39,10 +39,10 @@ public final class ManaHud implements HudElement {
 		int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET;
 		int mana = Math.max(0, Math.min(ClientMana.mana(), ClientMana.max()));
 		int filled = BAR_WIDTH * mana / ClientMana.max();
-		graphics.blit(RenderPipelines.GUI_TEXTURED, BAR_BG, X - 2, y - 2, 0.0F, 0.0F,
+		graphics.blit(GuiPipeline.TEXTURED, BAR_BG, X - 2, y - 2, 0.0F, 0.0F,
 				BG_WIDTH, BG_HEIGHT, BG_WIDTH, BG_HEIGHT);
 		if (filled > 0) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, BAR_FILL, X, y, 0.0F, 0.0F,
+			graphics.blit(GuiPipeline.TEXTURED, BAR_FILL, X, y, 0.0F, 0.0F,
 					filled, BAR_HEIGHT, filled, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
 		}
 		graphics.text(mc.font, Component.translatable("mage_arena.hud.mana", mana, ClientMana.max()), X, y - 12, LABEL, true);

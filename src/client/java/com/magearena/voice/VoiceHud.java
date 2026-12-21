@@ -4,7 +4,7 @@ import com.magearena.MageArena;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -57,7 +57,7 @@ public final class VoiceHud implements HudElement {
 			}
 		}
 		int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, tex, X, y, 0.0F, 0.0F,
+		graphics.blit(GuiPipeline.TEXTURED, tex, X, y, 0.0F, 0.0F,
 				ICON_SIZE, ICON_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE);
 		graphics.text(mc.font, Component.translatable(label), X + ICON_SIZE + 3, y + 2, color, true);
 	}

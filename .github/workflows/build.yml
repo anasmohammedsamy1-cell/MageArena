@@ -160,6 +160,8 @@ jobs:
               net.minecraft.client.renderer.rendertype.RenderTypes \
               net.minecraft.client.renderer.SubmitNodeCollector \
               net.minecraft.client.renderer.blockentity.EnchantTableRenderer \
+              net.minecraft.client.gui.GuiGraphicsExtractor \
+              net.minecraft.client.gui.GuiPipeline \
               net.minecraft.world.entity.Avatar; do
               echo "=== $cls ===" >> api-probe/signatures.txt
               javap -s -cp "$MC_JAR" "$cls" >> api-probe/signatures.txt 2>&1 || true

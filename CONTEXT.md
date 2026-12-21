@@ -506,7 +506,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Zero audio files created yet — compose from layered vanilla `SoundEvents`; future custom sound wishlist recorded in `docs/ART_SPEC.md`.
   - Voice behavior untouched (only `VoiceHud` icon rectangles replaced with `mic_*.png` sprites).
 - **26.4.1 API notes (Task A & B):**
-  - `GuiGraphicsExtractor.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, regionW, regionH, texW, texH)` used for `ManaHud` and `VoiceHud` (`net.minecraft.client.renderer.RenderPipelines`).
+  - `GuiGraphicsExtractor.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, regionW, regionH, texW, texH)` used for `ManaHud` and `VoiceHud` (`net.minecraft.client.gui.GuiPipeline`, replacing removed `RenderPipelines.GUI_TEXTURED` in MC 26.4.1).
   - `DustParticleOptions(int rgb, float scale)` used for colour-accurate spec 04 spell palettes.
   - `ClientFxEngine.unwrap(...)` overloaded for both `SoundEvent` and `Holder<SoundEvent>` so vanilla sound fields work regardless of holder wrapping in MC 26.4.1.
   - `FxEventPayload` & `FxPreviewPayload` encoded with `StreamCodec.of(...)` (avoids composite arity limits).
