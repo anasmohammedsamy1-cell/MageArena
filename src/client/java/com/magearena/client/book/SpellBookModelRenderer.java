@@ -76,8 +76,7 @@ public final class SpellBookModelRenderer {
 				OverlayTexture.NO_OVERLAY,
 				tintArgb,
 				null,
-				0,
-				null
+				0
 		);
 		return true;
 	}

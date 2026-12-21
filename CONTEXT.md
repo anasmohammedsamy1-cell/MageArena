@@ -471,7 +471,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - **26.4.1 API notes confirmed via GitHub Actions compile error & 26.x sources:**
   - `Mth.clamp(float, float, float)` does **not** exist in 26.4.1 — use `(float) BookMath.clamp(...)`.
   - `SoundEvents.BOOK_PAGE_TURN` is `Holder<SoundEvent>` (use `.value()`). `SoundEvents.FIRE_EXTINGUISH` is `SoundEvent` directly.
-  - Vanilla `BookModel` lives at `net.minecraft.client.model.object.book.BookModel` with `BookModel.State(float openness, float pageFlip1, float pageFlip2)` (submitted via `SubmitNodeCollector.submitModel(...)` and `RenderTypes.entitySolid(texture)`).
+  - Vanilla `BookModel` lives at `net.minecraft.client.model.object.book.BookModel` with `BookModel.State(float openness, float pageFlip1, float pageFlip2)` (submitted via `SubmitNodeCollector.submitModel(model, state, poseStack, renderType, light, overlay, tintedColor, @Nullable UvMapping, outlineColor)` — 9 args, `crumblingOverlay` removed in 26.4.1 — and `RenderTypes.entitySolid(texture)`).
   - Third-person player renderer is `net.minecraft.client.renderer.entity.player.AvatarRenderer` with `AvatarRenderState` (extends `ArmedEntityRenderState` / `mainArm`) and `PlayerModel` (`net.minecraft.client.model.player.PlayerModel`).
   - `AvatarRendererMixin` targets `extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V` with `require = 0`. Note: Mixin validates descriptors at startup even with `require = 0`, so confirm against `api-probe/signatures.txt` from GitHub Actions.
 - **Evaluation of vanilla open-book model (`BookModel`, enchanting table book):**
