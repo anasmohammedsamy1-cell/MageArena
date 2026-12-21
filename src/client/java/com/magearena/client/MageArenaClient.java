@@ -63,6 +63,14 @@ public final class MageArenaClient implements ClientModInitializer {
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 			HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BOOK_DIAG_HUD_ID, com.magearena.client.book.BookDiagnostics.HUD);
 		}
+		// Third-person floating Spell Book layer (F5 and other players' view, S03b).
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register(
+				(entityType, entityRenderer, registrationHelper, context) -> {
+					if (entityRenderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
+						registrationHelper.register(new com.magearena.client.book.ThirdPersonBookLayer(
+								avatarRenderer, context.getModelSet()));
+					}
+				});
 		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
 				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))

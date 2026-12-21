@@ -157,24 +157,15 @@ public final class SpellBookRenderer {
 			BookGizmos.triad(bookPose, collector, player);
 		}
 		BOOK_MAT.set(bookPose.last().pose());
-		// Glow bursts to full bright during cast; dims smoothly during cooldown and darkens briefly on fizzle.
-		int bookLight = packedBookLight(cast, cooldownDim);
-		state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
+		com.magearena.fx.SpellBookPalette.Entry palette = BookCastState.activePalette(player.getId());
+		// Render the 3D enchanting-table BookModel with our purple/gold texture; fall back to flat item only if baking failed.
+		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette)) {
+			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim);
+			state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
+		}
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 			BookDiagnostics.onBookSubmit(start, System.nanoTime());
 		}
-	}
-
-	/** Packed lightmap value reflecting full-bright glow during cast, cooldown dimming, and fizzle burn. */
-	private static int packedBookLight(com.magearena.fx.CastSequence.Sample cast, double cooldownDim) {
-		double level = 1.0 - cooldownDim;
-		if (cast.phase() == com.magearena.fx.CastSequence.Phase.FIZZLE) {
-			level = Math.max(0.25, level - 0.55 * cast.fizzleBurn());
-		} else if (cast.glowIntensity() > 0.0) {
-			level = Math.max(level, 0.7 + 0.3 * cast.glowIntensity());
-		}
-		int l = (int) Math.round(BookMath.clamp(level * 15.0, 4.0, 15.0));
-		return (l << 20) | (l << 4);
 	}
 
 	/** True when this frame's attachment was built (the book is held). The book hand is drawn only then. */

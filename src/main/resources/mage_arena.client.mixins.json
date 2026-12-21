@@ -3,7 +3,9 @@
 	"minVersion": "0.8",
 	"package": "com.magearena.client.mixin",
 	"client": [
-		"FirstPersonHandsMixin"
+		"FirstPersonHandsMixin",
+		"AvatarRenderStateMixin",
+		"AvatarRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

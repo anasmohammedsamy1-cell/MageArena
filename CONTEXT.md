@@ -466,27 +466,28 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Authoritative repo: the linked GitHub repo synced from this workspace (no `.git` directory or `tools/commit.sh` exists in this container, and no recordings are present).
   - Packaging and Drive upload note: this container has no JDK 25 and no Google Drive upload tool. `.github/workflows/build.yml` builds `variantJarUniversal` on JDK 25, verifies jar contents (no test/gametest/JUnit classes), checks release compile (`-Pmagearena.release=true`), writes `SHA256SUMS.txt` and `mage-arena.bundle`, and uploads the `S03b-delivery-universal` artifact (plus `S03a-INSTALL.md` / `S03a-checklist.md`).
 
-## S03b: cast sequence, book-origin release, palette hook, 3D book evaluation (awaiting GitHub Actions build + API probe)
+## S03b: 3D BookModel, third-person floating book, cast sequence (ready for GitHub Actions build)
 
+- **26.4.1 API notes confirmed via GitHub Actions compile error & 26.x sources:**
+  - `Mth.clamp(float, float, float)` does **not** exist in 26.4.1 — use `(float) BookMath.clamp(...)`.
+  - `SoundEvents.BOOK_PAGE_TURN` is `Holder<SoundEvent>` (use `.value()`). `SoundEvents.FIRE_EXTINGUISH` is `SoundEvent` directly.
+  - Vanilla `BookModel` lives at `net.minecraft.client.model.object.book.BookModel` with `BookModel.State(float openness, float pageFlip1, float pageFlip2)` (submitted via `SubmitNodeCollector.submitModel(...)` and `RenderTypes.entitySolid(texture)`).
+  - Third-person player renderer is `net.minecraft.client.renderer.entity.player.AvatarRenderer` with `AvatarRenderState` (extends `ArmedEntityRenderState` / `mainArm`) and `PlayerModel` (`net.minecraft.client.model.player.PlayerModel`).
+  - `AvatarRendererMixin` targets `extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V` with `require = 0`. Note: Mixin validates descriptors at startup even with `require = 0`, so confirm against `api-probe/signatures.txt` from GitHub Actions.
 - **Evaluation of vanilla open-book model (`BookModel`, enchanting table book):**
-  - **Feasible in 26.4.1** via `SubmitNodeCollector.submitModel(...)` with a purple/gold 64×32 texture (`assets/mage_arena/textures/entity/spell_book_3d.png`, already added) matching the vanilla UV layout, opening during cast (`0→1`), flipping pages rapidly during `PAGE_FLIP`, and closing smoothly during `RECOIL` (`1→0`).
-  - **Why not wired into Java renderers yet:** AGENTS.md rule 2 forbids guessing MC 26.4.1 API signatures. This container has no JDK 25 or Gradle cache to run `javap`, and Minecraft 26.4.1 moved several client rendering packages/classes (`state.level.PlayerRenderState`, `AvatarRenderer`, `BookModel` / `BookModel$State`, `RenderTypes`, `RenderLayer.submit`).
-  - **Next step:** `.github/workflows/build.yml` includes a `javap` API probe job that uploads `api-probe/signatures.txt` from the real 26.4.1 jar. Once that artifact is available, wire the 3D `BookModel` open/close/flip in first person and the third-person `RenderLayer` + `AvatarRenderer.extractRenderState` mixin (`require = 0`) with zero guessing.
-  - **Alternative if `BookModel` cannot be submitted cleanly on 26.4.1:** a custom two-cover + center-spine + hinged-page quad mesh submitted directly via `SubmitNodeCollector` using the same `spell_book_3d.png` texture and `CastSequence.Sample` (`openAmount`, `flipProgress`).
-- **Implemented in S03b (ready for GitHub Actions build & test):**
-  - `CastSequence.java` (pure math + `CastSequenceTest`): spec 04 ~0.8 s phases (`FLASH` 0–0.15, `PAGE_FLIP` 0.15–0.50, `CHARGE` 0.50–0.70, `RELEASE` 0.70–0.80, `RECOIL` 0.80–1.05), `FIZZLE` (0–0.45 s), `cooldownDim`, `levelPowerScale`, `reduceMotion` suppression, spin speed boost (1×→4×, **no hand dip or translation**).
-  - `SpellBookPalette.java` (pure data + `SpellBookPaletteTest`): minimal spec 04 palette & page-index table for all 16 spells (hook for S03c).
-  - `BookMath.bookWorldOffset` (+ `BookMathTest`): shared world-space floating book position from player yaw and tuned `fx.book.*` offsets.
-  - `MagicMissileSpell.java`: releases missiles from the floating Spell Book world position instead of the player's eyes.
-  - `BookCastPayload.java` & `BookCastSync.java` (registered in `MageArena.java`, sent from `CastService.java`): S2C packet carrying only entity id, spell id, level, fizzle flag, and cooldown ticks to caster + tracking players (safe for mock players in GameTests).
-  - `BookCastState.java` & `SpellBookFx.java`: monotonic `System.nanoTime` animation tracker and minimal FX hook (flash, `BOOK_PAGE_TURN` sound + paper/enchant motes, charge glow, release burst, burnt-edge fizzle smoke/ash + extinguish sound).
-  - `SpellBookRenderer.java`: integrates cast recoil pitch, smooth accumulated `spinPhaseSeconds` (no jumps when speeding up during charge), reversible camera pitch kick (0 under `reduceMotion`), and cooldown dimming / fizzle darkening via packed lightmap.
-  - `assets/mage_arena/textures/entity/spell_book_3d.png`: crisp 64×32 purple/gold enchanting-book texture ready for `BookModel`.
-  - `S03BookGameTests.java`: server-side GameTest for `PlayerBlockBreakEvents.BEFORE` cancellation (registered in `src/gametest/resources/fabric.mod.json`).
-  - `.github/workflows/build.yml` & `.github/workflows/visual-rig.yml`: JDK 25 universal packaging, release-flag compile check, JUnit, jar verification, `SHA256SUMS.txt`, `mage-arena.bundle`, full GameTest run, `javap` 26.4.1 API probe, and Xvfb + Mesa lavapipe visual rig.
-- **Not yet verified / not yet wired:**
-  - Build, JUnit, GameTests, and release compile have not been executed in this container (no JDK 25). Run via GitHub Actions after pushing.
-  - Third-person floating book layer + `AvatarRenderer.extractRenderState` mixin and first-person `BookModel` open/close/flip animation await the `api-probe/signatures.txt` artifact.
-  - Screenshot assertions in `visual-rig.yml` await the wired third-person and `BookModel` code.
+  - **Feasible and now wired** via `SpellBookModelRenderer` using `assets/mage_arena/textures/entity/spell_book_3d.png` (64×32 purple/gold texture matching vanilla UV layout). Opens during cast (`0→1`), flips pages rapidly during `PAGE_FLIP`, and closes smoothly during `RECOIL` (`1→0`). Falls back cleanly to flat item in first person only if baking throws.
+  - **Alternative if `BookModel` hits any 26.4.1 runtime issue:** a custom two-cover + center-spine + hinged-page quad mesh using the same `spell_book_3d.png` texture and `CastSequence.Sample`.
+- **Implemented in S03b:**
+  - `BookVisualMath.java` (+ `BookVisualMathTest`, 5 tests): shared pure lightmap, ARGB tint (idle white, cooldown dim, spell-accent cast glow, warm charred fizzle), `BookModel` openness, and normalized page-flip angles.
+  - `SpellBookModelRenderer.java`: shared 3D `BookModel` bake/cache + `submit(...)` helper using `RenderTypes.entitySolid(BOOK_TEXTURE)`.
+  - `SpellBookRenderer.java`: renders 3D `BookModel` in first person inside the rigid `ATTACH` frame (with flat-item fallback), cast recoil pitch, smooth accumulated `spinPhaseSeconds` (no jumps during charge speedup, **zero hand dip/translation**), reversible camera pitch kick (0 under `reduceMotion`), and cooldown dimming / fizzle darkening.
+  - Third-person floating book: `SpellBookAvatarState.java` duck interface, `AvatarRenderStateMixin.java`, `AvatarRendererMixin.java` (`extractRenderState`, `require = 0`), and `ThirdPersonBookLayer.java` registered in `MageArenaClient` via `LivingEntityRenderLayerRegistrationCallback.EVENT`. Never accesses live `Player` entities during submission.
+  - `CastSequence.java` (+ `CastSequenceTest`), `SpellBookPalette.java` (+ `SpellBookPaletteTest`), `BookMath.bookWorldOffset` (+ `BookMathTest`), `MagicMissileSpell.java` (release from book, not eyes), `BookCastPayload.java` / `BookCastSync.java`, `BookCastState.java`, `SpellBookFx.java`, `S03BookGameTests.java`.
+  - `.github/workflows/build.yml` & `.github/workflows/visual-rig.yml`: JDK 25 + Gradle 9.8.2 (`setup-gradle@v4`, since `gradle/wrapper/` had no jar), universal packaging, release-flag compile check, JUnit, jar verification, `SHA256SUMS.txt`, `mage-arena.bundle`, full GameTest run, expanded `javap` 26.4.1 API probe, and Xvfb + Mesa lavapipe visual rig.
+- **Not yet verified / remaining:**
+  - Latest compile, JUnit, GameTests, release compile, and `api-probe/signatures.txt` need a GitHub Actions run after pushing (no JDK 25 in this container).
+  - Exact 3D `BookModel` orientation/angles in first person and beside-player offsets in third person (F5) need visual review via screenshots / in-game checklist.
+  - Screenshot assertions in `visual-rig.yml`, per-class GameTest batching, and 10× flaky zombie test check remain pending.
   - Full FX framework, final Magic Missile look, and `/mage fx` remain in S03c.
+
 
