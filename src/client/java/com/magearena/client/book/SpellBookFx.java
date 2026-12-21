@@ -41,7 +41,7 @@ public final class SpellBookFx {
 			}
 			case PAGE_FLIP -> {
 				// Rapid page flip: paper flutter sound + small white/page motes.
-				level.playLocalSound(bookPos.x, bookPos.y, bookPos.z, SoundEvents.BOOK_PAGE_TURN,
+				level.playLocalSound(bookPos.x, bookPos.y, bookPos.z, SoundEvents.BOOK_PAGE_TURN.value(),
 						SoundSource.PLAYERS, 0.85F, 1.15F + 0.1F * spellLevel, false);
 				spawnBurst(level, bookPos, ParticleTypes.ENCHANT, 6 + spellLevel * 2, 0.14, 0.06);
 				spawnBurst(level, bookPos, ParticleTypes.POOF, 4, 0.09, 0.015);

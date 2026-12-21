@@ -68,7 +68,7 @@ public final class SpellBookRenderer {
 		LocalPlayer player = mc.player;
 		if (player == null || mc.level == null || !SpellBook.held(player)) {
 			if (player != null && appliedKickDegrees != 0.0F) {
-				player.setXRot(Mth.clamp(player.getXRot() + appliedKickDegrees, -90.0F, 90.0F));
+				player.setXRot((float) BookMath.clamp(player.getXRot() + appliedKickDegrees, -90.0, 90.0));
 				appliedKickDegrees = 0.0F;
 			}
 			springInit = false;
@@ -95,7 +95,7 @@ public final class SpellBookRenderer {
 		float targetKick = reduceMotion ? 0.0F : (float) cast.cameraKickDegrees();
 		float kickDelta = targetKick - appliedKickDegrees;
 		if (Math.abs(kickDelta) > 1e-4F) {
-			player.setXRot(Mth.clamp(player.getXRot() - kickDelta, -90.0F, 90.0F));
+			player.setXRot((float) BookMath.clamp(player.getXRot() - kickDelta, -90.0, 90.0));
 			appliedKickDegrees = targetKick;
 		}
 
