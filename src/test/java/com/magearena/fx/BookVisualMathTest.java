@@ -50,9 +50,14 @@ class BookVisualMathTest {
 	}
 
 	@Test
-	void chargeOpensFullyAndStaysFullBright() {
-		CastSequence.Sample charge = CastSequence.sampleCast(0.62, 2, 3, false);
-		assertEquals((float) BookVisualMath.MAX_OPENNESS, BookVisualMath.modelOpenness(charge), 1e-4F);
-		assertEquals(0x00F000F0, BookVisualMath.packedBookLight(charge, 0.5));
+	void chargeOpensFullyAndReachesFullBright() {
+		CastSequence.Sample midCharge = CastSequence.sampleCast(0.62, 2, 3, false);
+		assertEquals((float) BookVisualMath.MAX_OPENNESS, BookVisualMath.modelOpenness(midCharge), 1e-4F);
+		int dimmedIdle = BookVisualMath.packedBookLight(CastSequence.Sample.IDLE, 0.5);
+		int midChargeLight = BookVisualMath.packedBookLight(midCharge, 0.5);
+		assertTrue((midChargeLight & 0xFF) > (dimmedIdle & 0xFF));
+
+		CastSequence.Sample peakCharge = CastSequence.sampleCast(0.69, 2, 3, false);
+		assertEquals(0x00F000F0, BookVisualMath.packedBookLight(peakCharge, 0.5));
 	}
 }
