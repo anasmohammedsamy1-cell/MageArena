@@ -1,0 +1,26 @@
+name: Wipe Repository Content
+
+on:
+  workflow_dispatch: # Enables the manual "Run workflow" button
+
+permissions:
+  contents: write
+
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Delete all files except .github
+        run: |
+          find . -maxdepth 1 ! -name '.' ! -name '..' ! -name '.git' ! -name '.github' -exec rm -rf {} +
+
+      - name: Commit and push empty state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add -A
+          git commit -m "chore: wipe repository content" || exit 0
+          git push
