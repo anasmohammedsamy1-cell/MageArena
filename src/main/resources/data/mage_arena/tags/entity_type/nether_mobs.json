@@ -1,0 +1,15 @@
+{
+	"replace": false,
+	"values": [
+		"minecraft:piglin",
+		"minecraft:piglin_brute",
+		"minecraft:hoglin",
+		"minecraft:zoglin",
+		"minecraft:zombified_piglin",
+		"minecraft:blaze",
+		"minecraft:ghast",
+		"minecraft:magma_cube",
+		"minecraft:strider",
+		"minecraft:wither_skeleton"
+	]
+}

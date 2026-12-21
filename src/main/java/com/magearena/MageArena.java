@@ -1,0 +1,75 @@
+package com.magearena;
+
+import com.magearena.block.TempBlocks;
+import com.magearena.config.ConfigManager;
+import com.magearena.core.LocalizedMessages;
+import com.magearena.core.MageAttachments;
+import com.magearena.core.MageCommands;
+import com.magearena.net.ManaSync;
+import com.magearena.net.VoiceNetworking;
+import com.magearena.spell.CastService;
+import com.magearena.spell.SpellRegistry;
+import com.magearena.spell.missile.MagicMissileSpell;
+import com.magearena.spell.missile.MissileManager;
+import com.magearena.core.PlayerMana;
+import com.magearena.items.SpellBook;
+import com.magearena.net.OpenBookTuningPayload;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class MageArena implements ModInitializer {
+	public static final String MOD_ID = "mage_arena";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	/** Mana regeneration and temporary block restore run once per second (20 ticks). */
+	private static final int SECOND_TICKS = 20;
+
+	@Override
+	public void onInitialize() {
+		ConfigManager.load();
+		MageAttachments.register();
+		ManaSync.register();
+		VoiceNetworking.register();
+		PayloadTypeRegistry.clientboundPlay().register(OpenBookTuningPayload.TYPE, OpenBookTuningPayload.CODEC);
+		SpellBook.register();
+		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
+		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));
+		SpellRegistry.register(new MagicMissileSpell());
+		MageCommands.register();
+
+		ServerTickEvents.END_SERVER_TICK.register(MageArena::onServerTick);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				ManaSync.send(handler.getPlayer()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			LocalizedMessages.forget(handler.getPlayer());
+			CastService.forget(handler.getPlayer());
+			VoiceNetworking.forget(handler.getPlayer());
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> MissileManager.clear());
+		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
+				ConfigManager.tunables().size(), SpellRegistry.all().size());
+	}
+
+	private static void onServerTick(MinecraftServer server) {
+		MissileManager.tick(server);
+		if (server.getTickCount() % SECOND_TICKS != 0) {
+			return;
+		}
+		for (var player : server.getPlayerList().getPlayers()) {
+			int max = PlayerMana.maxMana(player);
+			int mana = PlayerMana.mana(player);
+			if (mana < max) {
+				int regen = ConfigManager.get().mana.regenPerSecond;
+				PlayerMana.setMana(player, com.magearena.spell.ManaMath.regenOneSecond(mana, max, regen));
+			}
+		}
+		TempBlocks.tick(server);
+	}
+}

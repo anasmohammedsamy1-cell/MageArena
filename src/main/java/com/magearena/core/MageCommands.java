@@ -1,0 +1,172 @@
+package com.magearena.core;
+
+import com.magearena.MageArena;
+import com.magearena.config.ConfigManager;
+import com.magearena.core.DevBuildFlags;
+import com.magearena.items.SpellBook;
+import com.magearena.net.OpenBookTuningPayload;
+import com.magearena.net.OpenVoiceOptionsPayload;
+import net.minecraft.world.item.ItemStack;
+import com.magearena.spell.CastResult;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.magearena.spell.CastService;
+import com.magearena.spell.CastSource;
+import com.magearena.spell.Spell;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.SpellRegistry;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.arguments.IntegerArgument;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+
+/**
+ * Root command /mage.
+ *
+ * <p>Debug subcommands (reload, learn, level, mana) need OP (gamemaster level, so cheats must be on in a test world).
+ * {@code /mage cast} is for any player, but it exists only in dev builds: it is registered only when
+ * {@link DevBuildFlags#CHAT_CAST} is true (spec 03). Voice is the only cast method in release builds.
+ */
+public final class MageCommands {
+	private MageCommands() {
+	}
+
+	public static void register() {
+		CommandRegistrationCallback.EVENT.register(MageCommands::registerCommands);
+	}
+
+	private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher,
+			CommandBuildContext registryAccess,
+			Commands.CommandSelection environment) {
+		// Spell ids are literals, not string arguments: Fabric 26.4 rejects StringArgumentType in commands.
+		var learn = Commands.literal("learn").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+		var level = Commands.literal("level").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+		var cast = Commands.literal("cast");
+		for (Spell spell : SpellRegistry.all()) {
+			String id = spell.id();
+			learn.then(Commands.literal(id).executes(ctx -> learn(ctx, id)));
+			level.then(Commands.literal(id)
+					.then(Commands.argument("level", IntegerArgument.integer(1, 3))
+							.executes(ctx -> setLevel(ctx, id, IntegerArgument.getInteger(ctx, "level")))));
+			cast.then(Commands.literal(id).executes(ctx -> devCast(ctx, id)));
+		}
+		var mage = Commands.literal("mage")
+				.then(Commands.literal("reload")
+						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+						.executes(ctx -> {
+							ConfigManager.ReloadResult result = ConfigManager.reload();
+							if (result.ok()) {
+								ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.reload.success"), true);
+							} else {
+								ctx.getSource().sendFailure(Component.translatable("mage_arena.command.reload.failed", String.valueOf(result.error())));
+							}
+							return result.ok() ? 1 : 0;
+						}))
+				.then(learn)
+				.then(level)
+				.then(Commands.literal("mana")
+						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+						.executes(MageCommands::showMana)
+						.then(Commands.argument("amount", IntegerArgument.integer(0, 200))
+								.executes(ctx -> setMana(ctx, IntegerArgument.getInteger(ctx, "amount")))));
+		mage.then(Commands.literal("voice").executes(MageCommands::openVoice));
+		if (DevBuildFlags.DEV_TOOLS) {
+			// Dev builds only: give a Spell Book, and open the live tuning panel (session-only values).
+			mage.then(Commands.literal("book").executes(MageCommands::giveBook)
+					.then(Commands.literal("tune").executes(MageCommands::openBookTuning)));
+		}
+		if (DevBuildFlags.CHAT_CAST) {
+			mage.then(cast);
+		}
+		dispatcher.register(mage);
+		MageArena.LOGGER.debug("Registered /mage command (chat cast: {})", DevBuildFlags.CHAT_CAST);
+	}
+
+	private static ServerPlayer player(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		return ctx.getSource().getPlayerOrException();
+	}
+
+	private static int learn(CommandContext<CommandSourceStack> ctx, String spellId) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		PlayerMageData data = player.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
+		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
+		if (data.learnedSpells().containsKey(spellId)) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.learn.already", name));
+			return 0;
+		}
+		player.setAttached(MageAttachments.PLAYER_DATA, data.withSpellLevel(spellId, SpellLevel.I.number()));
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.learn.done", name), false);
+		return 1;
+	}
+
+	private static int setLevel(CommandContext<CommandSourceStack> ctx, String spellId, int level) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		PlayerMageData data = player.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
+		player.setAttached(MageAttachments.PLAYER_DATA, data.withSpellLevel(spellId, level));
+		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
+		Component levelName = Component.translatable("mage_arena.spell.level." + level);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.spell.level_up", name, levelName), false);
+		return 1;
+	}
+
+	/** Dev build: gives one Spell Book to the player. */
+	private static int giveBook(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		player.getInventory().add(new ItemStack(SpellBook.ITEM));
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.book.command.given"), false);
+		return 1;
+	}
+
+	/** Dev build: opens the live Spell Book tuning panel on the client. */
+	private static int openBookTuning(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		if (!ServerPlayNetworking.canSend(player, OpenBookTuningPayload.TYPE)) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.book.command.tune_needs_mod"));
+			return 0;
+		}
+		ServerPlayNetworking.send(player, new OpenBookTuningPayload());
+		return 1;
+	}
+
+	/** Any player: opens the voice options screen on the client (mic, mute, input device, sensitivity). */
+	private static int openVoice(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		if (!ServerPlayNetworking.canSend(player, OpenVoiceOptionsPayload.TYPE)) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.voice.needs_mod"));
+			return 0;
+		}
+		ServerPlayNetworking.send(player, new OpenVoiceOptionsPayload());
+		return 1;
+	}
+
+	private static int showMana(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		int mana = com.magearena.core.PlayerMana.mana(player);
+		int max = com.magearena.core.PlayerMana.maxMana(player);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.mana.show", mana, max), false);
+		return 1;
+	}
+
+	private static int setMana(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		com.magearena.core.PlayerMana.setMana(player, amount);
+		int mana = com.magearena.core.PlayerMana.mana(player);
+		int max = com.magearena.core.PlayerMana.maxMana(player);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.mana.set", mana, max), false);
+		return 1;
+	}
+
+	/** Dev-only cast for any player. Goes through the same CastService as voice (spec 03). */
+	private static int devCast(CommandContext<CommandSourceStack> ctx, String spellId) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		CastResult result = CastService.tryCast(player, spellId, CastSource.DEV_CHAT);
+		return result == CastResult.SUCCESS ? 1 : 0;
+	}
+}

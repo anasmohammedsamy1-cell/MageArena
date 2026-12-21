@@ -1,0 +1,193 @@
+package com.magearena.spell.missile;
+
+import com.magearena.config.ConfigManager;
+import com.magearena.config.MageArenaConfig;
+import com.magearena.spell.CastBudget;
+import com.magearena.spell.SpellDamage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Runs all live Magic Missile bolts on the server tick.
+ *
+ * <p>Per tick, each bolt: checks its lifetime, keeps or re-finds its target (immediately when the target dies or
+ * leaves line of sight), splits once if it is a level III unified bolt past the split distance, turns toward the
+ * target at the turn rate, moves, and tests each missile for a hit or a wall. A hit is direct damage and a small
+ * non-damaging chime and particles. Nothing explodes and no block changes (human decision for fix pass 2).
+ *
+ * <p>Missiles are runtime-only. They end on world unload or restart.
+ */
+public final class MissileManager {
+	private static final List<Bolt> ACTIVE = new ArrayList<>();
+
+	private MissileManager() {
+	}
+
+	/** Number of missiles alive (bolt members). Used by the cap and by tests. */
+	public static synchronized int activeCount() {
+		int n = 0;
+		for (Bolt b : ACTIVE) {
+			n += b.members.size();
+		}
+		return n;
+	}
+
+	/** Missiles alive that were launched by one caster. Tests use this so concurrent tests do not count each other. */
+	public static synchronized int activeCountFor(UUID caster) {
+		int n = 0;
+		for (Bolt b : ACTIVE) {
+			if (b.caster.equals(caster)) {
+				n += b.members.size();
+			}
+		}
+		return n;
+	}
+
+	/** Number of bolts alive. A level III cast is one bolt until it splits. Used by tests. */
+	public static synchronized int activeBoltCount() {
+		return ACTIVE.size();
+	}
+
+	/** Adds a bolt unless the server-wide missile cap would be exceeded. */
+	static synchronized boolean spawn(Bolt bolt) {
+		if (activeCount() + bolt.members.size() > ConfigManager.get().spells.magicMissile.maxActive) {
+			return false;
+		}
+		ACTIVE.add(bolt);
+		return true;
+	}
+
+	public static synchronized void clear() {
+		ACTIVE.clear();
+	}
+
+	/** Advances all bolts one tick. Called by the server tick handler. */
+	public static synchronized void tick(MinecraftServer server) {
+		List<Bolt> next = new ArrayList<>(ACTIVE.size());
+		for (Bolt b : ACTIVE) {
+			next.addAll(step(server, b));
+		}
+		ACTIVE.clear();
+		ACTIVE.addAll(next);
+	}
+
+	/** Returns the bolts that continue (the bolt itself, its split children, or nothing). */
+	private static List<Bolt> step(MinecraftServer server, Bolt b) {
+		b.ticksLeft--;
+		b.age++;
+		if (b.ticksLeft <= 0 || b.members.isEmpty()) {
+			return List.of();
+		}
+		ServerLevel level = b.level;
+		if (!level.isLoaded(BlockPos.containing(b.center))) {
+			return List.of();
+		}
+		MageArenaConfig.MagicMissile mm = ConfigManager.get().spells.magicMissile;
+		ServerPlayer caster = server.getPlayerList().getPlayer(b.caster);
+
+		// 1. Target upkeep. A lost target is replaced at once; with no target, search every retargetInterval ticks.
+		boolean hadTarget = b.target != null;
+		LivingEntity target = MissileTargeting.resolve(level, caster, b.target, b.center, mm.targetRange);
+		if (target == null) {
+			b.target = null;
+			if (hadTarget || b.retargetCooldown <= 0) {
+				List<LivingEntity> found = MissileTargeting.nearest(level, caster, b.center, mm.targetRange);
+				if (!found.isEmpty()) {
+					target = found.get(0);
+					b.target = target.getUUID();
+				}
+				b.retargetCooldown = mm.retargetInterval;
+			} else {
+				b.retargetCooldown--;
+			}
+		}
+
+		// 2. Level III unified bolt splits once, after splitDistance blocks, toward the valid targets in range.
+		if (b.canSplit && b.members.size() > 1 && b.travelled >= mm.splitDistance) {
+			b.canSplit = false;
+			List<LivingEntity> targets = MissileTargeting.nearest(level, caster, b.center, mm.targetRange);
+			if (targets.size() >= 2) {
+				return split(b, targets);
+			}
+		}
+
+		// 3. Homing and movement. The bolt turns toward its target at the turn rate, then moves.
+		double speed = mm.speedBlocksPerTick;
+		if (target != null) {
+			Vec3 aim = MissileTargeting.aimPoint(target).subtract(b.center);
+			if (aim.lengthSqr() > 1e-9) {
+				b.velocity = MissileMath.turnToward(b.velocity, aim, Math.toRadians(mm.turnRate)).scale(speed);
+			}
+		}
+		b.center = b.center.add(b.velocity);
+		b.travelled += speed;
+
+		// 4. Each missile is tested on its own helix position: a wall dissipates it, the target takes its damage.
+		Vec3 dir = b.velocity.normalize();
+		double radius = b.members.size() > 1 ? mm.helixRadius : 0.0;
+		double spin = Math.toRadians(mm.helixSpinDegreesPerTick) * b.age;
+		var it = b.members.iterator();
+		while (it.hasNext()) {
+			Missile m = it.next();
+			Vec3 pos = b.center.add(MissileMath.helixOffset(dir, radius, m.phase + spin));
+			BlockPos at = BlockPos.containing(pos);
+			if (!level.isLoaded(at)) {
+				it.remove();
+				continue;
+			}
+			if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+				it.remove(); // a wall stops the missile; it just dissipates (Throwing Stone blocks the same way later)
+				continue;
+			}
+			if (target != null && target.isAlive() && target.getBoundingBox().inflate(mm.hitMargin).contains(pos)) {
+				hit(level, caster, target, m.damage, pos);
+				it.remove();
+				continue;
+			}
+			if (b.budget.spend(1)) {
+				level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+			}
+		}
+		return b.members.isEmpty() ? List.of() : List.of(b);
+	}
+
+	/** Splits a unified bolt into one stream per target, up to its member count. The nearest gets the remainder. */
+	private static List<Bolt> split(Bolt b, List<LivingEntity> targets) {
+		int streams = Math.min(targets.size(), b.members.size());
+		int[] sizes = MissileMath.splitSizes(b.members.size(), streams);
+		List<Bolt> out = new ArrayList<>(streams);
+		int from = 0;
+		for (int i = 0; i < streams; i++) {
+			List<Missile> group = new ArrayList<>(b.members.subList(from, from + sizes[i]));
+			from += sizes[i];
+			out.add(b.splitInto(targets.get(i).getUUID(), group));
+		}
+		return out;
+	}
+
+	/**
+	 * One missile hits. Each missile is its own hit: the damage cooldown is cleared first, otherwise the vanilla
+	 * window would merge simultaneous missiles into one (spec 05: each missile keeps its own damage).
+	 */
+	private static void hit(ServerLevel level, ServerPlayer caster, LivingEntity target, float damage, Vec3 pos) {
+		DamageSource source = caster == null
+				? SpellDamage.source(level, SpellDamage.MAGIC_DARK, null)
+				: SpellDamage.source(level, SpellDamage.MAGIC_DARK, caster);
+		target.damageCooldownTime = 0;
+		target.hurtServer(level, source, damage);
+		level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 4, 0.1, 0.1, 0.1, 0.02);
+		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.4f, 1.6f);
+	}
+}

@@ -1,0 +1,435 @@
+# CONTEXT.md — living log (maintained by the agent)
+
+## Toolchain (verified in S00, 2026-12-19)
+- **Minecraft: 26.4.1** (stable; 26.4 was the Dec 8 release, 26.4.1 is the current stable line). Source: `https://meta.fabricmc.net/v2/versions/game` lists `26.4.1` as the newest stable version.
+- **Fabric Loader: 0.20.1**. Source: meta.fabricmc.net `v2/versions/loader` (newest) and Fabric's 26.4 post ("latest stable version... currently 0.20.1").
+- **Fabric API: 0.170.0+26.4.1**. Source: `maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml` (newest 26.4.1 build).
+- **Fabric Loom: 1.19.7** (stable 1.19 line; the 1.20 line is alpha only). Source: `maven.fabricmc.net/.../fabric-loom/maven-metadata.xml`. Fabric's 26.4 post says "Loom 1.19" for 26.4.
+- **Gradle: 9.8.2** (wrapper). Fabric's 26.4 post says Gradle 9.8.0 at time of writing; Loom 1.19 needs 9.8+. Current Gradle release (9.9.4) was not used.
+- **Java: 25** (Eclipse Temurin 25.0.5.1, downloaded from Adoptium and verified with `java -version`). Compile `release = 25`. The sandbox default Java 21 is NOT used. Source: Linenide 26.4 guide ("Java 25 as on every 26.x release").
+- **Mappings: none needed.** The 26.x game jar is unobfuscated; there is no Parchment or Yarn for 26.x (Linenide guide, Fabric 26.4 post).
+- **JUnit Jupiter 6.1.3** (test scope only, approved by the human). Launcher `junit-platform-launcher` 6.1.3 added as `testRuntimeOnly`. Version from Maven Central; license EPL-2.0 (upstream POM).
+- **How verified:** the Fabric 26.4 post, the Linenide 26.4 modder guide, and live endpoints (meta.fabricmc.net, maven.fabricmc.net, services.gradle.org, Adoptium API, repo1.maven.org). Then real builds: `./gradlew build` passes with these exact versions.
+
+## 26.4 API notes
+- Loom 1.19.7 `fabricApi { configureTests { ... } }`: the flag is `enableClientGameTests` (not `enableClientTests`). `modId` for the test mod must differ from the mod's own id (Loom "mods" name conflict), so it is `mage_arena_gametest`.
+- Fabric GameTests are discovered only through the `fabric-gametest` entrypoint. The test mod needs `src/gametest/resources/fabric.mod.json` listing the test classes (no auto-discovery). Annotation: `net.fabricmc.fabric.api.gametest.v1.GameTest`. Default empty structure: `fabric-gametest-api-v1:empty`.
+- Command `.requires(source -> ...)` lambdas are rejected at world load ("Unsupported predicate"). Use `Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER))` (`net.minecraft.server.permissions`).
+- `net.minecraft.util.Util` (not `net.minecraft.Util`).
+- `AttachmentRegistry.builder()` is deprecated in Fabric Data Attachment API 2.2.55; use `AttachmentRegistry.create(id, builder -> ...)`.
+- `GameTestHelper.makeMockServerPlayerInLevel()` is deprecated for removal; use `makeMockPlayer(GameType)`.
+- Tag contents (26.4.1, checked with javap on `minecraft-common.jar`): `HolderLookup.get(TagKey)` gives `HolderSet`; iterate it and use `Holder.getRegisteredName()` (returns e.g. `minecraft:piglin`). `ResourceKey.identifier()` also exists.
+- Vanilla tag folder is `data/<ns>/tags/entity_type/` (confirmed in the 26.4 common jar: 54 entity_type tag files).
+- Vanilla 26.4.1 ships a built-in test `minecraft:always_pass` (`data/minecraft/test_instance/always_pass.json`). It runs in every gametest batch, so the gametest count includes it.
+- Build the gradle daemon with a small heap on small machines: the sandbox has ~1 GB RAM. Client gametests need several GB, so they are opt-in.
+
+## Session log
+| Session | Status | Date | Summary |
+|---|---|---|---|
+| S00 bootstrap | Delivered (`deliveries/S00/`); in-game checklist pending (human) | 2026-12-19 | Toolchain verified (26.4.1 / Loader 0.20.1 / Fabric API 0.170.0+26.4.1 / Loom 1.19.7 / Gradle 9.8.2 / Java 25). Package layout, JSON config + validator + tunables registry, `/mage reload`, en_us + ar_eg lang, Data Attachment scaffold, tags populated from spec 06, JUnit unit tests, GameTests, CI workflow, THIRD_PARTY.md, S00 checklist. `./gradlew build` green (JUnit 6/6, GameTests 6/6 incl. vanilla `always_pass`). |
+| S01 engine + Magic Missile, fix pass v2 | Built and tested in dev. v1 in `deliveries/S01/`; v2 in `deliveries/S01-v2/` (dev jar `mage_arena-0.1.0-dev.2+mc26.4.1.jar`). In-game checklist pending (human); clean dedicated-server smoke test not run (EULA) | 2026-12-19 | Spell engine (learn, level, cast, mana, cooldowns, fizzle), mana HUD (client, not runtime-tested), `/mage learn|level|mana` (OP) and `/mage cast` (any player, dev builds only, build-time flag). Magic Missile v2: auto-targeting (no aiming), re-acquire on death or lost line of sight, lifetime cap, no blast, level III unified 7-missile helix bolt with a per-target split (`splitDistance`). Temp blocks, damage types, en_us + ar_eg strings, S01 checklist v2. Tests: JUnit 30 in 8 suites; `runGameTest` 26/26 required (`always_pass`, 5 S00, 11 S01 spell, 9 S01 missile). Commits `46139cd`..(see git log). |
+
+## Decisions
+0. **[Superseded by decision 16 for the build step]** Delivery workflow (human decision, 2026-12-19). The human does not build or run the source. Every session ends with a ready-to-play release jar in `/home/user/outputs/deliveries/<session-id>/`, named `mage_arena-<modversion>+mc26.4.1.jar`, plus `INSTALL.md` (versions, Java 25, mods folder, remove old jars, how to report problems, "Not runtime-tested" section). The checklist step 1 is always "install the jar from INSTALL.md". Recorded in AGENTS.md Definition of Done. The feedback template asks for `logs/latest.log` and `crash-reports/`.
+1. **Target 26.4.1; declared range `~26.4`.** 26.4.1 is the current stable release on the live Fabric endpoints as of 2026-12-19. AGENTS/spec say "26.4". Both `fabric.mod.json` files now declare `"minecraft": "~26.4"` (26.4.x), as the Fabric example mod does. Only 26.4.1 has been built and tested. The loader's range check is not verified in-game.
+2. **Repository root = `mage-arena/`**, with `build.gradle`, the mod sources, `AGENTS.md`, `CONTEXT.md` and `docs/` (documentation only) at the top level. It was previously nested one folder deeper; moved on 2026-12-19 with git history intact.
+3. **Base package `com.magearena`** (not `com.mage_arena`), with the spec 01 subpackages: core, voice, fx, items, mobs, world, npc, quest, config, datagen. Client-only packages (voice, fx, client) live in `src/client/java`.
+4. **Tags use the `entity_type` registry folder** (matches vanilla 26.4 layout). `#mage_arena:nether_mobs` and `#mage_arena:bosses` are populated **exactly** with the spec 06 lists (see decision 14). Gametests `netherMobsTagHasExactSpecEntries` and `bossesTagHasExactSpecEntries` check the exact contents. Mod bosses are added by their dungeon sessions.
+5. **Spell ids** (`fire_ball`, `freeze`, `worm_hole`, `magic_missile`, `pixie_dust`, `polymorph`, `sticky_tongue`, `dragons_breath`, `thunderbolt`, `dark_blast`, `wisp`, `rock`, `divine_light`, `blink`, `doom`, `bubble`) come from the 16 phrases in spec 03. They must be checked against spec 05 names in the spell session.
+6. **Config format: Gson** (already on the Minecraft classpath, so not a new dependency). Missing JSON fields fall back to field defaults; values are clamped by `ConfigValidator` to spec 13 hard caps; a failed reload keeps the old config.
+7. **Voice tunables** (boost 2.0, threshold 0.25 normal / 0.35 short words, `holeWindowSeconds` 5): spec 03 gives the stricter-threshold rule and the 5 s window, but not the numbers. Boost and threshold values are **proposals** to calibrate (Training Grounds later).
+8. **Build heap** lowered to `-Xmx900m`, parallel off, because the sandbox has ~1 GB RAM. Not a design choice; revert on a bigger machine.
+9. **Client GameTests are opt-in** (`-PenableClientGameTests=true`); CI sets it. Locally they would need several GB RAM.
+10. **JUnit approved (test scope only).** `testImplementation org.junit.jupiter:junit-jupiter:6.1.3` plus `testRuntimeOnly` launcher; `test { useJUnitPlatform() }`. Pure logic is tested in `src/test/java`: `MessageThrottleTest`, `PlayerMageDataCodecTest`, `ConfigValidatorTest` (defaults and spec 13 hard caps). GameTests keep in-world and registry checks: tags, tunables registry, attachment on a mock player.
+11. **EULA: no acceptance in the build (decided by the human, 2026-12-19).** The earlier `MINECRAFT_EULA` gate in `build.gradle` was removed completely. Reason: the gate did not work (with the variable set, Loom still wrote `eula=false`, and gametests ran with or without it). Build and GameTests need no EULA. Only `runServer` reads `eula.txt`. CI writes `run/eula.txt` (repository root) with `eula=false` and a comment; the repository owner changes it to `true` only when a real server is started. `run/` and `build/` are gitignored.
+12. **License MIT**, `Copyright (c) 2026 Mola3`, author `Mola3` (human decision). Third-party licenses verified in `THIRD_PARTY.md`.
+13. **Player data**: `PlayerMageData` record with a codec, copied on death, persistent. Cooldowns are not stored (spec 01).
+14. **Spec 06 read in full (2026-12-19, fix pass 2).** Rules that affect future sessions:
+    - `#mage_arena:nether_mobs` (Piglin, Piglin Brute, Hoglin, Zoglin, Zombified Piglin, Blaze, Ghast, Magma Cube, Strider, Wither Skeleton) is immune to Fire Ball. Overworld mobs (e.g. Skeleton) are never in the tag, even in the Nether. The Lava Castle "Ember Wizards" are fire-resistant by their own definition.
+    - `#mage_arena:bosses` (Ender Dragon, Wither, Warden, Elder Guardian, all mod bosses) is immune to Freeze, Polymorph, Worm Hole entry and tongue pulls, takes 50% from Fire Ball, and is otherwise normal.
+    - Spell damage uses custom `DamageType`s: `mage_arena:magic_fire`, `magic_frost`, `magic_dark`, `magic_light`, `magic_lightning`, so Protection, Fire Protection, Resistance and Absorption apply.
+    - `mobGriefing` false: explosions hurt but do not break blocks; Fire Ball does not ignite blocks or make glass.
+    - Spells respect protected areas through the standard block-modification permission hooks.
+    - Spell block changes are bounded: per-cast block cap 🔧 **2000** (now the default of `fx.tempBlockCapPerCast`, replacing the earlier unsourced 256 proposal), and temporary blocks are restorable.
+    - Freeze on a non-boss mob also works on Raiders and all other non-boss mobs. Nether-mob immunity applies to Fire Ball only.
+15. **Architecture packages.** `package-info.java` files (and empty package directories) document each spec 01 package. They are not stubs (AGENTS rule 3, clarified 2026-12-19). Stubs are fake feature implementations, and there are none.
+
+16. **Human correction (2026-12-19, replaces the earlier correction, S02 not accepted yet).** The agent builds the mod jars and delivers them ready to drop into `mods/`. The human installs and tests them. Gradle packaging tasks only (no full `build` with GameTests in this low-memory sandbox). JUnit and GameTests are run separately and reported.
+17. **No Arabic voice commands; `ar_eg` deferred (human decision, 2026-12-19).** All spell phrases stay English. New strings need only `en_us`. Existing `ar_eg` keys from S00/S01 are not touched and no `ar_eg` voice keys are added. `ar_eg` is a backlog item in S26. AGENTS rule 5 and spec 01 are updated; the en/ar key-parity requirement is dropped for now.
+18. **Six variant jars from one build (human decision, 2026-12-19).** Same mod id and version, named `mage_arena-<version>+mc26.4.1-<variant>.jar`. Variants: `universal` (win-x64, linux-x64, osx-aarch64, osx-x64), `win-x64`, `linux-x64`, `macos-arm64` (osx-aarch64), `macos-x64` (osx-x64), `arm-extra` (linux-aarch64 + win-arm64). Each jar has `assets/mage_arena/voice/variant.properties` listing its platforms. The runtime checks the player's platform against it. Players install exactly one Mage Arena jar: the variants share the mod id and conflict.
+19. **Delivered jars are dev builds (agent choice, flagged for the human).** The default build keeps `/mage cast` (decision in S01). Release builds (`-Pmagearena.release=true`) would drop it. Tell the agent if release jars are wanted instead.
+20. **Wrong-repo commit incident (2026-12-19).** `tools/commit.sh` hardcoded `cd /home/user/mage-arena`. Two empty commits (`8ba1b9a`, `9a6d1ea`) were made in the S01 repo and reverted with `update-ref` to `e854b85`. The S01 repo has no S02 commits. `commit.sh` now uses the repo of the current directory (`git rev-parse --show-toplevel`). The authoritative repo for S02 is `/home/user/mage-arena-s02` (branch `main`).
+21. **Offline harness limits.** The offline harness (`tools/voice/harness`) runs VAD and KeywordSpotter over WAV files. It can assert that silence, noise and speech without a keyword produce no spell. It cannot assert "magic missile" detection, because the sandbox has no recorded or synthetic "magic missile" speech. The positive check uses a phrase that is in the bundled sherpa test recording (see harness README).
+
+## Delivery (S01)
+- Folder: `/home/user/outputs/deliveries/S01/` (`mage_arena-0.1.0-dev+mc26.4.1.jar`, `INSTALL.md`, `S01.md`, `mage-arena.bundle`). Also uploaded to Google Drive folder "S01 delivery" (id `1IO6tUKm50_5uyLMGVdD0p59zHN0s_qd9`) on 2026-12-19. Drive converted the two `.md` files to Google Docs.
+- Jar: `mage_arena-0.1.0-dev+mc26.4.1.jar`, built after commit `10ac4ae`, `fabric.mod.json` version `0.1.0-dev+26.4.1`.
+
+## Delivery (S00)
+- Folder: `/home/user/outputs/deliveries/S00/`
+  - `mage_arena-0.1.0-dev+mc26.4.1.jar` (remapped release jar from `build/libs/`; 33,632 bytes; SHA-256 `8490bdbd260a4c6b781c74bae193141fc0b185750743ddac0e9d2390d0d67292`)
+  - `INSTALL.md`, `S00.md` (checklist copy)
+  - `mage_arena.bundle` (git bundle, all branches; regenerated after the S00 commits)
+- Jar verification (done): `fabric.mod.json` version `0.1.0-dev+26.4.1`, `minecraft ~26.4`, `fabricloader >=0.20.1`, `java >=25`. No mixin config and no refmap (the mod has no mixins). Contains `assets/mage_arena/lang/{en_us,ar_eg}.json`, `data/mage_arena/tags/entity_type/{nether_mobs,bosses}.json`, `LICENSE_mage_arena`, and 23 `com/magearena` classes (class file version 69 = Java 25). No `gametest`, JUnit, or `Test` classes. Manifest: Fabric Loom 1.19.7, Loader 0.20.1, MC 26.4.1, split environment.
+- Runtime smoke test: see Known issues ("Client smoke test").
+
+16. **S01 Magic Missile tunables are proposals, not spec 05 values, except where noted.** Spec-backed (spec 05): mana cost 15, cooldown 6 s, 3/5/7 missiles, 2 HP each, level II/III multipliers, and the 24-block target range (human decision, fix pass v2). Proposals (flagged in `docs/checklists/S01.md`): `speedBlocksPerTick` 0.7, `lifetimeTicks` 80, `turnRate` 25 degrees per tick, `retargetInterval` 5, `maxActive` 128, `spreadDegrees` 12, `hitMargin` 0.3, `splitDistance` 4.0, `helixRadius` 0.35, `helixSpinDegreesPerTick` 30. Removed in v2: `lockOnRange`, `lockConeDegrees`, `homingStrength`, `blastRadius`, `blastDamageFraction`. All are config keys with validator clamps. `mana.baseMax` 100 and `mana.regenPerSecond` 3 are defaults whose spec 02 citation is unverified. All are config keys with validator clamps. `mana.baseMax` 100 and `mana.regenPerSecond` 3 are defaults whose spec 02 citation is unverified.
+17. **S01 deferred (not built):** armor-rank mana bonus (spec 08), so `PlayerMana.maxMana` uses 0 for the armor part. The book-active cast check is deferred because S01 has no book item.
+
+18. **Fix pass v2 (human design changes, 2026-12-19). Supersedes v1 where they conflict.**
+- **No aiming.** Magic Missile auto-targets the nearest valid mob within `targetRange` (24 blocks) of the caster. Valid: hostile mobs (monster category), mobs whose target is the caster (`targetAggroOnCaster`), bosses (always), and players only when the `pvp` rule is on. Off by default: tamed pets (`targetTamed`), villagers (`targetVillagers`), passive animals (`targetPassive`). A target that dies or loses line of sight is replaced at once. Missiles have a lifetime cap and do not orbit. With no target, they fly along the look direction until they expire.
+- **No blast of any kind.** Missiles never explode, never change blocks, and never deal area damage. A hit is single-target damage plus a small non-damaging particle and chime. The blast tunables are removed.
+- **Level III** is one fused helix bolt of 7 missiles aimed at the nearest valid target. After `splitDistance` (4.0 blocks, proposal) of travel, with two or more valid targets in range, it splits into up to 7 streams, one per target. The nearest target gets the remainder. Each missile keeps its own damage with the spec 02 multiplier (2 HP x 2.0 = 4 HP). Levels I and II keep 3 and 5 independent homing missiles.
+- **Cast sources.** `CastSource` is only `VOICE` or `DEV_CHAT`. `DEV_CHAT` is refused unless `DevBuildFlags.CHAT_CAST` is true. The flag is generated by `build.gradle` from `-Pmagearena.release=true` (release: false; dev: true). The `dev.chatCast` config entry is removed.
+- **Commands.** `/mage cast <spell>` works for any player in dev builds only; release has no chat-cast command. `/mage learn`, `/mage level`, `/mage mana` and `/mage reload` stay OP-only.
+- **Voice is the only release casting method**, and a microphone is mandatory (spec 03 updated). No keybinds, no chat fallback in release. Voice code is S02.
+- **Docs changed:** `docs/spec/05-spells.md` (Magic Missile row), `docs/spec/03-voice.md` (dev fallback replaced by the build-time flag), `docs/spec/04-book-presentation.md` (hit visual, no discharge), `docs/sessions/S01-engine-magic-missile.md`, `docs/checklists/S01.md`. `docs/spec/13-balance-assumptions.md` has no Magic Missile entries, so it is unchanged.
+19. **Missile GameTests run in isolated test environments.** Vanilla GameTests run in parallel in one world, and auto-targeting reaches across plots, so missiles from one test would hit mobs in another. Each missile GameTest declares its own `environment` (`src/gametest/resources/data/mage_arena_gametest/test_environment/s01_*.json`), so Fabric runs them one after another. Test targets are land hostile mobs with no AI and no gravity: a Ravager (100 HP) for the big target and a Hoglin (40 HP) for the split. Elder Guardians are not used, because water animals suffocate out of water and lose HP by themselves.
+
+## Open Questions (for the human)
+1. **Spell names vs spec 05.** The spell ids above come from spec 03 phrases. Confirm the final names when spec 05 is read.
+2. **Loom run folders vs `run/eula.txt`.** Loom's run folders are `build/run/<name>/`, so the CI-written `run/eula.txt` (repository root) is not read by any Loom run. It is a placeholder that documents the owner's step. Options: (a) keep it as documentation only; (b) point Loom's `server` run at `run/` in `build.gradle`. Not changed without your decision.
+3. ~~Spec 06 not read~~ **Resolved:** read in full on 2026-12-19 (decision 14).
+4. ~~JUnit proposal~~ **Resolved:** approved; added as test scope only (decision 10).
+5. ~~Eighth gametest unidentified~~ **Resolved:** it is vanilla's `minecraft:always_pass` test instance (see API notes). It cannot be removed from the repo.
+6. ~~License~~ **Resolved:** MIT, `Copyright (c) 2026 Mola3`.
+7. ~~Authors~~ **Resolved:** `Mola3` in both `fabric.mod.json` files. `contact` is still missing; add it if wanted.
+8. **`fx.tempBlockCapPerCast` value** is now 2000 from spec 06 (not a proposal). Check it against spec 01 performance rules in the FX session.
+9. **Clean dedicated-server smoke test (S01).** Needs EULA acceptance by the human (`eula.txt`). Not accepted on the human's behalf. Until then: no full server boot from the release jar, no console `/mage reload`, no join test.
+10. **Proposal tunables (decisions 16 and 18).** Keep as proposals, or confirm the values? The split distance (`splitDistance` 4.0) and the helix look need an in-game check.
+13. **Target filters (fix pass v2).** Defaults: hostile mobs yes, mobs targeting you yes, bosses always, players only with pvp on, tamed pets, villagers and passive animals no. Confirm, or change the flags in config.
+14. **Dev build flag scope.** `/mage cast` for any player is in the dev jar only. The release build must be checked once with `-Pmagearena.release=true` before any release (not yet run in-game).
+11. **Arabic wording (S01).** `ar_eg.json` strings were written by the developer; a native speaker should check them.
+12. **Damage type JSON format (S01).** `data/mage_arena/damage_type/` and `data/minecraft/tags/damage_type/is_fire.json` were guessed and not verified against 26.4.1 registry rules.
+
+## Placeholders to replace
+| Placeholder | Where | Replaced by session |
+|---|---|---|
+| `package-info` architecture packages (items, mobs, world, npc, quest, datagen, voice, fx) | `src/*/java/com/magearena/*` | Not placeholders: documentation of spec 01 packages (decision 15). Classes come in their sessions. |
+| Voice boost/threshold numbers (proposals) | `MageArenaConfig.Voice`, `defaultSpells()` | Calibration / Training Grounds session |
+| GigaSpeech KWS model license | `THIRD_PARTY.md` | Voice session (license to verify before bundling) |
+| `/mage balance_report`, `/mage cast`, `/mage fx`, `/mage place` | not built | Later sessions (only `/mage reload` in S00) |
+
+## Known issues / tech debt
+- **Client smoke test (2026-12-19, S00 delivery): FAILED to reach a window.** Four attempts with Xvfb (installed; no sudo; ~2 GB RAM). Attempt 1: no GLX visual (Vulkan absent). Attempts 2–3: GLX visual found once the screen depth was 32, then SDL "No available video device". Attempt 4 (`SDL_VIDEODRIVER=x11`): SDL "x11 not available", although libX11, libXrandr, libXi, libXext and libXcursor are present. Observed before the failure: the project's client dev run loads the mod on the client ("Mage Arena initialized (44 tunables registered)", "Mage Arena client initialized"). That run used project classes, not the delivered jar. Not tested: title screen, world creation, `/mage reload`. Logs: `/home/user/tools/smoke-client*.log`.
+- **Gradle needs JDK 25 here.** The default `java` is 21 and Loom 1.19.7 refuses it. Use `export JAVA_HOME=/home/user/tools/jdk-25.0.5.1+2 PATH=$JAVA_HOME/bin:$PATH` before `./gradlew`.
+- **Stale test config.** `build/run/gameTest/config/mage_arena.json` from an older run keeps old keys. Delete it before a GameTest run if the config looks wrong.
+- **In-game checks not run.** This sandbox has no display. The S00 checklist (`docs/checklists/S00.md`) must be run by the human, especially `/mage reload`, the Arabic failure message, and the non-OP refusal.
+- **`git commit` hangs in this sandbox** (plain `git commit` times out, even with `-m` and `</dev/null`; `git add`, `write-tree` and `commit-tree` work). Commits are made with plumbing: `/home/user/tools/commit.sh "message"` (write-tree, commit-tree, update-ref). The resulting commits are normal git commits.
+- **Gametest JVM stalls on shutdown.** On this ~2 GB sandbox the gametest JVM can wedge at "Saving worlds" after all tests pass (memory exhausted). Kill the java processes and rerun. The test results from the log are still valid.
+- **Gradle warning:** "Can't keep up! ... ticks behind" during the gametest run. Expected on this 2-CPU, ~1 GB sandbox; not a code issue.
+- **Dedicated server: partially checked.** `./gradlew runServer` loads the mod in the `SERVER` environment and writes `config/mage_arena.json` with no client-class errors. It then stops at the Minecraft EULA prompt, because `eula.txt` must be accepted by a person. Full server boot, `/mage reload` from the console, and a join test are still to do (checklist item 8).
+- **CI not run.** `.github/workflows/build.yml` is written but not executed (no GitHub remote here).
+- **runClient not run** (needs a display). `/mage reload` is not tested in-game.
+- **Config reload is not thread-synchronized beyond a volatile reference.** Good enough for S00 (reload is a command on the server thread). Revisit if reload is ever called from another thread.
+- **Throttle map** (`MessageThrottle`) is pruned on disconnect but otherwise unbounded per key. Keys are per player and per message, so it stays small.
+- **`ConfigValidator` clamps silently to the log.** Players do not see clamping warnings in chat; only the log has them.
+- **Fabric range `~26.4` is untested** beyond 26.4.1.
+- **S01 mana HUD and Magic Missile visuals are not runtime-tested** (no display in the sandbox). Covered by GameTests for server rules only.
+- **Gradle single-run stall (S01):** a combined `./gradlew build runGameTest` stalled on this ~2 GB sandbox (GameTest JVM at 5% CPU, load ~22). Killed the stuck JVMs and reran `runGameTest` alone (`gametest-s01-8.log`, 17/17 passed). Run one GameTest job at a time.
+- **`git commit` via `commit.sh` takes the message as one positional argument.** Passing `-m` makes the subject `-m` (fixed for `10ac4ae`).
+
+## Tunables registry
+- Location: `com.magearena.config.ConfigManager` (`ConfigManager.tunables()`), built from `MageArenaConfig` defaults. Values are read through suppliers, so they always show the live config.
+- S01 adds Magic Missile tunables (fix pass v2): `spells.magicMissile.{manaCost, cooldownSeconds, missilesLevel1..3, missileDamage, targetRange, turnRate, retargetInterval, speedBlocksPerTick, lifetimeTicks, maxActive, spreadDegrees, hitMargin, targetHostile, targetAggroOnCaster, targetPassive, targetTamed, targetVillagers, splitDistance, helixRadius, helixSpinDegreesPerTick}`, all clamped in `ConfigValidator`. The blast and lock-on keys are gone. `dev.chatCast` is gone (build-time flag instead).
+- S00 registers 20+ keys (for example `mana.cap`, `fx.particleBudgetLevel1`, `fx.tempBlockCapPerCast`, `voice.spells.wisp.threshold`).
+- Print effective values: `/mage balance_report` is planned for a later session (not built in S00). Until then, read the config file in `config/mage_arena.json`.
+
+## Tests
+- S01 JUnit (build XML, 30 tests in 8 suites, all pass, fix pass v2): `ManaMathTest`, `LevelAndCooldownTest`, `CooldownTrackerTest`, `MissileMathTest` (turn rate, no overshoot, opposite directions, split sizes, helix), `DevBuildFlagsTest` (`CHAT_CAST` true in a dev build), plus `ConfigValidatorTest`, `MessageThrottleTest`, `PlayerMageDataCodecTest`.
+- S01 GameTests: `src/gametest/java/com/magearena/gametest/S01SpellGameTests.java` (11 tests: caps, fizzle, cooldown, PvP, boss, temp blocks, zombie hit) and `S01MissileGameTests.java` (9 tests, fix pass v2): auto-targets without aiming, retargets when the target dies, no block damage and no blast at III, level III unified bolt of 7 with 28 total damage, level III split (16 and 12), no target flies forward and expires, passive and villager not targeted, non-OP `/mage cast` in dev, non-OP `/mage learn` refused. Last full run: `gametest-s01-18.log`, "All 26 required tests passed".
+- JUnit (`src/test/java`, test scope): `core/MessageThrottleTest` (2), `core/PlayerMageDataCodecTest` (2), `config/ConfigValidatorTest` (2). 6/6 pass.
+- GameTests (`src/gametest/java/com/magearena/gametest/S00BootstrapGameTests.java`, in-world or registry checks): `tagsLoad`, `netherMobsTagHasExactSpecEntries`, `bossesTagHasExactSpecEntries`, `tunablesRegistryReflectsConfig`, `playerDataAttachmentPersistsOnPlayer`. Plus vanilla `minecraft:always_pass`. "All 6 required tests passed".
+
+## Files / modules map
+- `docs/FEEDBACK_TEMPLATE.md`: asks for `logs/latest.log`, `crash-reports/`, jar name, and versions.
+- `/home/user/outputs/deliveries/<session-id>/`: release jar, `INSTALL.md`, checklist copy, bundle (outside the repo).
+- `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew(.bat)`, `gradle/wrapper/`: build (Loom 1.19.7, Gradle 9.8.2, Java 25, JUnit 6.1.3 test-only). Repo root is `mage-arena/`.
+- `src/main/java/com/magearena/MageArena.java`: main entrypoint (config load, attachments, /mage, disconnect cleanup).
+- `src/client/java/com/magearena/client/MageArenaClient.java`: client entrypoint (logs only).
+- `config/`: `MageArenaConfig` (typed tunables), `ConfigValidator` (spec 13 hard caps), `TunableRegistry`, `ConfigManager` (load, save defaults, reload).
+- `core/`: `PlayerMageData` (codec), `MageAttachments` (Fabric Data Attachment `mage_arena:player_data`), `MessageThrottle`, `LocalizedMessages` (translation-key chat), `MageCommands` (`/mage reload`).
+- `src/main/resources/assets/mage_arena/lang/{en_us,ar_eg}.json`: translations.
+- `src/main/resources/data/mage_arena/tags/entity_type/{nether_mobs,bosses}.json`: populated from spec 06.
+- `src/main/resources/fabric.mod.json`, `src/gametest/resources/fabric.mod.json`: `minecraft: ~26.4`, license MIT, author Mola3.
+- `src/test/java/...`: JUnit unit tests (see Tests).
+- `src/gametest/java/...S00BootstrapGameTests.java`: 5 gametests (see Tests).
+- `.github/workflows/build.yml`: CI (JDK 25, wrapper validation, writes `run/eula.txt` with `eula=false`, `./gradlew build -PenableClientGameTests=true`, jar artifact).
+- `LICENSE` (MIT, Mola3), `.gitignore` (build/, .gradle/, run/, IDE and OS files).
+- `THIRD_PARTY.md`, `docs/checklists/S00.md`, `AGENTS.md` (rule 3 clarification on package-info).
+- `build/`, `.gradle/`, `run/`: generated (ignored by git).
+
+## S02 voice (implementation notes, not runtime-tested)
+- Natives: GitHub Release `v2.0.4-min.1` of `anasmohammedsamy1-cell/Magearena-natives`. Six platform JARs are bundled under `assets/mage_arena/voice/natives/`. Hashes are pinned in `build.gradle` (generated `VoiceAssetPins`), and the runtime checks the JAR hash before loading. The VAD model is checked too. Models: KWS `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01` (int8), `silero_vad.onnx`.
+- Load order: `LibraryLoader.setAutoLoadEnabled(false)`, then ONNX Runtime, then the sherpa JNI library.
+- Keywords are per stream with an empty keywords file in the spotter config. This is the configuration the offline harness checked (a non-empty model keywords file caused false triggers).
+- Worm Hole: "worm" arms a window of `voice.holeWindowSeconds`. "hole" inside the window casts `worm_hole` once. "worm" alone casts nothing. Debounce per keyword: `voice.debounceMillis`.
+- Listening is allowed only with consent, not muted, in a world, window focused, and no GUI screen open. The last condition is a placeholder for "Spell Book active" until S03.
+- Mic is mandatory. No mic or natives failure means voice is unavailable, with one chat message per reason (`mage_arena.voice.unavailable.*`). The game keeps running.
+- Server: `VoiceCastPayload` goes through `VoiceNetworking`, which rate-limits per player (`voice.serverMinIntervalMillis`) and calls `CastService.tryCast(..., VOICE)`. `/mage voice` opens the client options screen (server command; fabric-api 0.170.0 has no client command module).
+- Client settings (consent, mute, device) are in `config/mage_arena_voice.properties`. They are not synced.
+- Arabic: no ar_eg voice keys (decision 16). English text is shown. ar_eg is deferred to the backlog item in S26.
+- Open: ListenGate has no unit test yet. VoiceRouter, KeywordTable, VoicePlatform, VoiceVariant, hashes, diagnostics and the rate limiter are covered (S02 v2).
+
+## S02 v2: variant jars, wrong-repo incident, offline checks
+
+- **Variant design (decision 18 and B in the session file).** One source, six jars named `mage_arena-<version>+mc26.4.1-<variant>.jar`: `universal` (win-x64, linux-x64, osx-aarch64, osx-x64), `win-x64`, `linux-x64`, `macos-arm64` (osx-aarch64), `macos-x64` (osx-x64), `arm-extra` (linux-aarch64, win-arm64). Each jar holds `assets/mage_arena/voice/variant.properties` (`variant=`, `platforms=`). A jar without that file is a development build and reports all six platforms. Gradle tasks: `variantJarUniversal`, `variantJarWinX64`, `variantJarLinuxX64`, `variantJarMacosArm64`, `variantJarMacosX64`, `variantJarArmExtra`.
+- **Runtime check.** `VoiceNatives` reads `variant.properties` first. If the player's platform is not listed, it reports `not_included` ("This Mage Arena jar does not include natives for <platform>; install the <variant> jar instead") and does not load anything. Every bundled native is then hash-checked against its pin before extraction, and the first missing library named by a load error goes into the log and the chat message.
+- **Wrong-repo incident.** Early in S02, `commit.sh` hardcoded `/home/user/mage-arena` and wrote two empty commits there (`8ba1b9a`, `9a6d1ea`). That repo was reset to `e854b85` (no S02 commits). The authoritative S02 repo is the clone `/home/user/mage-arena-s02` (branch `main`). The S02 bundle is made from that clone only.
+- **commit.sh.** Now targets the repo of the current directory via `git rev-parse --show-toplevel`, sets a fallback identity only when none is configured, and refuses to run outside a repo or with nothing staged.
+- **Offline checks.** JUnit covers the router (5 s window, debounce), keyword file generation, platform selection, variant decisions, hashes, diagnostics and the rate limiter. `tools/voice/harness/WavHarness.java` (not shipped) runs WAV or synthetic audio through the real `SpeechPipeline`. Magic Missile cannot be asserted offline: no bundled recording contains "magic missile" (the KWS test WAVs contain only "light up" and a sentence). The harness uses "light up" as a positive control, and silence and noise produce no keyword.
+
+## S02 FINAL: closed, accepted by the human (2026-12-20)
+
+**Status.** S02 is accepted by the human as it is. No new voice features. Authoritative repo: `/home/user/mage-arena-s02` (branch `main`, head `3b0dd11`). Jars were built from `3b0dd11` and are the tested behaviour. Recognition is unchanged since then.
+
+**Final behaviour (in the jar).**
+- Voice input: mic capture, Silero VAD, sherpa-onnx keyword spotter with per-keyword lists from `keywords.tsv`. `VoiceEngine` runs the loop with 250 ms pre-roll before VAD opens a stream.
+- Spells: "magic missile" (English) and the Worm Hole window (5 s, `voice.holeWindowSeconds`), with per-keyword debounce (`voice.debounceMillis`).
+- Server: `VoiceCastPayload` → `VoiceNetworking` (per-player rate limit, `voice.serverMinIntervalMillis`) → `CastService.tryCast(…, VOICE)`.
+- Consent, mute, mic HUD icon, `/mage voice` options screen. `/mage voice` lists every capture mixer Java sees.
+- Six variant jars with `variant.properties`, hash-checked natives, and distinct chat/log failure messages (`mage_arena.voice.unavailable.*`) for no natives for the platform, hash mismatch, native load failure (first missing library named), no capture device, device busy, permission denied and muted.
+- Strings: en_us only for new voice text. ar_eg keys from S00/S01 are untouched and no ar_eg voice keys were added.
+
+**Not in the final jar (not in the repo).** AGC, noise gate, limiter, tail padding, Voice Lab, per-device profiles, master sensitivity, voice tuning screen. None of these was built.
+
+**In the repo but not used at runtime.** `SpeechPipeline.java` duplicates the loop in `VoiceEngine`. Only `tools/voice/harness/WavHarness.java` (not shipped) uses it, but the class ships inside every jar as dead code. Kept unchanged so the tested behaviour does not change. Merge before S24.
+
+**Tooling changes after the last delivery.** `WavHarness` takes `-Dboost` and `-Dthresh` (harness only, not shipped). Committed with this closeout.
+
+**Deferred backlog (moved to the right sessions).**
+- Voice tuning/calibration screen and Voice Lab → S24 (Training Grounds).
+- VoiceEngine / SpeechPipeline merge → before S24.
+- `divine_light` keyword tokenization check → S09.
+- Per-device profiles and master sensitivity → S24.
+- ar_eg strings → deferred; English only for now (backlog item in S26).
+- GitHub push and CI plan → pending the human's repo.
+
+**Known issues.**
+- Magic Missile recognition is not calibrated. Three five-burst recordings (one labelled by the human as pos1 to pos5) show: pos1 and pos5 detected; pos2, pos3 and pos4 not detected under any tried setting (boost 2.0–4.0, threshold 0.05–0.25). Only one pos5 sample exists, so no hit rate or held-out split is measurable. Human accepted the shipped behaviour.
+- Recordings have digital silence as their noise floor (no real room noise).
+- `ListenGate` has no unit test.
+- GameTest flakiness: `s01spell_game_tests_magic_missile_hits_zombie_in_front` failed once in three full runs ("zombie was not hit by Magic Missile (health 20.0) on tick 22"). Passed in the other two. Not fixed.
+- No S02 GameTests exist. The 26 GameTests are 25 mage tests (S00 5, S01 20) plus vanilla `minecraft:always_pass`.
+- Batch-by-class GameTests did not run: the Fabric filter (`-Dfabric-api.gametest.filter`, passed through `JAVA_TOOL_OPTIONS`) matched no S00 test name in five tries. The full suite runs as one unit.
+- Client runtime not tested in-game (no display in the sandbox). Only the linux-x64 jar was loaded in a JVM. The other five jars are hash-checked only.
+- The "no GUI screen open" check in the listening conditions is a temporary placeholder. S03 must replace it with the Spell Book active state.
+- The NixOS section in `INSTALL.md` is written but untested on a real NixOS system.
+- Placeholders: voice boost and threshold numbers in `MageArenaConfig` are proposals (see placeholder table). GigaSpeech KWS model license still to verify in `THIRD_PARTY.md`.
+
+**GameTest results, this closeout (2026-12-20, JDK 25, unfiltered, `./gradlew runGameTest --no-daemon`).**
+- Run 1: 26 ran, 1 failed (`s01spell_game_tests_magic_missile_hits_zombie_in_front`). Log: `/home/user/tools/gt-full-final.log`.
+- Run 2: "All 26 required tests passed". Log: `gt-full-final-2.log`.
+- Run 3: "All 26 required tests passed". Log: `gt-full-final-3.log`.
+- JUnit: last run on this commit is `/home/user/tools/junit-2.log` (63 pass).
+
+**Housekeeping.**
+- `/home/user/mage-arena` is not authoritative. It is the S01 copy at `e854b85`, holding no S02 commits. Two empty commits (`8ba1b9a`, `9a6d1ea`) were written there earlier and reset.
+- `commit.sh` uses `git rev-parse --show-toplevel`, so it works from any repo.
+- No voice recordings are committed. There is no regression fixture in the repo.
+- Local `/tmp` recordings were deleted.
+- Final delivery: `/home/user/outputs/deliveries/S02/` (six jars, `SHA256SUMS.txt`, `INSTALL.md`, `S02.md`, `mage-arena.bundle` with head `3b0dd11`). Drive folder "S02 final" holds the same set.
+
+## S02 closeout check (2026-12-20, against head 03ce13c)
+
+- Drive folder "S02 final" (id `1f7t0rd4cJIB_L3vSoTTRiULg7jgCvYl-`) holds the full set: six jars, `SHA256SUMS.txt`, `INSTALL.md`, `S02.md`, `mage-arena.bundle`. Checked with Drive `list_files`.
+- `/tmp/pos2/` is gone. Recordings are not in the repo.
+- **Still missing:** per-class GameTest batches. The S00 batch and the `-Dfabric-api.gametest.filter` short names matched no tests. Only the full suite and the full-ID filter (`mage_arena_gametest:<id>`) worked. The per-class batches are backlog (see below).
+
+## Zombie GameTest (`s01spell_game_tests_magic_missile_hits_zombie_in_front`): intermittent, root cause unconfirmed
+
+- Failed once in three full runs (S02 closeout): "zombie was not hit ... on tick 22". Passed in the other runs.
+- Probe: clearing `MissileManager` at tick 3 did not reproduce the failure in one full run ("All 27 required tests passed"). A probe that cleared every tick could not be completed here (memory).
+- **Fix applied, not verified** (commit `65f025e`): the level II/III test counts per caster (`MissileManager.activeCountFor(UUID)`) instead of a global `clear()`, and the zombie test asserts that the level I cast launched `missilesLevel1` missiles (from config) for that caster before it waits for damage. Compiles; not run ten times.
+- Verification needs a machine with more RAM (GitHub Actions, backlog). Run the single test ten times with the full ID filter.
+
+## Sandbox limits (this build environment)
+
+- 2 GB RAM. The Gradle client, the game JVM and juicefs together use nearly all of it. A game JVM at the default heap stalls under load (seen in the zombie runs and in the S03a GameTest run). Stop other Java processes before any game JVM, run one at a time.
+- Gradle is run with `-Dorg.gradle.jvmargs="-Xmx512m -XX:MaxMetaspaceSize=256m"` on the command line only. `gradle.properties` in the repo is unchanged, so the human's builds are not affected.
+- Compile and JUnit work here. Full GameTests do not finish reliably here.
+
+## S03a: Spell Book, first person, dev tuning panel (delivered as "S03a delivery")
+
+**Commits:** `4fa4a36` (data, config, item, strings, BookMath tests), `c9f4165` (client renderer, mixins, tuning panel, `/mage book`, voice gate). Code head at packaging: `c9f4165`. Docs commit follows.
+
+**What is in.**
+- `SpellBook` item (`mage_arena:spell_book`, stack 1), model `item/spell_book` (generated texture), item definition in `assets/mage_arena/items/`.
+- Real book state: `SpellBook.held(player)` = book in main or off hand. `VoiceController.listenAllowed()` uses `mc.gui.screen() == null && SpellBook.held(mc.player)`. This replaces the S02 placeholder. Recognition code is unchanged. **Decision to confirm with the human:** voice now needs the book in a hand (before, it listened whenever no screen was open).
+- Config `fx.book.*` (`forward`, `right`, `down`, `hoverHeight`, `tiltDegrees`, `bobAmplitude`, `bobPeriodSeconds`, `scale`), validated and registered as tunables.
+- First-person renderer: `FirstPersonHandsMixin` injects after `submitHandsWithItems` (draws the book in camera space, tilt, bob, full bright) and cancels `submitArmWithItem` for a book stack, so the book is not drawn in the hand. `require = 0`.
+- Dev-only `DevBuildFlags.DEV_TOOLS` (same condition as `CHAT_CAST`, generated in `build.gradle`).
+- `/mage book` (give one Spell Book) and `/mage book tune` (opens `BookTuningScreen`, values shown on screen, session-only overrides in `BookTuning`). Dev builds only.
+- en_us strings for the item, command and panel (15 keys). No ar_eg keys added.
+
+**Not in S03a (honest gaps).**
+- **Third-person floating book is not built.** The layer hook exists (`LivingEntityRenderLayerRegistrationCallback`), but the layer receives only render state, which does not say which item the player holds. Needs an extract-state mixin. Next step, or first item of S03b.
+- Renderer not runtime-tested (no display). Glow is full-bright only; the page colour and glow come in S03b.
+- Cast sequence, FX framework, `/mage fx`, Magic Missile's final look, fizzle, cooldown dimming: S03b.
+- GameTests for S03a not completed here (memory). JUnit 67 pass. Packaging: `variantJarUniversal` OK.
+
+## Backlog (for when the repo is pushed)
+
+- Run GameTests in GitHub Actions (more RAM): full suite, the zombie test ten times with the full ID filter, and per-class batches (S00, S01 missile, S01 spell) using full IDs.
+- Verify the zombie test fix (ten runs). Update the S02 "GameTest flakiness" line when it is verified or fixed.
+- S03a third-person floating book (see above).
+- Confirm the voice rule with the human: listening needs the book in a hand.
+
+## S03a crash fix (2026-12-20, user crash report)
+
+- The first S03a jar crashed at client start: "Invalid descriptor" on `FirstPersonHandsMixin.magearena$submitSpellBook`. The handler took 3 parameters, but `submitHandsWithItems` takes 5. Mixin rejects this even with `require = 0`. My earlier note that `require = 0` prevented startup crashes was wrong.
+- Fixed: handler now takes `(float, PoseStack, SubmitNodeCollector, PlayerRenderState, FirstPersonHandsAndItemsRenderState, CallbackInfo)`. `submitArmWithItem` handler checked: 11 target parameters + CallbackInfo. Both checked against the 26.4 descriptors with javap.
+- Not checked: the game was not launched here, so the fix is verified only by descriptor comparison.
+
+## S03a feedback round 2 (2026-12-20, user test)
+
+- User test: the book did not show in the first-person view, the hand was missing (the old mixin cancelled the hand draw for a held book), the walk sway moved the book, and the flat item model looked poor.
+- Changed: book drawn at the HEAD of `submitHandsWithItems` (before the hand, so the hand is on top); no hand-hiding mixin; book uses its own fresh PoseStack, so the walk sway does not move it; the book keeps its own bob.
+- Defaults set to the user's tuning values: forward 0.7, right 0.4, down 0.25, tilt -44, bob amplitude 0.045, bob period 4.5 s, scale 0.55.
+- Model kept as is (flat item model) for S03a. The 3D open book is S03b.
+- Not verified in a running game. Compile only.
+
+## User instruction: direct links after each edit (2026-12-20)
+
+- After every edit to the S03a deliverable, give the user direct links to the updated files on Google Drive, not just the local path.
+- S03a jar (Drive file, view): https://drive.google.com/file/d/1cVbTC80hg4xLSBP7fWFnu3ZBG6p_-fum/view
+- S03a jar (direct download): https://drive.google.com/uc?export=download&id=1cVbTC80hg4xLSBP7fWFnu3ZBG6p_-fum
+- S03a delivery folder: https://drive.google.com/drive/folders/18VdHNLDl4GMHTQkoEy3NrJxbBkw0GawU
+- Latest build at time of writing: dd45120 (jar SHA-256 07abc15c1526d693e1811adcff9b3e1b8c5ada7a0ca0c5053566b82d0ed902b4).
+
+## S03a round 5 (2026-12-20)
+
+- User: the book must follow the HEAD rotation (fixed in view), not the body. Body-yaw offset from round 4 reverted.
+- User: the hand must move onto the book and wave visibly. Round 3 wave (about 2 cm, 3 degrees) was too small to see, and the hand never moved toward the book. New: arm offset (-0.12, +0.12) plus sway of about 4 cm and 8 degrees, roll and pitch. Offsets are untested guesses; they need a game check.
+
+## S03a round 8 (2026-12-20): user feedback and changes
+
+- User: stutter in book animation; book does not turn with the camera; hand tilt does not match book tilt; hand too big.
+- Stutter fix: the hand wave used whole game ticks, so it stepped. It now uses a continuous clock (System.nanoTime). Camera sway is time-based, not frame-based.
+- Book bob removed (default 0). Book turns with camera through a lagged head angle (SWAY factor, dev tunable, capped at 12 degrees). Sign untested.
+- Hand: placed from the book's values (estimated vanilla hold point 0.56, -0.52, -0.72 scaled by HAND_SCALE), tilted with the book tilt plus a tilt wave, scale 0.5 (50% smaller), wave smaller and smooth.
+- Tuning panel: now 16 values on 2 pages (book placement and motion; camera turn and hand). New config keys: fx.book.swayFactor, handScale, handX, handY, handZ, handWaveAmplitude, handWaveTiltDegrees, handWavePeriodSeconds.
+- User numbers (session): forward 0.95, right 0.4, down 0.4, hover 0, tilt -58, bob 0.045, period 4.5, scale 0.55. Now defaults, except bob amplitude is 0 by request.
+- Compile and 67 JUnit tests pass. Not run in the game.
+
+## S03a round 9 (2026-12-20): diagnostics, calibration, side panel
+
+Clock rule (all presentation animation): one monotonic client clock, System.nanoTime. No game ticks, no partialTick in the animation path.
+
+| Animation | Clock | Where |
+|---|---|---|
+| Book turn with camera (lagged head angle) | System.nanoTime, step clamped to 0.1 s, exp smoothing | SpellBookRenderer |
+| Book bob (default amplitude 0) | System.nanoTime | SpellBookRenderer |
+| Hand wave (height and tilt) | System.nanoTime | FirstPersonHandsMixin |
+| Config values (placement, scale, tilt) | none (static) | BookTuning |
+
+Diagnostics (dev build; toggles on tuning panel page 3):
+- Overlay (HUD, after hotbar): FPS, frame ms avg/last/max, rolling graph of last 120 frame times, book submit gap (time between submitFirstPerson calls) and submit cost, hook counts per frame (submitHandsWithItems, submitArmWithItem, book-in-hand arms and which hand), pose basis (received rotation identity or not; fresh stack is identity), hold point screen position.
+- Pose basis log: once at HEAD of submitHandsWithItems, the received PoseStack matrix is written to latest.log with the fresh stack (identity). The fresh stack is identity, so the book is drawn in camera space. Whether that rotates with the view depends on the renderer passing the camera matrix separately; the axis triad shows the basis on screen (red X, lime Y, blue Z).
+- Vanilla hand: arm drawn exactly as vanilla (book item in hand, no swap, no placement, no scale).
+- Hold marker: lime box at HOLD_X/Y/Z in arm coordinates, drawn before any placement. Use with Vanilla hand to calibrate HOLD_X/Y/Z on page 3.
+
+Stutter: the hand wave used game ticks until round 8. Now nanoTime. Cached ItemStacks and per-slot ItemStackRenderStates (BookGizmos). The PoseStack is still allocated per frame (kept for safety). Before/after frame times are not measured here: the overlay reports them in the game.
+
+Hand placement (vertex = T(book) * R(tilt) * T(-s*hold) * S(s) * v): the hold point lands on the book position, and the hand tilts about it. HOLD_X/Y/Z (0.56, -0.52, -0.72) are untested estimates; calibrate with the marker.
+
+Tuning panel: side panel on the right, no background dimming, 3 pages. Copy values puts all values on the clipboard and in chat. Save as defaults writes config/mage_arena.json and clears session overrides.
+
+Not verified: everything above, in the game. Compile and 67 JUnit tests pass.
+
+## S03a round 10 (2026-12-21): book and hand follow yaw, block-break cancel, rig status
+
+Status: compiled, 67 JUnit tests plus the new SpellBookRulesTest pass, universal jar built. Not run in the game. Not screenshot-verified.
+
+- Follow: YAW_FOLLOW (default 1.0) and PITCH_FOLLOW (default 0.0, 0..1) in panel and config (`fx.book.yawFollow`, `fx.book.pitchFollow`). Book: yaw cancelled by YAW_FOLLOW, pitch by PITCH_FOLLOW. Hand: same camera-follow formula applied outermost. The hand's pitch is cancelled by PITCH_FOLLOW (0 = pitch cancelled).
+- BASIS IS UNRESOLVED: round 9 logged the fresh stack as identity (camera space), but the user saw the book fixed in the world. The round 10 code assumes a world-relative stack. If the screenshot rig shows otherwise, this code is wrong.
+- Hand rotation: HAND_ROT_X/Y/Z (degrees, -180..180). Order: tilt, then X, then Y, then Z (about the arm's axes), then hold-point offset, then scale. Shown in the mixin doc and the panel. In config, Copy values and Save as defaults.
+- Toggles on panel page 4: overlay, triad, vanilla hand, hold marker, hide hand. Reset hand button (resets HAND_X/Y/Z, scale, rotation, wave).
+- Block break: no break while holding the Spell Book in either hand. Client `AttackBlockCallback` returns FAIL. Server `PlayerBlockBreakEvents.BEFORE` cancels. Rule in `SpellBookRules` (unit-tested). Right click and entity attacks unchanged. The server event wiring has no gametest yet.
+- Visual rig: NOT run here. Sandbox has about 1.3 GB free RAM, too little for a Minecraft client with 2 CPUs. HTTP to Fabric, Mojang, and PyPI works (the earlier ICMP-only check was the wrong test). Fallback: `.github/workflows/visual-rig.yml` runs client GameTests under Xvfb and uploads run/screenshots, logs, and reports. The yaw-centroid and PITCH_FOLLOW 0 screenshot assertions and the hand-block check are NOT written yet.
+- Stutter: frame-time numbers with and without the book are not measured. The overlay reports them in-game.
+- Not verified: everything in round 10.
+- Delivery (round 10, jar SHA256 `035e022ed7ad47d635c730d95e0d7cef40515d22554788ea9c97e017a8aaf685`, 24,514,723 bytes). Drive (same file IDs, content replaced):
+  - Jar: https://drive.google.com/file/d/1cVbTC80hg4xLSBP7fWFnu3ZBG6p_-fum/view?usp=drivesdk (direct: https://drive.google.com/uc?export=download&id=1cVbTC80hg4xLSBP7fWFnu3ZBG6p_-fum)
+  - Bundle: https://drive.google.com/file/d/11SfRQn3AODa4f-EzQ_kaT2sje6pTo9ev/view?usp=drivesdk
+  - SHA256SUMS: https://drive.google.com/file/d/1-gdY21-ATms6eALh15B4ZM2vC_YASzZH/view?usp=drivesdk
+
+## S03a round 11 (2026-12-21): spring, set B defaults, presets, hand pitch, rig
+
+Status: compiled, all JUnit tests pass, universal jar built (SHA256 `1f2821a25869bfde6668153350a4fae9f93302cf4e1b1a63044faa3c43e77b4f`, 24,516,848 bytes). Not run in game. Not screenshot-verified.
+
+Input note: the round 10 screenshots named in the feedback are NOT in the workspace. `uploads/` has older images only (a round 7 panel with forward 0.950 and tilt -58, and an in-game shot). Round 11 changes are not checked against the round 10 screenshots.
+
+### Defaults (set B, exact, no rounding, no conversion)
+forward 0.75, right 0.25, down 0.4, hover 0, tilt -70, scale 0.55, bob amplitude 0.005, bob period 6.5, sway 2.2, yaw follow 1.0, pitch follow 0.3, hand scale 0.5, hand x 0.16, hand y 0.38, hand z 0.2, hand wave amp 0.005, hand wave tilt 0, hand wave period 4.5, hand rot x 33, hand rot y 29, hand rot z 0, hold x 0.64, hold y -0.52, hold z -0.72.
+New tunables (not in set B, so defaults): SWAY_SMOOTH_TIME 0.12 (0.02..0.6), SWAY_MAX_DEGREES 12 (0..45).
+Parameter meanings are unchanged. No values were converted.
+
+### Presets
+- Preset B = set B = the config defaults. Panel button "Preset B".
+- Preset A = set B with: scale 0.65, sway 0.6, pitch follow 0, hand x/y/z 0, hand wave amp 0.02. Panel button "Preset A".
+- GAP: the first value line was not in this session's text, so every other value in preset A equals set B. Paste the first line to correct it.
+
+### Config migration
+- New field `fx.book.bookDefaultsVersion`. Current = 2. Files written before this build have no field, so they read as 0.
+- On load of a file with version < 2: all `fx.book` values are reset to set B, and the other config sections are unchanged. A warning is logged.
+- Every write stamps version 2, so "Save as defaults" is kept on the next start.
+
+### Turn spring (book and hand share the same state)
+- Critically damped smooth-damp for yaw and pitch separately. Velocity state, frame-rate independent, dt from System.nanoTime (clamped to 0.1 s). No per-frame allocation (results in two static fields).
+- Yaw spring works on the unwrapped angle.
+- Sway = clamp(-(camera - spring) * SWAY, ±SWAY_MAX_DEGREES).
+- State resets when the book is put away or the level changes.
+- Replaces the round 10 exponential lag. The turn look changes on purpose: check it in game.
+
+### Hand pitch (partial fix)
+- Cause found by code reading: the round 10 hand had a rotation of the FULL camera pitch (Rx(pitch)) applied outermost, while the book had only the PITCH_FOLLOW part. That mismatch is the likely cause of the huge, tilted hand when looking down.
+- Round 11: the hand uses only the pitch-cancel term, from the same function as the book (`SpellBookRenderer.pitchCancelDegrees`). At pitch 0 this is identical to round 10 (zero term).
+- NOT DONE: the hand is still drawn on the vanilla provided pose (not rebuilt from its own base). It is not yet a rigid child of the book frame. The hand gets no sway yet. Rotations (HAND_ROT X/Y/Z) pivot about the hold point (the book position), not the shoulder, already in round 10.
+- NOT DONE: the pitch -80..+80 relative-transform test and log. The shared function removes the mismatch by construction, but it is not measured.
+
+### Rig
+- Sandbox has Mesa lavapipe (`/usr/share/vulkan/icd.d/lvp_icd.json`) but no root, so no install. The sandbox RAM (about 1.3 GB free) is too small for the client. The client was NOT run.
+- `.github/workflows/visual-rig.yml` installs xvfb, mesa-vulkan-drivers, and vulkan-tools, points the loader at the lavapipe ICD, runs `vulkaninfo`, and runs the client GameTests under xvfb-run. It uploads screenshots and logs. Not yet run on GitHub.
+- The screenshot assertions (yaw centroid stability, hand-to-book relative position across pitch) are NOT written.
+
+### Not verified
+Everything in round 11, in the game and on screenshots.
+
+## S03a round 12: Final defaults, rigid book hand, one spin animation (not verified in game)
+
+Status: compiled, all JUnit tests pass (including BookSpinTest, 5 tests), universal jar built. Not run in game. Not screenshot-verified. Nothing verified on screen.
+
+### Defaults: "Final" (config defaults, version 3)
+forward 0.75, right 0.3, down 0.4, hover 0.05, tilt -70, scale 0.65, bob amplitude 0.005, bob period 6.5, sway 2.2, yaw follow 1.0, pitch follow 0.3, hand scale 0.5, hand x 0.16, hand y 0.38, hand z 0.2, hand rot x 58, hand rot y 29, hand rot z 0, hold x 0.64, hold y -0.1, hold z -0.73, sway smooth time 0.12, sway max 12.
+Spin (proposals, the user tunes them): HAND_SPIN_ON 1, HAND_SPIN_MODE 0 (oscillate), HAND_SPIN_DEGREES 15, HAND_SPIN_PERIOD 4.5, HAND_SPIN_AXIS 1 (Y, perpendicular to the cover), HAND_SPIN_EASE 0 (sine).
+Presets (panel): "Final" = the defaults above. "B" = Final with right 0.25, hover 0, scale 0.55, hand rot x 33, hold y -0.52, hold z -0.72 (the set before Final, spin at its defaults). "A" = B with scale 0.65, sway 0.6, pitch follow 0, hand x/y/z 0.
+GAP: preset A is still not the very first set. Its full text is not in this session. Please paste it.
+
+### Migration
+- Config version is now 3 (`fx.book.bookDefaultsVersion`). Files from round 11 or earlier (version < 3) have all `fx.book` values reset to the Final defaults on load, with a warning. Other sections are unchanged. Tell the user: your saved round 11 values are replaced by Final.
+- Removed keys: `handWaveAmplitude`, `handWaveTiltDegrees`, `handWavePeriodSeconds`. Gson ignores unknown keys, so old files still load, and the keys disappear on the next save.
+
+### Hand (rigid to the book)
+- Book and hand share one attachment built once per frame (`SpellBookRenderer.submitFirstPerson`, ATTACH): Ry(180) · Ry(-YAW_FOLLOW · yaw) · Rx(-PITCH_FOLLOW · pitch) (via the shared `pitchCancelDegrees`) · T(right, hover-down+bob, -forward) · Ry(sway yaw) · Rx(sway pitch).
+- The book = ATTACH · Rx(tilt) · S(scale).
+- The book hand = ATTACH · T(HAND_X,Y,Z) · Rx(tilt) · [spin about book axis] · Rx(HAND_ROT_X) · Ry(HAND_ROT_Y) · Rz(HAND_ROT_Z) · T(-s·hold) · S(s), with s = HAND_SCALE. The hand's own top PoseStack is set to ATTACH; the provided pose is discarded for this arm.
+- Vanilla arm motion neutralised for the book hand only: swing, equip progress, attack progress, hand height are passed as 0. The stack is EMPTY (no use animation). The provided pose (bob, walk sway, sprint, jump, hurt tilt, crouch, swim) is discarded with it.
+- Off hand: the same chain. The arm mesh is not mirrored. Not verified.
+- Hand sway: the hand follows the sway because it is part of ATTACH.
+
+### Wave removed; spin is the only hand motion
+- Translation wave and tilt wave removed (behaviour, panel, config, lang). The user's "up and down" was probably the wave (0.005 blocks) and vanilla pose motion (bob, equip). Both are removed for the book hand now. The book's own bob (0.005, user value) still moves the book, and the hand moves with it.
+- Spin: rotation only, about the hold point (the pivot, at the book position). Mode 0 = sinusoidal or smoothstep-eased oscillation, amplitude HAND_SPIN_DEGREES, zero at phase 0 (so phase 0 is the current pose). Mode 1 = steady 360° per period (ease ignored). Phase: System.nanoTime, never reset.
+- Unit tests (BookSpinTest): zero at phase 0, within amplitude, no jumps (smoothstep), continuous turn, zero period.
+
+### Pivot check (debug, in-game)
+- `SpellBookRenderer.checkPivot` logs "book pivot (book-local)" every 120 frames while the overlay is on. The hold point maps to the pivot; its position in book-local space should not change with pitch, walking, sprinting, jumping, swimming, clicks, or spin.
+- Analytic expectation: pivot_local = S⁻¹ · Rtilt⁻¹ · (HAND_X, HAND_Y, HAND_Z). It is independent of yaw, pitch, sway, bob, and spin. Not measured in game.
+- Not done: the -80/-40/0/+40/+80 pitch and activity logs were not run, and no screenshot assertions.
+
+### Rig
+- Unchanged this round: `.github/workflows/visual-rig.yml` (lavapipe). Not run.
+
+### Not verified
+Everything in round 12, in the game and on screenshots. The float ModifyVariable ordinals (swing 0, equip 1, attack 2, height 3) and the flag order were not tested against the 26.4.1 mapping. A wrong ordinal could stop the game from starting. Check the launch first.

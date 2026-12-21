@@ -1,0 +1,36 @@
+package com.magearena.fx;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class BookMathTest {
+	private static final double EPS = 1e-9;
+
+	@Test
+	void bobStartsAtZeroAndPeaksAtAQuarterPeriod() {
+		assertEquals(0.0, BookMath.bobOffset(0.0, 0.02, 2.5), EPS);
+		assertEquals(0.02, BookMath.bobOffset(2.5 / 4.0, 0.02, 2.5), EPS);
+		assertEquals(0.0, BookMath.bobOffset(2.5 / 2.0, 0.02, 2.5), 1e-9);
+	}
+
+	@Test
+	void bobStaysInsideAmplitude() {
+		for (int i = 0; i < 200; i++) {
+			double v = BookMath.bobOffset(i * 0.037, 0.02, 2.5);
+			assertEquals(true, Math.abs(v) <= 0.02 + EPS, "bob out of range at step " + i + ": " + v);
+		}
+	}
+
+	@Test
+	void nonPositivePeriodMeansNoBob() {
+		assertEquals(0.0, BookMath.bobOffset(1.3, 0.02, 0.0), EPS);
+	}
+
+	@Test
+	void clampKeepsValuesInRange() {
+		assertEquals(2.0, BookMath.clamp(5.0, 0.1, 2.0), EPS);
+		assertEquals(0.1, BookMath.clamp(-3.0, 0.1, 2.0), EPS);
+		assertEquals(0.55, BookMath.clamp(0.55, 0.1, 2.0), EPS);
+	}
+}

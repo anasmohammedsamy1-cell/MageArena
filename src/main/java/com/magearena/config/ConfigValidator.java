@@ -1,0 +1,167 @@
+package com.magearena.config;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Clamps config values to their allowed range. Hard caps from spec 13 are never exceeded.
+ * Returns human-readable warnings for the log; nothing here is player-facing.
+ */
+public final class ConfigValidator {
+	private ConfigValidator() {
+	}
+
+	/**
+	 * Book values written before round 11 (no bookDefaultsVersion in the file) are replaced by the round 11
+	 * defaults (preset B). Only for a config read from a file, never for a fresh default object.
+	 */
+	public static List<String> migrateBook(MageArenaConfig c) {
+		List<String> warnings = new ArrayList<>();
+		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 3) {
+			warnings.add("fx.book values from an earlier build were reset to the Final defaults (round 12); "
+					+ "other sections are unchanged");
+			c.fx.book = new MageArenaConfig.Book();
+			c.fx.book.bookDefaultsVersion = 3;
+		}
+		return warnings;
+	}
+
+	public static List<String> sanitize(MageArenaConfig c) {
+		List<String> warnings = new ArrayList<>();
+		if (c.schemaVersion != 1) {
+			warnings.add("schemaVersion " + c.schemaVersion + " is not supported; using version 1 rules");
+			c.schemaVersion = 1;
+		}
+		if (c.accessibility == null) {
+			c.accessibility = new MageArenaConfig.Accessibility();
+		}
+		if (c.mana == null) {
+			c.mana = new MageArenaConfig.Mana();
+		}
+		if (c.spells == null) {
+			c.spells = new MageArenaConfig.Spells();
+		}
+		if (c.spells.magicMissile == null) {
+			c.spells.magicMissile = new MageArenaConfig.MagicMissile();
+		}
+		if (c.spells.levels == null) {
+			c.spells.levels = new MageArenaConfig.Levels();
+		}
+		if (c.combat == null) {
+			c.combat = new MageArenaConfig.Combat();
+		}
+		if (c.fx == null) {
+			c.fx = new MageArenaConfig.Fx();
+		}
+		if (c.chat == null) {
+			c.chat = new MageArenaConfig.Chat();
+		}
+		if (c.voice == null) {
+			c.voice = new MageArenaConfig.Voice();
+		}
+		if (c.voice.spells == null) {
+			c.voice.spells = MageArenaConfig.defaultSpells();
+		}
+
+		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
+		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
+		c.mana.regenPerSecond = clampInt("mana.regenPerSecond", c.mana.regenPerSecond, 0, 100, warnings);
+
+		MageArenaConfig.MagicMissile mm = c.spells.magicMissile;
+		mm.manaCost = clampInt("spells.magicMissile.manaCost", mm.manaCost, 0, 200, warnings);
+		mm.cooldownSeconds = clampDouble("spells.magicMissile.cooldownSeconds", mm.cooldownSeconds, 0.0, 600.0, warnings);
+		mm.missilesLevel1 = clampInt("spells.magicMissile.missilesLevel1", mm.missilesLevel1, 1, 32, warnings);
+		mm.missilesLevel2 = clampInt("spells.magicMissile.missilesLevel2", mm.missilesLevel2, 1, 32, warnings);
+		mm.missilesLevel3 = clampInt("spells.magicMissile.missilesLevel3", mm.missilesLevel3, 1, 32, warnings);
+		mm.missileDamage = clampDouble("spells.magicMissile.missileDamage", mm.missileDamage, 0.0, 40.0, warnings);
+		mm.targetRange = clampDouble("spells.magicMissile.targetRange", mm.targetRange, 1.0, 64.0, warnings);
+		mm.turnRate = clampDouble("spells.magicMissile.turnRate", mm.turnRate, 1.0, 180.0, warnings);
+		mm.retargetInterval = clampInt("spells.magicMissile.retargetInterval", mm.retargetInterval, 1, 200, warnings);
+		mm.speedBlocksPerTick = clampDouble("spells.magicMissile.speedBlocksPerTick", mm.speedBlocksPerTick, 0.05, 4.0, warnings);
+		mm.lifetimeTicks = clampInt("spells.magicMissile.lifetimeTicks", mm.lifetimeTicks, 1, 1200, warnings);
+		mm.maxActive = clampInt("spells.magicMissile.maxActive", mm.maxActive, 1, 1024, warnings);
+		mm.spreadDegrees = clampDouble("spells.magicMissile.spreadDegrees", mm.spreadDegrees, 0.0, 90.0, warnings);
+		mm.hitMargin = clampDouble("spells.magicMissile.hitMargin", mm.hitMargin, 0.0, 4.0, warnings);
+		mm.splitDistance = clampDouble("spells.magicMissile.splitDistance", mm.splitDistance, 0.0, 64.0, warnings);
+		mm.helixRadius = clampDouble("spells.magicMissile.helixRadius", mm.helixRadius, 0.0, 2.0, warnings);
+		mm.helixSpinDegreesPerTick = clampDouble("spells.magicMissile.helixSpinDegreesPerTick", mm.helixSpinDegreesPerTick, 0.0, 360.0, warnings);
+		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
+		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);
+		c.combat.cooldownMultiplierFloor = clampDouble("combat.cooldownMultiplierFloor", c.combat.cooldownMultiplierFloor, 0.5, 1.0, warnings);
+
+		c.fx.particleBudgetLevel1 = clampInt("fx.particleBudgetLevel1", c.fx.particleBudgetLevel1, 0, 5000, warnings);
+		c.fx.book.forward = clampDouble("fx.book.forward", c.fx.book.forward, 0.1, 2.0, warnings);
+		c.fx.book.right = clampDouble("fx.book.right", c.fx.book.right, -1.0, 1.0, warnings);
+		c.fx.book.down = clampDouble("fx.book.down", c.fx.book.down, -1.0, 1.5, warnings);
+		c.fx.book.hoverHeight = clampDouble("fx.book.hoverHeight", c.fx.book.hoverHeight, -1.0, 1.0, warnings);
+		c.fx.book.tiltDegrees = clampDouble("fx.book.tiltDegrees", c.fx.book.tiltDegrees, -90.0, 90.0, warnings);
+		c.fx.book.bobAmplitude = clampDouble("fx.book.bobAmplitude", c.fx.book.bobAmplitude, 0.0, 0.1, warnings);
+		c.fx.book.bobPeriodSeconds = clampDouble("fx.book.bobPeriodSeconds", c.fx.book.bobPeriodSeconds, 0.5, 10.0, warnings);
+		c.fx.book.scale = clampDouble("fx.book.scale", c.fx.book.scale, 0.05, 3.0, warnings);
+		c.fx.book.swayFactor = clampDouble("fx.book.swayFactor", c.fx.book.swayFactor, 0.0, 3.0, warnings);
+		c.fx.book.handScale = clampDouble("fx.book.handScale", c.fx.book.handScale, 0.05, 1.5, warnings);
+		c.fx.book.handX = clampDouble("fx.book.handX", c.fx.book.handX, -1.0, 1.0, warnings);
+		c.fx.book.handY = clampDouble("fx.book.handY", c.fx.book.handY, -1.0, 1.0, warnings);
+		c.fx.book.handZ = clampDouble("fx.book.handZ", c.fx.book.handZ, -1.0, 1.0, warnings);
+		c.fx.book.handHoldX = clampDouble("fx.book.handHoldX", c.fx.book.handHoldX, -1.5, 1.5, warnings);
+		c.fx.book.handHoldY = clampDouble("fx.book.handHoldY", c.fx.book.handHoldY, -1.5, 1.5, warnings);
+		c.fx.book.handHoldZ = clampDouble("fx.book.handHoldZ", c.fx.book.handHoldZ, -1.5, 1.5, warnings);
+		c.fx.book.yawFollow = clampDouble("fx.book.yawFollow", c.fx.book.yawFollow, 0.0, 1.0, warnings);
+		c.fx.book.pitchFollow = clampDouble("fx.book.pitchFollow", c.fx.book.pitchFollow, 0.0, 1.0, warnings);
+		c.fx.book.handRotX = clampDouble("fx.book.handRotX", c.fx.book.handRotX, -180.0, 180.0, warnings);
+		c.fx.book.handRotY = clampDouble("fx.book.handRotY", c.fx.book.handRotY, -180.0, 180.0, warnings);
+		c.fx.book.handRotZ = clampDouble("fx.book.handRotZ", c.fx.book.handRotZ, -180.0, 180.0, warnings);
+		c.fx.book.swaySmoothSeconds = clampDouble("fx.book.swaySmoothSeconds", c.fx.book.swaySmoothSeconds, 0.02, 0.6, warnings);
+		c.fx.book.handSpinOn = clampDouble("fx.book.handSpinOn", c.fx.book.handSpinOn, 0.0, 1.0, warnings);
+		c.fx.book.handSpinMode = clampDouble("fx.book.handSpinMode", c.fx.book.handSpinMode, 0.0, 1.0, warnings);
+		c.fx.book.handSpinDegrees = clampDouble("fx.book.handSpinDegrees", c.fx.book.handSpinDegrees, 0.0, 90.0, warnings);
+		c.fx.book.handSpinPeriodSeconds = clampDouble("fx.book.handSpinPeriodSeconds", c.fx.book.handSpinPeriodSeconds, 0.5, 30.0, warnings);
+		c.fx.book.handSpinAxis = clampDouble("fx.book.handSpinAxis", c.fx.book.handSpinAxis, 0.0, 2.0, warnings);
+		c.fx.book.handSpinEase = clampDouble("fx.book.handSpinEase", c.fx.book.handSpinEase, 0.0, 1.0, warnings);
+		c.fx.book.swayMaxDegrees = clampDouble("fx.book.swayMaxDegrees", c.fx.book.swayMaxDegrees, 0.0, 45.0, warnings);
+		c.fx.particleBudgetLevel3 = clampInt("fx.particleBudgetLevel3", c.fx.particleBudgetLevel3, c.fx.particleBudgetLevel1, 5000, warnings);
+		c.fx.tempBlockCapPerCast = clampInt("fx.tempBlockCapPerCast", c.fx.tempBlockCapPerCast, 0, 4096, warnings);
+
+		c.chat.throttleMillis = clampInt("chat.throttleMillis", c.chat.throttleMillis, 0, 10_000, warnings);
+		c.voice.holeWindowSeconds = clampInt("voice.holeWindowSeconds", c.voice.holeWindowSeconds, 1, 30, warnings);
+		c.voice.debounceMillis = clampInt("voice.debounceMillis", c.voice.debounceMillis, 0, 10_000, warnings);
+		c.voice.vadThreshold = clampDouble("voice.vadThreshold", c.voice.vadThreshold, 0.01, 0.99, warnings);
+		c.voice.vadHangoverMillis = clampInt("voice.vadHangoverMillis", c.voice.vadHangoverMillis, 0, 5_000, warnings);
+		c.voice.serverMinIntervalMillis = clampInt("voice.serverMinIntervalMillis", c.voice.serverMinIntervalMillis, 0, 5_000, warnings);
+
+		for (String spellId : List.copyOf(c.voice.spells.keySet())) {
+			MageArenaConfig.SpellKeyword k = c.voice.spells.get(spellId);
+			if (k == null) {
+				warnings.add("voice.spells." + spellId + " is empty; entry removed");
+				c.voice.spells.remove(spellId);
+				continue;
+			}
+			if (k.phrase == null || k.phrase.isBlank()) {
+				warnings.add("voice.spells." + spellId + " has no phrase; keyword disabled");
+				k.enabled = false;
+				continue;
+			}
+			k.boost = clampDouble("voice.spells." + spellId + ".boost", k.boost, 0.0, 10.0, warnings);
+			k.threshold = clampDouble("voice.spells." + spellId + ".threshold", k.threshold, 0.0, 1.0, warnings);
+		}
+		return warnings;
+	}
+
+	static int clampInt(String key, int value, int min, int max, List<String> warnings) {
+		if (value < min || value > max) {
+			int clamped = Math.max(min, Math.min(max, value));
+			warnings.add(key + "=" + value + " outside [" + min + ", " + max + "]; using " + clamped);
+			return clamped;
+		}
+		return value;
+	}
+
+	static double clampDouble(String key, double value, double min, double max, List<String> warnings) {
+		if (Double.isNaN(value) || value < min || value > max) {
+			double clamped = Double.isNaN(value) ? min : Math.max(min, Math.min(max, value));
+			warnings.add(key + "=" + value + " outside [" + min + ", " + max + "]; using " + clamped);
+			return clamped;
+		}
+		return value;
+	}
+}

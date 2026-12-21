@@ -1,0 +1,55 @@
+package com.magearena.core;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Persistent per-player mage data (spec 01). Cooldown timers are NOT stored here; they are runtime only.
+ *
+ * @param mana            current mana, clamped to the mana cap at use time
+ * @param learnedSpells   spell id to spell level (I = 1, II = 2, III = 3)
+ * @param armorRankCache  cached armor tier rank (refreshed from equipped armor)
+ * @param flagProgress    flag id to progress stage
+ * @param wizardRank      wizard rank (quests, spec 12)
+ * @param relicSockets    relic ids in sockets, in socket order
+ */
+public record PlayerMageData(
+		int mana,
+		Map<String, Integer> learnedSpells,
+		int armorRankCache,
+		Map<String, Integer> flagProgress,
+		int wizardRank,
+		List<String> relicSockets) {
+
+	public static final PlayerMageData EMPTY = new PlayerMageData(0, Map.of(), 0, Map.of(), 0, List.of());
+
+	public static final Codec<PlayerMageData> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("mana", 0).forGetter(PlayerMageData::mana),
+			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("learned_spells", Map.of()).forGetter(PlayerMageData::learnedSpells),
+			Codec.INT.optionalFieldOf("armor_rank_cache", 0).forGetter(PlayerMageData::armorRankCache),
+			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("flag_progress", Map.of()).forGetter(PlayerMageData::flagProgress),
+			Codec.INT.optionalFieldOf("wizard_rank", 0).forGetter(PlayerMageData::wizardRank),
+			Codec.STRING.listOf().optionalFieldOf("relic_sockets", List.of()).forGetter(PlayerMageData::relicSockets)
+	).apply(i, PlayerMageData::new));
+
+	/** Copy with a new mana value. */
+	public PlayerMageData withMana(int newMana) {
+		return new PlayerMageData(newMana, learnedSpells, armorRankCache, flagProgress, wizardRank, relicSockets);
+	}
+
+	/** Copy with one spell learned or set to a level (I = 1, II = 2, III = 3). */
+	public PlayerMageData withSpellLevel(String spellId, int level) {
+		var spells = new java.util.HashMap<>(learnedSpells);
+		spells.put(spellId, level);
+		return new PlayerMageData(mana, spells, armorRankCache, flagProgress, wizardRank, relicSockets);
+	}
+
+	public PlayerMageData {
+		learnedSpells = Map.copyOf(learnedSpells);
+		flagProgress = Map.copyOf(flagProgress);
+		relicSockets = List.copyOf(relicSockets);
+	}
+}

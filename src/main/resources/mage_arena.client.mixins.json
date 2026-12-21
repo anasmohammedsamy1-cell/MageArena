@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.magearena.client.mixin",
+	"client": [
+		"FirstPersonHandsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

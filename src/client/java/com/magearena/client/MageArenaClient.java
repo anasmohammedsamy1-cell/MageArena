@@ -1,0 +1,63 @@
+package com.magearena.client;
+
+import com.magearena.MageArena;
+import com.magearena.client.book.BookTuningScreen;
+import com.magearena.net.ManaSyncPayload;
+import com.magearena.net.OpenBookTuningPayload;
+import com.magearena.net.OpenVoiceOptionsPayload;
+import com.magearena.voice.ConsentScreen;
+import com.magearena.voice.VoiceController;
+import com.magearena.voice.VoiceHud;
+import com.magearena.voice.VoiceOptionsScreen;
+import com.magearena.voice.VoiceSettings;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.resources.Identifier;
+
+public final class MageArenaClient implements ClientModInitializer {
+	private static final Identifier MANA_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "mana_bar");
+	private static final Identifier VOICE_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "voice_mic");
+	private static final Identifier BOOK_DIAG_HUD_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "book_diagnostics");
+
+	@Override
+	public void onInitializeClient() {
+		ClientPlayNetworking.registerGlobalReceiver(ManaSyncPayload.TYPE,
+				(payload, context) -> ClientMana.set(payload.mana(), payload.max()));
+		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
+				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
+
+		ClientPlayNetworking.registerGlobalReceiver(OpenBookTuningPayload.TYPE, (payload, context) ->
+				context.client().setScreenAndShow(new BookTuningScreen(context.client().gui.screen())));
+
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			VoiceSettings.load();
+			VoiceController.get().onJoin();
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ClientMana.reset();
+			VoiceController.get().onDisconnect();
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			VoiceController.get().setWindowFocused(client.isWindowActive());
+			// First-run consent: asked once, when the player first reaches a world with no answer yet.
+			if (client.player != null && client.gui.screen() == null
+					&& VoiceSettings.consent() == VoiceSettings.Consent.UNSET) {
+				client.setScreenAndShow(new ConsentScreen(null));
+			}
+		});
+
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, MANA_HUD_ID, new ManaHud());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, VOICE_HUD_ID, new VoiceHud());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BOOK_DIAG_HUD_ID, com.magearena.client.book.BookDiagnostics.HUD);
+		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.
+		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
+				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))
+						? net.minecraft.world.InteractionResult.FAIL
+						: net.minecraft.world.InteractionResult.PASS);
+		MageArena.LOGGER.info("Mage Arena client initialized");
+	}
+}

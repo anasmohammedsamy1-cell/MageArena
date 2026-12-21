@@ -1,0 +1,292 @@
+package com.magearena.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import com.magearena.MageArena;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * Loads, saves and hot-reloads config/mage_arena.json and owns the tunables registry.
+ * A failed reload keeps the previous config active.
+ */
+public final class ConfigManager {
+	public static final String FILE_NAME = "mage_arena.json";
+
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	private static final TunableRegistry TUNABLES = new TunableRegistry();
+	private static volatile MageArenaConfig current = new MageArenaConfig();
+	private static volatile boolean registered = false;
+
+	private ConfigManager() {
+	}
+
+	/** The config in effect right now. Read this on every use; do not cache the instance. */
+	public static MageArenaConfig get() {
+		return current;
+	}
+
+	public static TunableRegistry tunables() {
+		return TUNABLES;
+	}
+
+	public static Path path() {
+		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+	}
+
+	/** Loads the config at startup. Writes the defaults file if none exists. */
+	/** Writes the current config (including values saved from the dev panel) to config/mage_arena.json. */
+	public static void save() {
+		try {
+			write(path(), get());
+		} catch (IOException e) {
+			com.magearena.MageArena.LOGGER.error("Could not save config/{}", FILE_NAME, e);
+		}
+	}
+
+	public static void load() {
+		registerTunablesOnce();
+		Path path = path();
+		try {
+			if (!Files.exists(path)) {
+				MageArenaConfig defaults = new MageArenaConfig();
+				write(path, defaults);
+				current = defaults;
+				MageArena.LOGGER.info("Wrote default config to {}", path);
+				return;
+			}
+			current = read(path).config();
+			MageArena.LOGGER.info("Loaded config from {}", path);
+		} catch (IOException | JsonParseException e) {
+			MageArena.LOGGER.error("Could not load {}; using defaults for this session", path, e);
+			current = new MageArenaConfig();
+		}
+	}
+
+	/** Re-reads the file. On failure the previous config stays active. */
+	public static ReloadResult reload() {
+		registerTunablesOnce();
+		Path path = path();
+		try {
+			Loaded loaded = read(path);
+			current = loaded.config();
+			MageArena.LOGGER.info("Reloaded config from {}", path);
+			return ReloadResult.ok(loaded.warnings().size());
+		} catch (IOException | JsonParseException | IllegalArgumentException e) {
+			MageArena.LOGGER.error("Config reload failed; keeping previous values", e);
+			return ReloadResult.failed(String.valueOf(e.getMessage()));
+		}
+	}
+
+	private record Loaded(MageArenaConfig config, List<String> warnings) {
+	}
+
+	private static Loaded read(Path path) throws IOException {
+		try (Reader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+			MageArenaConfig parsed = GSON.fromJson(r, MageArenaConfig.class);
+			if (parsed == null) {
+				throw new JsonParseException("file is empty");
+			}
+			List<String> warnings = new java.util.ArrayList<>(ConfigValidator.migrateBook(parsed));
+			warnings.addAll(ConfigValidator.sanitize(parsed));
+			warnings.forEach(w -> MageArena.LOGGER.warn("Config: {}", w));
+			return new Loaded(parsed, warnings);
+		}
+	}
+
+	private static void write(Path path, MageArenaConfig config) throws IOException {
+		config.fx.book.bookDefaultsVersion = 3;
+		Files.createDirectories(path.getParent());
+		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+			GSON.toJson(config, w);
+		}
+	}
+
+	private static synchronized void registerTunablesOnce() {
+		if (registered) {
+			return;
+		}
+		registered = true;
+		MageArenaConfig defaults = new MageArenaConfig();
+		TUNABLES.register("accessibility.reduceMotion", "Disable screen shake and strong flashes",
+				defaults.accessibility.reduceMotion, () -> get().accessibility.reduceMotion);
+		TUNABLES.register("mana.cap", "Maximum mana (hard cap 200)",
+				defaults.mana.cap, () -> get().mana.cap);
+		TUNABLES.register("mana.baseMax", "Base max mana before armor bonuses",
+				defaults.mana.baseMax, () -> get().mana.baseMax);
+		TUNABLES.register("mana.regenPerSecond", "Mana regenerated per second",
+				defaults.mana.regenPerSecond, () -> get().mana.regenPerSecond);
+		TUNABLES.register("spells.magicMissile.manaCost", "Magic Missile base mana cost",
+				defaults.spells.magicMissile.manaCost, () -> get().spells.magicMissile.manaCost);
+		TUNABLES.register("spells.magicMissile.cooldownSeconds", "Magic Missile base cooldown (s)",
+				defaults.spells.magicMissile.cooldownSeconds, () -> get().spells.magicMissile.cooldownSeconds);
+		TUNABLES.register("spells.magicMissile.missilesLevel1", "Magic Missile missiles at level I",
+				defaults.spells.magicMissile.missilesLevel1, () -> get().spells.magicMissile.missilesLevel1);
+		TUNABLES.register("spells.magicMissile.missilesLevel2", "Magic Missile missiles at level II",
+				defaults.spells.magicMissile.missilesLevel2, () -> get().spells.magicMissile.missilesLevel2);
+		TUNABLES.register("spells.magicMissile.missilesLevel3", "Magic Missile missiles at level III",
+				defaults.spells.magicMissile.missilesLevel3, () -> get().spells.magicMissile.missilesLevel3);
+		TUNABLES.register("spells.magicMissile.missileDamage", "Magic Missile damage per missile at level I (HP)",
+				defaults.spells.magicMissile.missileDamage, () -> get().spells.magicMissile.missileDamage);
+		TUNABLES.register("spells.magicMissile.targetRange", "Magic Missile auto-target range (blocks)",
+				defaults.spells.magicMissile.targetRange, () -> get().spells.magicMissile.targetRange);
+		TUNABLES.register("spells.magicMissile.turnRate", "Magic Missile turn rate toward target (degrees per tick)",
+				defaults.spells.magicMissile.turnRate, () -> get().spells.magicMissile.turnRate);
+		TUNABLES.register("spells.magicMissile.retargetInterval", "Magic Missile ticks between target searches",
+				defaults.spells.magicMissile.retargetInterval, () -> get().spells.magicMissile.retargetInterval);
+		TUNABLES.register("spells.magicMissile.maxActive", "Max Magic Missiles alive at once",
+				defaults.spells.magicMissile.maxActive, () -> get().spells.magicMissile.maxActive);
+		TUNABLES.register("spells.magicMissile.speedBlocksPerTick", "Magic Missile speed (blocks per tick)",
+				defaults.spells.magicMissile.speedBlocksPerTick, () -> get().spells.magicMissile.speedBlocksPerTick);
+		TUNABLES.register("spells.magicMissile.lifetimeTicks", "Magic Missile max flight time (ticks)",
+				defaults.spells.magicMissile.lifetimeTicks, () -> get().spells.magicMissile.lifetimeTicks);
+		TUNABLES.register("spells.magicMissile.spreadDegrees", "Angle between level I and II missiles at launch (degrees)",
+				defaults.spells.magicMissile.spreadDegrees, () -> get().spells.magicMissile.spreadDegrees);
+		TUNABLES.register("spells.magicMissile.hitMargin", "Magic Missile hit distance from target box (blocks)",
+				defaults.spells.magicMissile.hitMargin, () -> get().spells.magicMissile.hitMargin);
+		TUNABLES.register("spells.magicMissile.targetHostile", "Magic Missile may target hostile mobs",
+				defaults.spells.magicMissile.targetHostile, () -> get().spells.magicMissile.targetHostile);
+		TUNABLES.register("spells.magicMissile.targetAggroOnCaster", "Magic Missile may target mobs aggroed on the caster",
+				defaults.spells.magicMissile.targetAggroOnCaster, () -> get().spells.magicMissile.targetAggroOnCaster);
+		TUNABLES.register("spells.magicMissile.targetPassive", "Magic Missile may target passive mobs (default off)",
+				defaults.spells.magicMissile.targetPassive, () -> get().spells.magicMissile.targetPassive);
+		TUNABLES.register("spells.magicMissile.targetTamed", "Magic Missile may target tamed pets (default off)",
+				defaults.spells.magicMissile.targetTamed, () -> get().spells.magicMissile.targetTamed);
+		TUNABLES.register("spells.magicMissile.targetVillagers", "Magic Missile may target villagers (default off)",
+				defaults.spells.magicMissile.targetVillagers, () -> get().spells.magicMissile.targetVillagers);
+		TUNABLES.register("spells.magicMissile.splitDistance", "Level III bolt split distance (blocks travelled)",
+				defaults.spells.magicMissile.splitDistance, () -> get().spells.magicMissile.splitDistance);
+		TUNABLES.register("spells.magicMissile.helixRadius", "Level III helix radius (blocks)",
+				defaults.spells.magicMissile.helixRadius, () -> get().spells.magicMissile.helixRadius);
+		TUNABLES.register("spells.magicMissile.helixSpinDegreesPerTick", "Level III helix spin (degrees per tick)",
+				defaults.spells.magicMissile.helixSpinDegreesPerTick, () -> get().spells.magicMissile.helixSpinDegreesPerTick);
+		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
+				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
+		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",
+				defaults.spells.levels.areaLevel2, () -> get().spells.levels.areaLevel2);
+		TUNABLES.register("spells.levels.manaLevel2", "Level II mana multiplier",
+				defaults.spells.levels.manaLevel2, () -> get().spells.levels.manaLevel2);
+		TUNABLES.register("spells.levels.cooldownLevel2", "Level II cooldown multiplier",
+				defaults.spells.levels.cooldownLevel2, () -> get().spells.levels.cooldownLevel2);
+		TUNABLES.register("spells.levels.damageLevel3", "Level III damage multiplier",
+				defaults.spells.levels.damageLevel3, () -> get().spells.levels.damageLevel3);
+		TUNABLES.register("spells.levels.areaLevel3", "Level III area multiplier",
+				defaults.spells.levels.areaLevel3, () -> get().spells.levels.areaLevel3);
+		TUNABLES.register("spells.levels.manaLevel3", "Level III mana multiplier",
+				defaults.spells.levels.manaLevel3, () -> get().spells.levels.manaLevel3);
+		TUNABLES.register("spells.levels.cooldownLevel3", "Level III cooldown multiplier",
+				defaults.spells.levels.cooldownLevel3, () -> get().spells.levels.cooldownLevel3);
+		TUNABLES.register("combat.damageMultiplierCap", "Hard cap on damage multiplier (x4)",
+				defaults.combat.damageMultiplierCap, () -> get().combat.damageMultiplierCap);
+		TUNABLES.register("combat.explosionPowerCap", "Hard cap on explosion power",
+				defaults.combat.explosionPowerCap, () -> get().combat.explosionPowerCap);
+		TUNABLES.register("combat.cooldownMultiplierFloor", "Lowest allowed cooldown multiplier (x0.5)",
+				defaults.combat.cooldownMultiplierFloor, () -> get().combat.cooldownMultiplierFloor);
+		TUNABLES.register("fx.particleBudgetLevel1", "Particle budget per cast at spell level I",
+				defaults.fx.particleBudgetLevel1, () -> get().fx.particleBudgetLevel1);
+		TUNABLES.register("fx.particleBudgetLevel3", "Particle budget per cast at spell level III",
+				defaults.fx.particleBudgetLevel3, () -> get().fx.particleBudgetLevel3);
+		TUNABLES.register("fx.book.forward", "Spell Book distance in front of the eye (blocks)",
+				defaults.fx.book.forward, () -> get().fx.book.forward);
+		TUNABLES.register("fx.book.right", "Spell Book offset to the right (blocks)",
+				defaults.fx.book.right, () -> get().fx.book.right);
+		TUNABLES.register("fx.book.down", "Spell Book offset below the eye (blocks)",
+				defaults.fx.book.down, () -> get().fx.book.down);
+		TUNABLES.register("fx.book.hoverHeight", "Spell Book extra hover height (blocks)",
+				defaults.fx.book.hoverHeight, () -> get().fx.book.hoverHeight);
+		TUNABLES.register("fx.book.tiltDegrees", "Spell Book tilt toward the player (degrees)",
+				defaults.fx.book.tiltDegrees, () -> get().fx.book.tiltDegrees);
+		TUNABLES.register("fx.book.bobAmplitude", "Spell Book bob amplitude (blocks)",
+				defaults.fx.book.bobAmplitude, () -> get().fx.book.bobAmplitude);
+		TUNABLES.register("fx.book.bobPeriodSeconds", "Spell Book bob period (seconds)",
+				defaults.fx.book.bobPeriodSeconds, () -> get().fx.book.bobPeriodSeconds);
+		TUNABLES.register("fx.book.scale", "Spell Book model scale",
+				defaults.fx.book.scale, () -> get().fx.book.scale);
+		TUNABLES.register("fx.book.swayFactor", "Spell Book turn with camera (0 = none)",
+				defaults.fx.book.swayFactor, () -> get().fx.book.swayFactor);
+		TUNABLES.register("fx.book.handScale", "First-person hand scale",
+				defaults.fx.book.handScale, () -> get().fx.book.handScale);
+		TUNABLES.register("fx.book.handX", "Hand offset right (blocks)",
+				defaults.fx.book.handX, () -> get().fx.book.handX);
+		TUNABLES.register("fx.book.handY", "Hand offset up (blocks)",
+				defaults.fx.book.handY, () -> get().fx.book.handY);
+		TUNABLES.register("fx.book.handZ", "Hand offset forward (blocks)",
+				defaults.fx.book.handZ, () -> get().fx.book.handZ);
+		TUNABLES.register("fx.book.handHoldX", "Hand hold point X (arm coords)",
+				defaults.fx.book.handHoldX, () -> get().fx.book.handHoldX);
+		TUNABLES.register("fx.book.handHoldY", "Hand hold point Y (arm coords)",
+				defaults.fx.book.handHoldY, () -> get().fx.book.handHoldY);
+		TUNABLES.register("fx.book.handHoldZ", "Hand hold point Z (arm coords)",
+				defaults.fx.book.handHoldZ, () -> get().fx.book.handHoldZ);
+		TUNABLES.register("fx.book.yawFollow", "Book and hand follow camera yaw (0..1)",
+				defaults.fx.book.yawFollow, () -> get().fx.book.yawFollow);
+		TUNABLES.register("fx.book.pitchFollow", "Book and hand follow camera pitch (0..1)",
+				defaults.fx.book.pitchFollow, () -> get().fx.book.pitchFollow);
+		TUNABLES.register("fx.book.handRotX", "Hand rotation X (degrees)",
+				defaults.fx.book.handRotX, () -> get().fx.book.handRotX);
+		TUNABLES.register("fx.book.handRotY", "Hand rotation Y (degrees)",
+				defaults.fx.book.handRotY, () -> get().fx.book.handRotY);
+		TUNABLES.register("fx.book.handRotZ", "Hand rotation Z (degrees)",
+				defaults.fx.book.handRotZ, () -> get().fx.book.handRotZ);
+		TUNABLES.register("fx.book.swaySmoothSeconds", "Book turn spring time (seconds)",
+				defaults.fx.book.swaySmoothSeconds, () -> get().fx.book.swaySmoothSeconds);
+		TUNABLES.register("fx.book.handSpinOn", "Hand spin on (1) or off (0)",
+				defaults.fx.book.handSpinOn, () -> get().fx.book.handSpinOn);
+		TUNABLES.register("fx.book.handSpinMode", "Hand spin mode (0 oscillate, 1 continuous)",
+				defaults.fx.book.handSpinMode, () -> get().fx.book.handSpinMode);
+		TUNABLES.register("fx.book.handSpinDegrees", "Hand spin amplitude (degrees, mode 0)",
+				defaults.fx.book.handSpinDegrees, () -> get().fx.book.handSpinDegrees);
+		TUNABLES.register("fx.book.handSpinPeriodSeconds", "Hand spin period (seconds)",
+				defaults.fx.book.handSpinPeriodSeconds, () -> get().fx.book.handSpinPeriodSeconds);
+		TUNABLES.register("fx.book.handSpinAxis", "Hand spin axis (0 X, 1 Y, 2 Z; book local)",
+				defaults.fx.book.handSpinAxis, () -> get().fx.book.handSpinAxis);
+		TUNABLES.register("fx.book.handSpinEase", "Hand spin ease (0 sine, 1 smoothstep)",
+				defaults.fx.book.handSpinEase, () -> get().fx.book.handSpinEase);
+		TUNABLES.register("fx.book.swayMaxDegrees", "Book turn maximum (degrees)",
+				defaults.fx.book.swayMaxDegrees, () -> get().fx.book.swayMaxDegrees);
+		TUNABLES.register("fx.tempBlockCapPerCast", "Max temporary blocks placed by one cast (spec 06 🔧 2000)",
+				defaults.fx.tempBlockCapPerCast, () -> get().fx.tempBlockCapPerCast);
+		TUNABLES.register("chat.throttleMillis", "Min time between identical chat messages per player",
+				defaults.chat.throttleMillis, () -> get().chat.throttleMillis);
+		TUNABLES.register("voice.debounceMillis", "Same keyword accepted once per this many ms (proposal)",
+				defaults.voice.debounceMillis, () -> get().voice.debounceMillis);
+		TUNABLES.register("voice.vadThreshold", "Silero VAD speech threshold (proposal)",
+				defaults.voice.vadThreshold, () -> get().voice.vadThreshold);
+		TUNABLES.register("voice.vadHangoverMillis", "Listen this long after the last speech frame, ms (proposal)",
+				defaults.voice.vadHangoverMillis, () -> get().voice.vadHangoverMillis);
+		TUNABLES.register("voice.serverMinIntervalMillis", "Server: min ms between voice packets per player (proposal)",
+				defaults.voice.serverMinIntervalMillis, () -> get().voice.serverMinIntervalMillis);
+		TUNABLES.register("voice.holeWindowSeconds", "Seconds after 'worm' in which 'hole' must follow",
+				defaults.voice.holeWindowSeconds, () -> get().voice.holeWindowSeconds);
+		for (String spellId : defaults.voice.spells.keySet()) {
+			MageArenaConfig.SpellKeyword d = defaults.voice.spells.get(spellId);
+			TUNABLES.register("voice.spells." + spellId + ".boost", "Keyword boost for " + spellId + " (proposal)",
+					d.boost, () -> spellOr(spellId, d).boost);
+			TUNABLES.register("voice.spells." + spellId + ".threshold", "Keyword threshold for " + spellId + " (proposal)",
+					d.threshold, () -> spellOr(spellId, d).threshold);
+		}
+	}
+
+	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {
+		MageArenaConfig.SpellKeyword k = get().voice.spells.get(spellId);
+		return k != null ? k : fallback;
+	}
+
+	public record ReloadResult(boolean ok, int warningCount, String error) {
+		static ReloadResult ok(int warningCount) {
+			return new ReloadResult(true, warningCount, null);
+		}
+
+		static ReloadResult failed(String error) {
+			return new ReloadResult(false, 0, error);
+		}
+	}
+}

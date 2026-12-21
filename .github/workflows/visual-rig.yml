@@ -1,0 +1,62 @@
+name: Visual rig (S03a)
+
+# Visual test rig. Runs the client GameTests under a virtual display with a software Vulkan driver (lavapipe),
+# then uploads whatever screenshots and logs they write as artifacts.
+# Not written yet: the screenshot assertions (book yaw centroid stability, hand-to-book relative position
+# across pitch -80..+80). This workflow only provides the runner, display, Vulkan driver, and upload.
+# Not yet run on GitHub.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install virtual display and software Vulkan (lavapipe)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1 libegl1 mesa-vulkan-drivers vulkan-tools
+
+      - name: Check Vulkan driver (lavapipe, software)
+        run: |
+          # Minecraft 26.4.1 renders with Vulkan. Point the loader at the Mesa lavapipe ICD (name varies by distro).
+          ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"
+          echo "VK_DRIVER_FILES=$ICD" >> "$GITHUB_ENV"
+          VK_ICD_FILENAMES="$ICD" vulkaninfo --summary | head -40
+
+      - name: Write run/eula.txt
+        run: |
+          mkdir -p run
+          printf '%s\n' '# Repository owner: change eula=false to eula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).' 'eula=false' > run/eula.txt
+
+      - name: Client GameTests under Xvfb (screenshots and logs)
+        run: xvfb-run -a ./gradlew runClientGameTest --no-daemon -PenableClientGameTests=true
+        continue-on-error: true
+
+      - name: Upload screenshots, logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-rig-output
+          path: |
+            run/screenshots/**
+            run/logs/**
+            build/reports/**
+          if-no-files-found: warn

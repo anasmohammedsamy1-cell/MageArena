@@ -1,0 +1,243 @@
+package com.magearena.config;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Typed model of config/mage_arena.json.
+ *
+ * <p>Every field here is a tunable. Default values are the spec values, or proposals marked
+ * "proposal" in CONTEXT.md. Hard caps from spec 13 are enforced by {@link ConfigValidator}.
+ * Gson fills missing JSON fields from these field initializers, so partial files keep defaults.
+ */
+public final class MageArenaConfig {
+	public int schemaVersion = 1;
+
+	public Accessibility accessibility = new Accessibility();
+	public Mana mana = new Mana();
+	public Combat combat = new Combat();
+	public Fx fx = new Fx();
+	public Chat chat = new Chat();
+	public Voice voice = new Voice();
+	public Spells spells = new Spells();
+
+	public static final class Accessibility {
+		/** Disables screen shake and strong flashes (spec 01). */
+		public boolean reduceMotion = false;
+	}
+
+	public static final class Mana {
+		/** Maximum mana. Hard cap 200 (spec 13). */
+		public int cap = 200;
+		/** Base max mana before armor bonuses (spec 02 2.1). */
+		public int baseMax = 100;
+		/** Mana regenerated per second (spec 02 2.1). */
+		public int regenPerSecond = 3;
+	}
+
+	/** Spell tunables. Base values are spec 05 level I values. */
+	public static final class Spells {
+		public MagicMissile magicMissile = new MagicMissile();
+		public Levels levels = new Levels();
+		/** Chat throttle is in {@link Chat}. */
+	}
+
+	public static final class MagicMissile {
+		/** Base mana cost (spec 05: 15). */
+		public int manaCost = 15;
+		/** Base cooldown in seconds (spec 05: 6). */
+		public double cooldownSeconds = 6.0;
+		/** Missiles at level I, II, III (spec 05: 3, 5, 7). Level III is one unified helix bolt. */
+		public int missilesLevel1 = 3;
+		public int missilesLevel2 = 5;
+		public int missilesLevel3 = 7;
+		/** Direct damage per missile at level I, in HP (spec 05: 2 HP each). Level multipliers apply per missile. */
+		public double missileDamage = 2.0;
+		/** Auto-target range in blocks (human decision: 24). The player does not aim. */
+		public double targetRange = 24.0;
+		/** Maximum turn toward the target per tick, in degrees. Proposal. */
+		public double turnRate = 25.0;
+		/** Ticks between target searches while a missile has no target. Proposal. */
+		public int retargetInterval = 5;
+		/** Flight speed in blocks per tick. Proposal. */
+		public double speedBlocksPerTick = 0.7;
+		/** Maximum flight time in ticks. A missile without a hit expires here. Proposal. */
+		public int lifetimeTicks = 80;
+		/** Safety cap on Magic Missiles alive at once on the server. Proposal. */
+		public int maxActive = 128;
+		/** Angle between neighbouring level I and II missiles at launch, in degrees. Proposal. */
+		public double spreadDegrees = 12.0;
+		/** Distance from the target box that still counts as a hit, in blocks. Proposal. */
+		public double hitMargin = 0.3;
+
+		/** Target filters. Bosses are always valid. Players only when the pvp rule is on. */
+		/** Hostile mobs (monster category). Default on. */
+		public boolean targetHostile = true;
+		/** Mobs whose current target is the caster. Default on. */
+		public boolean targetAggroOnCaster = true;
+		/** Passive animals and other non-hostile mobs. Default off (spec: never). */
+		public boolean targetPassive = false;
+		/** Tamed pets and owned mobs. Default off (spec: never). */
+		public boolean targetTamed = false;
+		/** Villagers and wandering traders. Default off (spec: never). */
+		public boolean targetVillagers = false;
+
+		/** Level III: after the unified bolt has travelled this many blocks, it splits per valid target. Proposal. */
+		public double splitDistance = 4.0;
+		/** Level III: helix radius around the bolt axis, in blocks. Proposal. */
+		public double helixRadius = 0.35;
+		/** Level III: helix spin per tick, in degrees. Proposal. */
+		public double helixSpinDegreesPerTick = 30.0;
+	}
+
+	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */
+	public static final class Levels {
+		public double damageLevel2 = 1.5;
+		public double areaLevel2 = 1.35;
+		public double manaLevel2 = 1.25;
+		public double cooldownLevel2 = 1.0;
+		public double damageLevel3 = 2.0;
+		public double areaLevel3 = 1.75;
+		public double manaLevel3 = 1.5;
+		public double cooldownLevel3 = 0.8;
+	}
+
+	public static final class Combat {
+		/** Hard cap on damage multiplier, x4 (spec 13). */
+		public double damageMultiplierCap = 4.0;
+		/** Hard cap on explosion power, 16 (spec 13). */
+		public int explosionPowerCap = 16;
+		/** Floor for the cooldown multiplier, x0.5 (spec 13). */
+		public double cooldownMultiplierFloor = 0.5;
+	}
+
+	public static final class Fx {
+		/** Per-cast particle budget at spell level I (spec 01). */
+		public int particleBudgetLevel1 = 300;
+		/** Per-cast particle budget at spell level III (spec 01). */
+		public int particleBudgetLevel3 = 600;
+		/** Hard cap on temporary blocks placed by one cast. Proposal: spec 01 requires a cap but gives no number. */
+		public int tempBlockCapPerCast = 2000;
+		/** Spell Book placement and motion in first person (spec 04). Blocks unless noted. Proposals, tune in game. */
+		public Book book = new Book();
+	}
+
+	public static final class Book {
+		/** Version of the book defaults (round 11 = 2). 0 in older files, which triggers a migration on load. */
+		public int bookDefaultsVersion = 0;
+		/** Distance in front of the eye. */
+		public double forward = 0.75;
+		/** Offset to the right of the eye (negative = left). */
+		public double right = 0.3;
+		/** Offset below the eye (about chest height). */
+		public double down = 0.4;
+		/** Extra height above the base position. */
+		public double hoverHeight = 0.05;
+		/** Tilt toward the player, degrees (spec 04: about 15). */
+		public double tiltDegrees = -70.0;
+		/** Bob amplitude. 0 = no book bob (removed at the user's request; the hand animates instead). */
+		public double bobAmplitude = 0.005;
+		/** Seconds for one full bob cycle. */
+		public double bobPeriodSeconds = 6.5;
+		/** Model scale. */
+		public double scale = 0.65;
+		/** Seconds for the turn spring to settle (critically damped). Dev tunable, 0.02..0.6. */
+		public double swaySmoothSeconds = 0.12;
+		/** Largest turn-with-camera angle, degrees. Dev tunable, 0..45. */
+		public double swayMaxDegrees = 12.0;
+		/** How much the book turns when the camera turns (0 = none). Dev tunable. */
+		public double swayFactor = 2.2;
+		/** First-person hand scale (0.5 = 50% smaller). Dev tunable. */
+		public double handScale = 0.5;
+		/** Hand offset from the book's position, blocks. Dev tunable. */
+		public double handX = 0.16;
+		public double handY = 0.38;
+		public double handZ = 0.2;
+		/** Vanilla first-person hold point in arm coordinates (estimate, calibrate with the marker). */
+		public double handHoldX = 0.64;
+		public double handHoldY = -0.1;
+		public double handHoldZ = -0.73;
+		/** Camera follow: 1 = the book and hand turn with the camera's left/right (yaw); 0 = world-fixed yaw. */
+		public double yawFollow = 1.0;
+		/** Camera follow: 0 = up/down (pitch) does not carry the book or hand; 1 = it does. */
+		public double pitchFollow = 0.3;
+		/** Hand rotation about the hold point, degrees, applied X then Y then Z in the arm's axes. */
+		public double handRotX = 58.0;
+		public double handRotY = 29.0;
+		public double handRotZ = 0.0;
+		/** Hand spin (round 11, proposal). 1 = on. Rotation only, about the hold point, on top of the hand rotation. */
+		public double handSpinOn = 1.0;
+		/** 0 = oscillate back and forth (HAND_SPIN_DEGREES), 1 = continuous full turn. Proposal. */
+		public double handSpinMode = 0.0;
+		/** Oscillation amplitude, degrees (mode 0). Proposal. */
+		public double handSpinDegrees = 15.0;
+		/** Seconds per cycle. Proposal (the old wave period). */
+		public double handSpinPeriodSeconds = 4.5;
+		/** Spin axis in the book's local space: 0 = X, 1 = Y (perpendicular to the cover, default), 2 = Z. Proposal. */
+		public double handSpinAxis = 1.0;
+		/** Ease: 0 = sine, 1 = smoothstep. Proposal. */
+		public double handSpinEase = 0.0;
+	}
+
+	public static final class Chat {
+		/** Minimum time between two identical localized chat messages to one player (spec 03). */
+		public int throttleMillis = 1000;
+	}
+
+	public static final class Voice {
+		/** Seconds after "worm" in which "hole" must be said to cast Worm Hole (spec 03). */
+		public int holeWindowSeconds = 5;
+		/** Same keyword is accepted once per this many milliseconds on the client (proposal). */
+		public int debounceMillis = 1000;
+		/** Silero VAD speech probability that opens the keyword spotter (proposal; the CI smoke test uses 0.25). */
+		public double vadThreshold = 0.25;
+		/** Keep listening this many milliseconds after the last speech frame (proposal). */
+		public int vadHangoverMillis = 600;
+		/** Server: minimum time between two voice packets from one player (proposal, anti-spam). */
+		public int serverMinIntervalMillis = 250;
+		/** Per-spell keyword settings, keyed by spell id. "worm_hole_exit" is the "hole" word. Boost and threshold are proposals. */
+		public Map<String, SpellKeyword> spells = defaultSpells();
+	}
+
+	public static final class SpellKeyword {
+		public String phrase;
+		public boolean enabled = true;
+		/** Keyword boost passed to sherpa-onnx (":boost"). Proposal, calibrate in Training Grounds. */
+		public double boost = 2.0;
+		/** Detection threshold passed to sherpa-onnx ("#threshold"). Proposal. */
+		public double threshold = 0.25;
+
+		public SpellKeyword() {
+		}
+
+		public SpellKeyword(String phrase, double threshold) {
+			this.phrase = phrase;
+			this.threshold = threshold;
+		}
+	}
+
+	/** Spell ids and phrases from spec 03. Short words get a stricter threshold (spec 03). */
+	public static Map<String, SpellKeyword> defaultSpells() {
+		Map<String, SpellKeyword> m = new LinkedHashMap<>();
+		double normal = 0.25;
+		double shortWord = 0.35;
+		m.put("fire_ball", new SpellKeyword("fire ball", normal));
+		m.put("freeze", new SpellKeyword("freeze", normal));
+		m.put("worm_hole", new SpellKeyword("worm", normal));
+		m.put("worm_hole_exit", new SpellKeyword("hole", shortWord));
+		m.put("magic_missile", new SpellKeyword("magic missile", normal));
+		m.put("pixie_dust", new SpellKeyword("pixie dust", normal));
+		m.put("polymorph", new SpellKeyword("polymorph", normal));
+		m.put("sticky_tongue", new SpellKeyword("sticky tongue", normal));
+		m.put("dragons_breath", new SpellKeyword("dragon's breath", normal));
+		m.put("thunderbolt", new SpellKeyword("thunderbolt", normal));
+		m.put("dark_blast", new SpellKeyword("dark blast", normal));
+		m.put("wisp", new SpellKeyword("wisp", shortWord));
+		m.put("rock", new SpellKeyword("rock", shortWord));
+		m.put("divine_light", new SpellKeyword("divine light", normal));
+		m.put("blink", new SpellKeyword("blink", shortWord));
+		m.put("doom", new SpellKeyword("doom", shortWord));
+		m.put("bubble", new SpellKeyword("bubble", shortWord));
+		return m;
+	}
+}

@@ -1,0 +1,32 @@
+{
+	"schemaVersion": 1,
+	"id": "mage_arena",
+	"version": "${version}",
+	"name": "Mage Arena",
+	"description": "Side story adding the Mage Arena game: voice-cast spells, a floating spell book, flag dungeons and more.",
+	"authors": [
+		"Mola3"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.magearena.MageArena"
+		],
+		"client": [
+			"com.magearena.client.MageArenaClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"mixins": [
+		{
+			"config": "mage_arena.client.mixins.json",
+			"environment": "client"
+		}
+	]
+}

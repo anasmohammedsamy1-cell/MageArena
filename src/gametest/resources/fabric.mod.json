@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "mage_arena_gametest",
+	"version": "1.0.0",
+	"name": "Mage Arena GameTests",
+	"description": "Test-only mod that registers Mage Arena GameTests. Never shipped.",
+	"environment": "*",
+	"license": "MIT",
+	"authors": [
+		"Mola3"
+	],
+	"entrypoints": {
+		"fabric-gametest": [
+			"com.magearena.gametest.S00BootstrapGameTests",
+			"com.magearena.gametest.S01SpellGameTests",
+			"com.magearena.gametest.S01MissileGameTests"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"mage_arena": "*"
+	}
+}
