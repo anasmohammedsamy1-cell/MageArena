@@ -25,20 +25,22 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
 
       - name: Run JUnit unit tests
-        run: ./gradlew test --no-daemon
+        run: gradle test --no-daemon
 
       - name: Build universal jar (packaging task only, JDK 25)
-        run: ./gradlew variantJarUniversal --no-daemon
+        run: gradle variantJarUniversal --no-daemon
 
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
-        run: ./gradlew compileClientJava --no-daemon -Pmagearena.release=true
+        run: gradle compileClientJava --no-daemon -Pmagearena.release=true
 
       - name: Rebuild dev universal jar (ensures dev artifact matches delivery)
-        run: ./gradlew variantJarUniversal --no-daemon
+        run: gradle variantJarUniversal --no-daemon
 
       - name: Verify jar contents, generate SHA256SUMS, and bundle repo HEAD
         run: |
@@ -112,13 +114,18 @@ jobs:
           distribution: temurin
           java-version: 25
 
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
+
       - name: Write run/eula.txt (documentation only)
         run: |
           mkdir -p run
           printf '%s\n' '# Repository owner: change eula=false to eula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).' 'eula=false' > run/eula.txt
 
       - name: Run full server GameTest suite (S00, S01, S03)
-        run: ./gradlew runGameTest --no-daemon
+        run: gradle runGameTest --no-daemon
 
       - name: Probe 26.4.1 BookModel and third-person AvatarRenderer signatures via javap
         if: always()

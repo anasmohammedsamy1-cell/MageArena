@@ -3,8 +3,6 @@ name: Visual rig (S03b)
 # Visual test rig for Minecraft 26.4.1 (Vulkan).
 # Installs Xvfb + Mesa lavapipe software Vulkan driver, verifies Vulkan is available,
 # runs client GameTests under xvfb-run, and uploads screenshots, logs, and reports.
-# Note: screenshot assertions for cast sequence phases and third-person floating book
-# depend on verifying the 26.4.1 BookModel & AvatarRenderer signatures from the API probe job.
 
 on:
   workflow_dispatch:
@@ -28,6 +26,11 @@ jobs:
           distribution: temurin
           java-version: 25
 
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
+
       - name: Install virtual display and software Vulkan (lavapipe)
         run: |
           sudo apt-get update
@@ -46,7 +49,7 @@ jobs:
           printf '%s\n' '# Repository owner: change eula=false to eula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).' 'eula=false' > run/eula.txt
 
       - name: Client GameTests under Xvfb (screenshots and logs)
-        run: xvfb-run -a ./gradlew runClientGameTest --no-daemon -PenableClientGameTests=true
+        run: xvfb-run -a gradle runClientGameTest --no-daemon -PenableClientGameTests=true
         continue-on-error: true
 
       - name: Upload screenshots, logs and reports
