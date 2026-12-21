@@ -509,6 +509,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - `GuiGraphicsExtractor.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, regionW, regionH, texW, texH)` used for `ManaHud` and `VoiceHud` (`net.minecraft.client.gui.GuiPipeline`, replacing removed `RenderPipelines.GUI_TEXTURED` in MC 26.4.1).
   - `DustParticleOptions(int rgb, float scale)` used for colour-accurate spec 04 spell palettes.
   - `ClientFxEngine.unwrap(...)` overloaded for both `SoundEvent` and `Holder<SoundEvent>` so vanilla sound fields work regardless of holder wrapping in MC 26.4.1.
+  - `SoundEvents.GLASS_BREAK` is not present under that field name in MC 26.4.1 (26.4 also split ice sounds from glass); mapped Freeze's `"glass_break"` preview layer to verified `SoundEvents.AMETHYST_BLOCK_CHIME`.
   - `FxEventPayload` & `FxPreviewPayload` encoded with `StreamCodec.of(...)` (avoids composite arity limits).
   - `PlayerLookup.world(world)` does not exist in unobfuscated MC 26.4.1 / Fabric API 0.170.0 (it is `level(...)` in Mojang names); replaced with vanilla `ServerLevel.players()`.
   - `/mage fx` registers literal spell branches from `SpellBookPalette.allIds()` (no `StringArgumentType`).

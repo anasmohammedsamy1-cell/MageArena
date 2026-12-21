@@ -273,7 +273,7 @@ public final class ClientFxEngine {
 			case "fire_extinguish" -> unwrap(SoundEvents.FIRE_EXTINGUISH);
 			case "candle_extinguish" -> unwrap(SoundEvents.CANDLE_EXTINGUISH);
 			case "blaze_shoot" -> unwrap(SoundEvents.BLAZE_SHOOT);
-			case "glass_break" -> unwrap(SoundEvents.GLASS_BREAK);
+			case "glass_break" -> unwrap(SoundEvents.AMETHYST_BLOCK_CHIME);
 			case "lightning_thunder" -> unwrap(SoundEvents.LIGHTNING_BOLT_THUNDER);
 			case "warden_heartbeat" -> unwrap(SoundEvents.WARDEN_HEARTBEAT);
 			case "beacon_activate" -> unwrap(SoundEvents.BEACON_ACTIVATE);
