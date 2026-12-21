@@ -33,4 +33,19 @@ class BookMathTest {
 		assertEquals(0.1, BookMath.clamp(-3.0, 0.1, 2.0), EPS);
 		assertEquals(0.55, BookMath.clamp(0.55, 0.1, 2.0), EPS);
 	}
+
+	@Test
+	void bookWorldOffsetMatchesYawConvention() {
+		// yaw 0 looks along +Z; right points along -X in Minecraft's right-handed world space.
+		double[] south = BookMath.bookWorldOffset(0.0f, 0.75, 0.30, 0.40, 0.05);
+		assertEquals(-0.30, south[0], 1e-6);
+		assertEquals(-0.35, south[1], 1e-6);
+		assertEquals(0.75, south[2], 1e-6);
+
+		// yaw 90 looks along -X; right points along -Z.
+		double[] west = BookMath.bookWorldOffset(90.0f, 0.75, 0.30, 0.40, 0.05);
+		assertEquals(-0.75, west[0], 1e-6);
+		assertEquals(-0.35, west[1], 1e-6);
+		assertEquals(-0.30, west[2], 1e-6);
+	}
 }

@@ -43,15 +43,18 @@ public abstract class FirstPersonHandsMixin {
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"))
 	private void magearena$submitSpellBook(float partialTick, PoseStack pose, SubmitNodeCollector collector,
 			PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState, CallbackInfo ci) {
-		BookDiagnostics.onHands(pose);
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			BookDiagnostics.onHands(pose);
+		}
 		SpellBookRenderer.submitFirstPerson(collector);
 	}
 
-	/** Book in hand: the stack is swapped for EMPTY (no second book, no use animation). Vanilla mode keeps it. */
+	/** Book in hand: the stack is swapped for EMPTY (no second book, no use animation). Vanilla mode keeps it (dev only). */
 	@ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true)
 	private ItemStack magearena$emptyBookHand(ItemStack stack) {
 		magearena$bookInHand = SpellBook.is(stack);
-		return magearena$bookInHand && !BookDiagnostics.vanillaHand ? ItemStack.EMPTY : stack;
+		boolean vanilla = com.magearena.core.DevBuildFlags.DEV_TOOLS && BookDiagnostics.vanillaHand;
+		return magearena$bookInHand && !vanilla ? ItemStack.EMPTY : stack;
 	}
 
 	/** Swing progress (left click, attacks): 0 for the book hand. */
@@ -78,16 +81,18 @@ public abstract class FirstPersonHandsMixin {
 		return magearena$bookInHand ? 0.0F : value;
 	}
 
-	/** Places the book hand from the attachment; hides it when asked. */
+	/** Places the book hand from the attachment; hides it when asked (dev only). */
 	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void magearena$placeBookHand(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
 			float swing, float equipProgress, InteractionHand hand, float attackAnim, ItemStack stack,
 			float handHeight, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-		BookDiagnostics.onArm(hand, magearena$bookInHand);
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			BookDiagnostics.onArm(hand, magearena$bookInHand);
+		}
 		if (!magearena$bookInHand) {
 			return;
 		}
-		if (BookDiagnostics.hideHand || !SpellBookRenderer.attachReady()) {
+		if ((com.magearena.core.DevBuildFlags.DEV_TOOLS && BookDiagnostics.hideHand) || !SpellBookRenderer.attachReady()) {
 			ci.cancel();
 			return;
 		}
@@ -114,11 +119,13 @@ public abstract class FirstPersonHandsMixin {
 		pose.translate((float) (-s * hx), (float) (-s * hy), (float) (-s * hz));
 		pose.scale(s, s, s);
 
-		SpellBookRenderer.checkPivot(pose.last().pose(), (float) hx, (float) hy, (float) hz);
-		if (BookDiagnostics.calibrationMarker) {
-			LocalPlayer player = mc.player;
-			BookGizmos.box(pose, collector, player, BookGizmos.MARKER, hx, hy, hz, 0.04, 0.04, 0.04,
-					BookGizmos.markerStack());
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			SpellBookRenderer.checkPivot(pose.last().pose(), (float) hx, (float) hy, (float) hz);
+			if (BookDiagnostics.calibrationMarker) {
+				LocalPlayer player = mc.player;
+				BookGizmos.box(pose, collector, player, BookGizmos.MARKER, hx, hy, hz, 0.04, 0.04, 0.04,
+						BookGizmos.markerStack());
+			}
 		}
 	}
 }

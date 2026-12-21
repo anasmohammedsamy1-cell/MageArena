@@ -27,11 +27,18 @@ public final class MageArenaClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(ManaSyncPayload.TYPE,
 				(payload, context) -> ClientMana.set(payload.mana(), payload.max()));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.BookCastPayload.TYPE,
+				(payload, context) -> context.client().execute(() ->
+						com.magearena.client.book.BookCastState.onCast(
+								payload.casterEntityId(), payload.spellId(), payload.level(),
+								payload.fizzle(), payload.cooldownTicks())));
 		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
 
-		ClientPlayNetworking.registerGlobalReceiver(OpenBookTuningPayload.TYPE, (payload, context) ->
-				context.client().setScreenAndShow(new BookTuningScreen(context.client().gui.screen())));
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			ClientPlayNetworking.registerGlobalReceiver(OpenBookTuningPayload.TYPE, (payload, context) ->
+					context.client().setScreenAndShow(new BookTuningScreen(context.client().gui.screen())));
+		}
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			VoiceSettings.load();
@@ -39,6 +46,7 @@ public final class MageArenaClient implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientMana.reset();
+			com.magearena.client.book.BookCastState.clear();
 			VoiceController.get().onDisconnect();
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -52,7 +60,9 @@ public final class MageArenaClient implements ClientModInitializer {
 
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, MANA_HUD_ID, new ManaHud());
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, VOICE_HUD_ID, new VoiceHud());
-		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BOOK_DIAG_HUD_ID, com.magearena.client.book.BookDiagnostics.HUD);
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BOOK_DIAG_HUD_ID, com.magearena.client.book.BookDiagnostics.HUD);
+		}
 		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
 				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))

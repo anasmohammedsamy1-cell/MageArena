@@ -25,8 +25,6 @@ import org.joml.Vector3f;
  * Render thread only. Not runtime-tested yet.
  */
 public final class SpellBookRenderer {
-	/** Full-bright light, so the book reads as glowing. */
-	private static final int FULL_BRIGHT = 0xF000F0;
 	/** Longest step used by the spring, seconds. Protects against a long pause jumping the spring. */
 	private static final double MAX_STEP_SECONDS = 0.1;
 
@@ -54,6 +52,10 @@ public final class SpellBookRenderer {
 	private static boolean attachReady;
 	/** Spin angle this frame, degrees (0 when spin is off). */
 	private static float spinDegrees;
+	/** Accumulated monotonic spin phase in seconds so speed-up during charge stays smooth with zero jumps. */
+	private static double spinPhaseSeconds;
+	/** Reversible camera pitch kick currently applied (degrees, always 0 under reduceMotion). */
+	private static float appliedKickDegrees;
 	private static int pivotLogCounter;
 
 	private SpellBookRenderer() {
@@ -65,6 +67,10 @@ public final class SpellBookRenderer {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null || mc.level == null || !SpellBook.held(player)) {
+			if (player != null && appliedKickDegrees != 0.0F) {
+				player.setXRot(Mth.clamp(player.getXRot() + appliedKickDegrees, -90.0F, 90.0F));
+				appliedKickDegrees = 0.0F;
+			}
 			springInit = false;
 			lastLevel = null;
 			attachReady = false;
@@ -73,12 +79,26 @@ public final class SpellBookRenderer {
 		if (mc.level != lastLevel) {
 			springInit = false;
 			lastLevel = mc.level;
+			appliedKickDegrees = 0.0F;
 		}
 		ItemStackRenderState state = BookGizmos.state(BookGizmos.BOOK);
 		mc.getItemModelResolver().updateForNonLiving(state, BOOK_STACK, ItemDisplayContext.NONE, player);
 
 		// One clock for every animation in this file: monotonic nanoseconds.
 		double seconds = start / 1.0e9;
+		boolean reduceMotion = com.magearena.config.ConfigManager.get().accessibility.reduceMotion;
+		com.magearena.fx.CastSequence.Sample cast = BookCastState.sample(
+				player.getId(), start, reduceMotion, SpellBookFx::onEnterPhase);
+		double cooldownDim = BookCastState.cooldownDim(player.getId(), start);
+
+		// Apply reversible camera kick scaled by spell power (always 0 when reduceMotion is true).
+		float targetKick = reduceMotion ? 0.0F : (float) cast.cameraKickDegrees();
+		float kickDelta = targetKick - appliedKickDegrees;
+		if (Math.abs(kickDelta) > 1e-4F) {
+			player.setXRot(Mth.clamp(player.getXRot() - kickDelta, -90.0F, 90.0F));
+			appliedKickDegrees = targetKick;
+		}
+
 		double bob = BookMath.bobOffset(seconds, BookTuning.get(BookTuning.Param.BOB_AMPLITUDE),
 				BookTuning.get(BookTuning.Param.BOB_PERIOD));
 		float x = (float) BookTuning.get(BookTuning.Param.RIGHT);
@@ -110,14 +130,15 @@ public final class SpellBookRenderer {
 		float swayYaw = clampSway(-Mth.wrapDegrees((float) (yaw - yawPos)) * factor, maxSway);
 		float swayPitch = clampSway(-(float) (pitch - pitchPos) * factor, maxSway);
 
-		// The one attachment matrix of this frame.
+		// The one attachment matrix of this frame (hand and book share it rigidly; hand NEVER dips or translates).
 		ATTACH.setIdentity();
 		applyAttachment(ATTACH, x, y, z, yaw, pitch, swayYaw, swayPitch);
 		attachReady = true;
 
-		// Hand spin (proposal). Phase is the same monotonic clock; no reset on screens, hands, water or pose.
+		// Hand spin (only own motion of the hand). Cast speeds up spin rotation smoothly with zero translation.
+		spinPhaseSeconds += dt * cast.spinSpeedMultiplier();
 		if (BookTuning.get(BookTuning.Param.HAND_SPIN_ON) >= 0.5) {
-			spinDegrees = (float) BookSpin.angleDegrees(seconds,
+			spinDegrees = (float) BookSpin.angleDegrees(spinPhaseSeconds,
 					BookTuning.get(BookTuning.Param.HAND_SPIN_MODE) >= 0.5,
 					BookTuning.get(BookTuning.Param.HAND_SPIN_DEGREES),
 					BookTuning.get(BookTuning.Param.HAND_SPIN_PERIOD),
@@ -126,18 +147,34 @@ public final class SpellBookRenderer {
 			spinDegrees = 0.0F;
 		}
 
-		// The book: the attachment, then its tilt and scale. Its only own motion is none.
+		// The book: the attachment, then its tilt, cast recoil pitch, and scale.
 		PoseStack bookPose = new PoseStack();
 		bookPose.last().set(ATTACH.last());
-		bookPose.rotateDegrees(Axis.XP, (float) BookTuning.get(BookTuning.Param.TILT));
+		bookPose.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TILT) + cast.bookRecoilDegrees()));
 		float scale = (float) BookTuning.get(BookTuning.Param.SCALE);
 		bookPose.scale(scale, scale, scale);
-		if (BookDiagnostics.triad) {
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS && BookDiagnostics.triad) {
 			BookGizmos.triad(bookPose, collector, player);
 		}
 		BOOK_MAT.set(bookPose.last().pose());
-		state.submit(bookPose, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
-		BookDiagnostics.onBookSubmit(start, System.nanoTime());
+		// Glow bursts to full bright during cast; dims smoothly during cooldown and darkens briefly on fizzle.
+		int bookLight = packedBookLight(cast, cooldownDim);
+		state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
+		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
+			BookDiagnostics.onBookSubmit(start, System.nanoTime());
+		}
+	}
+
+	/** Packed lightmap value reflecting full-bright glow during cast, cooldown dimming, and fizzle burn. */
+	private static int packedBookLight(com.magearena.fx.CastSequence.Sample cast, double cooldownDim) {
+		double level = 1.0 - cooldownDim;
+		if (cast.phase() == com.magearena.fx.CastSequence.Phase.FIZZLE) {
+			level = Math.max(0.25, level - 0.55 * cast.fizzleBurn());
+		} else if (cast.glowIntensity() > 0.0) {
+			level = Math.max(level, 0.7 + 0.3 * cast.glowIntensity());
+		}
+		int l = (int) Math.round(BookMath.clamp(level * 15.0, 4.0, 15.0));
+		return (l << 20) | (l << 4);
 	}
 
 	/** True when this frame's attachment was built (the book is held). The book hand is drawn only then. */
@@ -183,7 +220,7 @@ public final class SpellBookRenderer {
 	 * constant. Pass the hand matrix after the hand chain and the hold point in arm coordinates.
 	 */
 	public static void checkPivot(Matrix4f hand, float hx, float hy, float hz) {
-		if (!BookDiagnostics.overlay || (++pivotLogCounter % 120) != 0) {
+		if (!com.magearena.core.DevBuildFlags.DEV_TOOLS || !BookDiagnostics.overlay || (++pivotLogCounter % 120) != 0) {
 			return;
 		}
 		PIVOT_TMP.set(hx, hy, hz);

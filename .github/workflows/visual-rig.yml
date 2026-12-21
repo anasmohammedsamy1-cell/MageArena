@@ -1,10 +1,10 @@
-name: Visual rig (S03a)
+name: Visual rig (S03b)
 
-# Visual test rig. Runs the client GameTests under a virtual display with a software Vulkan driver (lavapipe),
-# then uploads whatever screenshots and logs they write as artifacts.
-# Not written yet: the screenshot assertions (book yaw centroid stability, hand-to-book relative position
-# across pitch -80..+80). This workflow only provides the runner, display, Vulkan driver, and upload.
-# Not yet run on GitHub.
+# Visual test rig for Minecraft 26.4.1 (Vulkan).
+# Installs Xvfb + Mesa lavapipe software Vulkan driver, verifies Vulkan is available,
+# runs client GameTests under xvfb-run, and uploads screenshots, logs, and reports.
+# Note: screenshot assertions for cast sequence phases and third-person floating book
+# depend on verifying the 26.4.1 BookModel & AvatarRenderer signatures from the API probe job.
 
 on:
   workflow_dispatch:
@@ -35,7 +35,6 @@ jobs:
 
       - name: Check Vulkan driver (lavapipe, software)
         run: |
-          # Minecraft 26.4.1 renders with Vulkan. Point the loader at the Mesa lavapipe ICD (name varies by distro).
           ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
           echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"
           echo "VK_DRIVER_FILES=$ICD" >> "$GITHUB_ENV"
@@ -56,6 +55,8 @@ jobs:
         with:
           name: visual-rig-output
           path: |
+            build/run/clientGameTest/screenshots/**
+            build/run/clientGameTest/logs/**
             run/screenshots/**
             run/logs/**
             build/reports/**

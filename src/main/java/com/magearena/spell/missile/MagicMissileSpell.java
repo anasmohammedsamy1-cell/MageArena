@@ -61,13 +61,17 @@ public final class MagicMissileSpell implements Spell {
 		ServerLevel world = (ServerLevel) caster.level();
 		Vec3 eye = caster.getEyePosition();
 		Vec3 look = caster.getLookAngle().normalize();
-		Vec3 start = eye.add(look.scale(0.5));
+		// Spec 04: release from the floating Spell Book position, not from the caster's eyes.
+		MageArenaConfig.Book book = cfg.fx.book;
+		double[] bookOff = com.magearena.fx.BookMath.bookWorldOffset(caster.getYRot(),
+				book.forward, book.right, book.down, book.hoverHeight);
+		Vec3 start = eye.add(bookOff[0], bookOff[1], bookOff[2]);
 		UUID casterId = caster.getUUID();
 
 		// Auto-target: nearest valid target from the caster, regardless of where the player looks.
 		List<LivingEntity> targets = MissileTargeting.nearest(world, caster, eye, mm.targetRange);
 		LivingEntity first = targets.isEmpty() ? null : targets.get(0);
-		Vec3 aim = first == null ? look : MissileTargeting.aimPoint(first).subtract(eye).normalize();
+		Vec3 aim = first == null ? look : MissileTargeting.aimPoint(first).subtract(start).normalize();
 		UUID firstId = first == null ? null : first.getUUID();
 
 		CastBudget budget = new CastBudget(particleBudget(cfg, level));

@@ -13,7 +13,8 @@
 		"fabric-gametest": [
 			"com.magearena.gametest.S00BootstrapGameTests",
 			"com.magearena.gametest.S01SpellGameTests",
-			"com.magearena.gametest.S01MissileGameTests"
+			"com.magearena.gametest.S01MissileGameTests",
+			"com.magearena.gametest.S03BookGameTests"
 		]
 	},
 	"depends": {

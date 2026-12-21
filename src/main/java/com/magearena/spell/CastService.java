@@ -88,6 +88,7 @@ public final class CastService {
 		long cooldownTicks = CooldownMath.cooldownTicks(spell.baseCooldownSeconds(), mult.cooldown(),
 				cfg.combat.cooldownMultiplierFloor);
 		COOLDOWNS.start(player.getUUID(), spellId, nowTick, cooldownTicks);
+		com.magearena.net.BookCastSync.sendCast(player, spellId, level.number(), (int) Math.min(Integer.MAX_VALUE, cooldownTicks));
 		spell.cast(player, level);
 		feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
 		com.magearena.MageArena.LOGGER.debug("Cast {} level {} from {}", spellId, level, source);
@@ -96,9 +97,15 @@ public final class CastService {
 
 	private static void fizzle(ServerPlayer player, Spell spell, Component name, int mana, int cost) {
 		ServerLevel level = (ServerLevel) player.level();
-		Vec3 pos = player.position();
-		level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y + 1.0, pos.z, 8, 0.3, 0.3, 0.3, 0.02);
+		Vec3 eye = player.getEyePosition();
+		MageArenaConfig.Book book = ConfigManager.get().fx.book;
+		double[] off = com.magearena.fx.BookMath.bookWorldOffset(player.getYRot(),
+				book.forward, book.right, book.down, book.hoverHeight);
+		Vec3 pos = eye.add(off[0], off[1], off[2]);
+		level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y, pos.z, 10, 0.12, 0.12, 0.12, 0.02);
+		level.sendParticles(ParticleTypes.ASH, pos.x, pos.y, pos.z, 6, 0.14, 0.10, 0.14, 0.01);
 		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 0.6f);
+		com.magearena.net.BookCastSync.sendFizzle(player, spell.id(), 1);
 		feedback(player, spell.id(), "mage_arena.spell.fizzle", name, mana, cost);
 	}
 
