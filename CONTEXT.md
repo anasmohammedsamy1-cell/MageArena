@@ -510,6 +510,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - `DustParticleOptions(int rgb, float scale)` used for colour-accurate spec 04 spell palettes.
   - `ClientFxEngine.unwrap(...)` overloaded for both `SoundEvent` and `Holder<SoundEvent>` so vanilla sound fields work regardless of holder wrapping in MC 26.4.1.
   - `FxEventPayload` & `FxPreviewPayload` encoded with `StreamCodec.of(...)` (avoids composite arity limits).
+  - `PlayerLookup.world(world)` does not exist in unobfuscated MC 26.4.1 / Fabric API 0.170.0 (it is `level(...)` in Mojang names); replaced with vanilla `ServerLevel.players()`.
   - `/mage fx` registers literal spell branches from `SpellBookPalette.allIds()` (no `StringArgumentType`).
   - *Note on old `spell_book_3d.png`:* the previous 64×32 texture had covers/pages outside vanilla `BookModel` UV regions (`[0..33, 0..18]`). Rebuilt to exact vanilla `BookModel.createBodyLayer()` UV boxes with purple leather, gold trim, gem/rune, ribbed spine, and horizontal cream ink lines.
 - **Task A files added / updated:**

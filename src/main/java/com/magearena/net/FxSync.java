@@ -2,7 +2,6 @@ package com.magearena.net;
 
 import com.magearena.fx.FxKind;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +72,7 @@ public final class FxSync {
 		}
 		try {
 			double maxSq = BROADCAST_RADIUS * BROADCAST_RADIUS;
-			for (ServerPlayer player : PlayerLookup.world(world)) {
+			for (ServerPlayer player : world.players()) {
 				if (player.connection == null || !ServerPlayNetworking.canSend(player, FxEventPayload.TYPE)) {
 					continue;
 				}
