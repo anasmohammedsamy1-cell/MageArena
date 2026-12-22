@@ -288,6 +288,8 @@ public final class MageArenaConfig {
 		public double vadThreshold = 0.25;
 		/** Keep listening this many milliseconds after the last speech frame (proposal). */
 		public int vadHangoverMillis = 600;
+		/** Audio from before speech was detected that the keyword spotter also gets, in ms (tuned on the user's recording). */
+		public int vadPreRollMillis = 500;
 		/** Server: minimum time between two voice packets from one player (proposal, anti-spam). */
 		public int serverMinIntervalMillis = 250;
 		/** Per-spell keyword settings, keyed by spell id. "worm_hole_exit" is the "hole" word. Boost and threshold are proposals. */

@@ -322,6 +322,8 @@ public final class ConfigManager {
 				defaults.voice.vadThreshold, () -> get().voice.vadThreshold);
 		TUNABLES.register("voice.vadHangoverMillis", "Listen this long after the last speech frame, ms (proposal)",
 				defaults.voice.vadHangoverMillis, () -> get().voice.vadHangoverMillis);
+		TUNABLES.register("voice.vadPreRollMillis", "Audio kept from before speech was detected, ms",
+				defaults.voice.vadPreRollMillis, () -> get().voice.vadPreRollMillis);
 		TUNABLES.register("voice.serverMinIntervalMillis", "Server: min ms between voice packets per player (proposal)",
 				defaults.voice.serverMinIntervalMillis, () -> get().voice.serverMinIntervalMillis);
 		TUNABLES.register("voice.holeWindowSeconds", "Seconds after 'worm' in which 'hole' must follow",

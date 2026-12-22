@@ -13,6 +13,7 @@ import com.magearena.MageArena;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.voice.KeywordTable;
+import com.magearena.voice.PreRollBuffer;
 import com.magearena.voice.VoiceRouter;
 
 import java.util.ArrayList;
@@ -33,7 +34,6 @@ public final class VoiceEngine {
 	public enum State { OFF, IDLE, HEARING, UNAVAILABLE }
 
 	private static final int SAMPLE_RATE = 16_000;
-	private static final int PRE_ROLL_SAMPLES = SAMPLE_RATE / 4; // 250 ms kept before VAD opens a stream
 
 	private final VoiceNatives.Models models;
 	private final KeywordTable table;
@@ -115,9 +115,7 @@ public final class VoiceEngine {
 	private void loop(KeywordSpotter spotter, Vad vad, VoiceRouter router) {
 		MageArenaConfig cfg = ConfigManager.get();
 		long hangoverMs = cfg.voice.vadHangoverMillis;
-		float[] preRoll = new float[PRE_ROLL_SAMPLES];
-		int preRollPos = 0;
-		boolean preRollFull = false;
+		PreRollBuffer preRoll = new PreRollBuffer(SAMPLE_RATE * cfg.voice.vadPreRollMillis / 1000);
 
 		MicCapture mic = null;
 		OnlineStream stream = null;
@@ -132,6 +130,7 @@ public final class VoiceEngine {
 					mic = null;
 					closeStream(stream);
 					stream = null;
+					preRoll.clear(); // audio from before the mic closed is not the start of the next word
 					router.reset();
 				}
 				state = State.OFF; // mic closed: the HUD must not show "listening"
@@ -167,20 +166,11 @@ public final class VoiceEngine {
 			}
 			boolean active = lastSpeechAt != Long.MIN_VALUE && now - lastSpeechAt <= hangoverMs;
 
-			for (float s : samples) {
-				preRoll[preRollPos] = s;
-				preRollPos = (preRollPos + 1) % preRoll.length;
-				if (preRollPos == 0) {
-					preRollFull = true;
-				}
-			}
-
 			if (active && stream == null) {
 				stream = spotter.createStream(keywords);
-				if (preRollFull) {
-					stream.acceptWaveform(rotated(preRoll, preRollPos), SAMPLE_RATE);
-				} else {
-					stream.acceptWaveform(java.util.Arrays.copyOf(preRoll, preRollPos), SAMPLE_RATE);
+				float[] before = preRoll.snapshot();
+				if (before.length > 0) {
+					stream.acceptWaveform(before, SAMPLE_RATE);
 				}
 			}
 			if (active) {
@@ -201,6 +191,7 @@ public final class VoiceEngine {
 				closeStream(stream);
 				stream = null;
 			}
+			preRoll.write(samples); // last, so the block that opens a stream is not fed twice
 		}
 		if (mic != null) {
 			mic.close();
@@ -271,13 +262,6 @@ public final class VoiceEngine {
 			int hi = bytes[2 * i + 1];
 			out[i] = ((hi << 8) | lo) / 32768f;
 		}
-		return out;
-	}
-
-	private static float[] rotated(float[] ring, int start) {
-		float[] out = new float[ring.length];
-		System.arraycopy(ring, start, out, 0, ring.length - start);
-		System.arraycopy(ring, 0, out, ring.length - start, start);
 		return out;
 	}
 

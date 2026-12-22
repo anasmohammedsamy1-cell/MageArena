@@ -189,6 +189,7 @@ public final class ConfigValidator {
 		c.voice.debounceMillis = clampInt("voice.debounceMillis", c.voice.debounceMillis, 0, 10_000, warnings);
 		c.voice.vadThreshold = clampDouble("voice.vadThreshold", c.voice.vadThreshold, 0.01, 0.99, warnings);
 		c.voice.vadHangoverMillis = clampInt("voice.vadHangoverMillis", c.voice.vadHangoverMillis, 0, 5_000, warnings);
+		c.voice.vadPreRollMillis = clampInt("voice.vadPreRollMillis", c.voice.vadPreRollMillis, 0, 2_000, warnings);
 		c.voice.serverMinIntervalMillis = clampInt("voice.serverMinIntervalMillis", c.voice.serverMinIntervalMillis, 0, 5_000, warnings);
 
 		for (String spellId : List.copyOf(c.voice.spells.keySet())) {
