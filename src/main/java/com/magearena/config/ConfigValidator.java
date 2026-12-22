@@ -8,6 +8,9 @@ import java.util.List;
  * Returns human-readable warnings for the log; nothing here is player-facing.
  */
 public final class ConfigValidator {
+	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
+	static final int VOICE_DEFAULTS_VERSION = 1;
+
 	private ConfigValidator() {
 	}
 
@@ -22,6 +25,30 @@ public final class ConfigValidator {
 					+ "tp_x=0.200, tp_z=-0.500, tp_scale=1.000); other sections are unchanged");
 			c.fx.book = new MageArenaConfig.Book();
 			c.fx.book.bookDefaultsVersion = 7;
+		}
+		return warnings;
+	}
+
+	/**
+	 * The file stores every value, so an existing install would keep the old Fire Ball keyword settings. They are
+	 * replaced only if they are still an earlier build's defaults; values the player changed are kept. Only for a config
+	 * read from a file.
+	 */
+	public static List<String> migrateVoice(MageArenaConfig c) {
+		List<String> warnings = new ArrayList<>();
+		if (c.voice == null || c.voice.voiceDefaultsVersion >= VOICE_DEFAULTS_VERSION) {
+			return warnings;
+		}
+		c.voice.voiceDefaultsVersion = VOICE_DEFAULTS_VERSION;
+		MageArenaConfig.SpellKeyword k = c.voice.spells == null ? null : c.voice.spells.get("fire_ball");
+		boolean s02Default = k != null && k.threshold == 0.25 && k.boost == 2.0;
+		boolean s04Default = k != null && k.threshold == 0.18 && k.boost == 3.0;
+		if (s02Default || s04Default) {
+			MageArenaConfig.SpellKeyword tuned = MageArenaConfig.defaultSpells().get("fire_ball");
+			warnings.add("voice.spells.fire_ball from an earlier build (boost " + k.boost + ", threshold " + k.threshold
+					+ ") now uses the tuned defaults (boost " + tuned.boost + ", threshold " + tuned.threshold + ")");
+			k.boost = tuned.boost;
+			k.threshold = tuned.threshold;
 		}
 		return warnings;
 	}

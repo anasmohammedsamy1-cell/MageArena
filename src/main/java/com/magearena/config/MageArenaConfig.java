@@ -294,6 +294,8 @@ public final class MageArenaConfig {
 		public int serverMinIntervalMillis = 250;
 		/** Per-spell keyword settings, keyed by spell id. "worm_hole_exit" is the "hole" word. Boost and threshold are proposals. */
 		public Map<String, SpellKeyword> spells = defaultSpells();
+		/** Set when the file is written. Files without it get {@link ConfigValidator#migrateVoice}. */
+		public int voiceDefaultsVersion = 0;
 	}
 
 	public static final class SpellKeyword {
@@ -324,8 +326,8 @@ public final class MageArenaConfig {
 		Map<String, SpellKeyword> m = new LinkedHashMap<>();
 		double normal = 0.25;
 		double shortWord = 0.35;
-		// Proposal (S04 fix pass): lower threshold and higher boost for fire_ball so compound/spoken hits trigger more reliably.
-		m.put("fire_ball", new SpellKeyword("fire ball", 0.18, 3.0));
+		// Tuned on the user's recording at normal mic distance (CONTEXT.md, "S04 voice tuning"). A higher boost detects less.
+		m.put("fire_ball", new SpellKeyword("fire ball", 0.15, 1.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
 		m.put("worm_hole", new SpellKeyword("worm", normal));
 		m.put("worm_hole_exit", new SpellKeyword("hole", shortWord));

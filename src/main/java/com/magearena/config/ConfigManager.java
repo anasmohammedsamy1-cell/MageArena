@@ -96,6 +96,7 @@ public final class ConfigManager {
 				throw new JsonParseException("file is empty");
 			}
 			List<String> warnings = new java.util.ArrayList<>(ConfigValidator.migrateBook(parsed));
+			warnings.addAll(ConfigValidator.migrateVoice(parsed));
 			warnings.addAll(ConfigValidator.sanitize(parsed));
 			warnings.forEach(w -> MageArena.LOGGER.warn("Config: {}", w));
 			return new Loaded(parsed, warnings);
@@ -104,6 +105,7 @@ public final class ConfigManager {
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
 		config.fx.book.bookDefaultsVersion = 7;
+		config.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
