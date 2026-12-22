@@ -541,3 +541,50 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 5. **Tests, CI & docs:** Extended `BookVisualMathTest`, added `SpellBookVfxSpecTest`, updated `.github/workflows/build.yml` (verifies all 16 `spell_book_page_*.png` entries in universal jar, uploads `contact_sheet_spell_pages_8x.png`, probes `HumanoidRenderState`/`HumanoidModel$ArmPose`/`ItemStackRenderState` in `javap`), updated `docs/ART_SPEC.md`, `docs/checklists/S03c.md`, and `outputs/deliveries/S03c/INSTALL.md`.
 - **Honestly NOT yet verified locally:** Container has no JDK 25, no display, and no `.git` remote — compile, JUnit, GameTests, release compile (`-Pmagearena.release=true`), universal jar verification, and in-game visual checks (hold-to-open feel, 16 page UV alignment, flip landing, third-person normal hand/arm pose, per-spell book VFX & FPS) must run via GitHub Actions and in-game testing.
 
+## S03 ACCEPTED & CLOSED by human (2026-12-22)
+- **Status:** **Accepted by the human** ("S03 is accepted: I tested S03c and everything works.").
+- **Final state of the FX framework (`com.magearena.fx` & `com.magearena.client.fx`):**
+  - Pure math/spec layer: `FxKind` (`CAST_BOOK`, `MISSILE_TRAIL`, `MISSILE_HIT`, `MISSILE_SPLIT`, `FIZZLE`, `RING_BURST`, `HELIX_PULSE`, `SPHERE_BURST`, `PREVIEW`, `FIREBALL_IMPACT`), `FxTier`, `FxEmitters`, `FxBudgetTracker` (1 s rolling window, 300/450/600 config budget, LOD 1.0/0.5/0.25/0.0 at 24/48/64 m), `ScreenShakeMath` (single cast shake, strictly 0 under `reduceMotion`), `FxSoundSpec` (layered vanilla `SoundEvents`), `SpellBookPalette` (16 spells), `SpellBookVfxSpec` (distinct patterns & accents for all 16 spells), `BookVisualMath` (animated hold-to-open glow ramp, entry slide + 45° Z tilt, sprint paper flutter, page-flip landing).
+  - Client runtime: `ClientFxEngine`, `ScreenShakeService`, `FxPreviewController`, `BookDynamicLight` (animated equip/cast/unequip light source), `SpellBookModelRenderer` (2× `128×64` textures), `ThirdPersonBookLayer` (floating book independent of arm swing, normal player arm).
+  - Transport: `FxEventPayload` & `FxPreviewPayload` via `StreamCodec.of(...)` and `FxSync` (`ServerLevel.players()`).
+- **Dev-only tools (gated by `DevBuildFlags.DEV_TOOLS` / `CHAT_CAST` — absent in `-Pmagearena.release=true` builds):**
+  - `/mage cast <spell>` (any player, dev only)
+  - `/mage book` (gives a Spell Book) and `/mage book tune` (live 55-parameter tuning panel)
+  - `/mage fx <spell> <level> [slow] [loop]` and `/mage fx stop` (FX preview + particle budget overlay)
+  - `BookGizmos` axis triad / hold marker overlays and pivot debug logging
+- **Known gaps carried out of S03:**
+  - Direct `SimpleParticleType` registration binding the shipped `particles/*.json` PNG sheets into the MC 26.4.1 particle engine (currently emits `DustParticleOptions` + vanilla `ParticleTypes`).
+  - No custom `.ogg` sound files yet (vanilla layering only; wishlist in `docs/ART_SPEC.md`).
+  - `ar_eg` translations deferred to S26; English-only `en_us.json` maintained.
+  - `SpellRules.isNetherMob` / `isBoss` emit `builtInRegistryHolder()` deprecation warnings (harmless, left untouched).
+  - Visual verification & CI GameTest results must be confirmed via GitHub Actions (no JDK 25 / no `.git` remote in this container).
+- **Art status (see `docs/ART_SPEC.md`):**
+  - **Final (overrideable):** Spell Book item (`32×32`), base 3D book (`128×64`), all 16 illustrated spell pages (`128×64`), mana bar (`128×16`/`120×8`), mic icons (`32×32`), particle sprite sheets (`32×32`).
+  - **Placeholder:** Layered vanilla `SoundEvents`, `SimpleParticleType` PNG sheet binding (see above), temporary Spell Book crafting recipe (see S04 below).
+
+## S04: Third-person 2.5× centered book + Fire Ball (hero spell, levels I–III)
+- **Third-person placement update (`bookDefaultsVersion = 6`):**
+  - `tpX = 0.0` (exact center in front of player regardless of main hand) and `tpScale = 2.5` (player-wide). All first-person defaults and `tpY`/`tpZ`/`tpRotX`/`tpRotY`/`tpRotZ`/`tpBobMultiplier` kept untouched.
+  - `ConfigValidator.migrateBook` migrates `< 6 -> 6`; `ConfigManager.write` stamps `6`.
+- **Fire Ball implementation (`com.magearena.spell.fireball`):**
+  - `FireBallMath.java` (pure Java, + `FireBallMathTest`): damage `16 × levelMult` (cap ×4), glass/blast radius `2.5 / 3.4 / 4.4`, Creeper explosion power `8 / 10 / 12` (+`0.1` per Arcane Rank point, max `+2`, charged-Creeper bonus `+2`, hard cap `16`), boss `×0.5`, caster self-damage `×0.3` (70% less), block classification (sand/red sand → glass, snow → air, snow block/ice/frosted/packed ice → water, TNT instant ignite, flammable ignite, obsidian/crying obsidian/deepslate variants/bedrock ignored), arcing velocity & ring counts/radii.
+  - `FireBallSpell.java` & `FireBallManager.java` & `FireBall.java`: registered in `MageArena`, ticked on server tick, cleared on server stop. Mana `20 / 25 / 30`, cooldown `5 s / 5 s / 4 s` (`×0.8` at level III), burn `5 s`, `#mage_arena:nether_mobs` immune with localized chat message (`mage_arena.spell.fire_ball.immune`), `#mage_arena:bosses` 50%, caster self-damage -70%, `mobGriefing` off (damage only, no block changes), spawn protection check, per-cast block cap (`fx.tempBlockCapPerCast`, default `2000`), bounded `r <= 4.4` scan (< 1000 blocks worst case) with `lastDetonationNanos()` timing hook.
+  - `ThawHook.java`: minimal listener/registry interface triggered on every Fire Ball impact (ready for S06 Freeze).
+  - FX & sounds: `FxKind.FIREBALL_IMPACT(9)`, `FxSync.sendFireBallImpact`, orange/red glowing ring trail for `fire_ball`, 1/2/3 impact rings + shards + smoke + level II/III shake (respecting `reduceMotion`), deep whoosh + crackle via vanilla `BLAZE_SHOOT`, `WIND_CHARGE_BURST`, `FIRE_AMBIENT`, `GENERIC_EXPLODE`, `FIRE_EXTINGUISH`. Magic Missile behavior and FX completely unchanged.
+- **Starter spell & temporary crafting recipe (placeholder to replace in S11):**
+  - `src/main/resources/data/mage_arena/recipe/spell_book.json` — shapeless temporary vanilla recipe: **`minecraft:book` + `minecraft:paper` + `minecraft:amethyst_shard` → `mage_arena:spell_book`** (Mana Dust does not exist yet; **replace in S11**).
+  - `SpellBookItem.java` (`onCraftedBy(ItemStack, Player)`) + `SpellBook.teachStarterSpell(ServerPlayer)` teach Fire Ball level I automatically on craft without downgrading higher levels. `/mage book` stays dev-only.
+- **Advancement counters only (tab arrives in S25):**
+  - `PlayerMageData` adds `Map<String, Integer> advancementCounters` (`optionalFieldOf("advancement_counters", Map.of())`, backward-compatible 6-arg constructor) with `COUNTER_APPRENTICE = "apprentice"` (10 casts) and `COUNTER_FIRST_BOOM = "first_boom"` (Creeper blown up with Fire Ball).
+- **Voice:**
+  - `fire_ball` phrase is `"fire ball"` ONLY (no aliases like `"fire"` or `"ball"`), already generated in `src/main/resources/assets/mage_arena/voice/keywords.tsv` (`▁FI RE ▁BA LL`) from `tools/voice/phrases.tsv` with threshold `0.25` unchanged.
+  - Added `FireBallKeywordTokenTest.java` asserting exact phrase, zero aliases, and that every token exists in `tokens.txt` when present in `magearena.voice.cache`.
+- **CI (`.github/workflows/build.yml`):**
+  - Split `gametest-batches` into a per-class matrix (`S00BootstrapGameTests`, `S01SpellGameTests`, `S01MissileGameTests`, `S03BookGameTests`, `S04FireBallGameTests`) with full `mage_arena_gametest:<prefix>*` filters and expanded `javap` probe (`Item`, `GameRules`, `Creeper`, `PrimedTnt`, `ServerLevel`, `SoundEvents`).
+  - Added separate `zombie-flakiness-10x` job running `mage_arena_gametest:s01spell_game_tests_magic_missile_hits_zombie_in_front` 10 consecutive times and writing a pass/fail table to `$GITHUB_STEP_SUMMARY`.
+  - Added `data/mage_arena/recipe/spell_book.json` to jar verification checks and included `docs/checklists/S04.md`.
+- **Honestly NOT yet verified locally:**
+  - No JDK 25, no display, and no `.git` remote in this container: Gradle compile, JUnit, batched GameTests, 10× zombie flakiness verdict, `javap` verification (especially `Item.onCraftedBy`, `GameRules.MOB_GRIEFING`, `SoundEvents.GENERIC_EXPLODE`, `ServerLevel.explode`), release compile check, 5 variant jars, checksums, and GitHub Actions run link cannot be executed or produced here.
+  - Note on user's earlier CI screenshot showing `SoundEvents.GLASS_BREAK`: already removed in code (`ClientFxEngine.java:412` maps `"glass_break"` to `AMETHYST_BLOCK_CHIME`); re-running CI on latest commit will pick up that fix.
+
+

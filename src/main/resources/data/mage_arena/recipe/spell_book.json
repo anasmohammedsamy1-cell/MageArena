@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:paper",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "mage_arena:spell_book",
+    "count": 1
+  }
+}

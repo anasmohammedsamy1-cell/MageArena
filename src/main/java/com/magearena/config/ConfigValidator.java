@@ -17,11 +17,11 @@ public final class ConfigValidator {
 	 */
 	public static List<String> migrateBook(MageArenaConfig c) {
 		List<String> warnings = new ArrayList<>();
-		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 5) {
-			warnings.add("fx.book values from an earlier build were reset to the S03e defaults "
-					+ "(fixed third-person book orientation); other sections are unchanged");
+		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 6) {
+			warnings.add("fx.book values from an earlier build were reset to the S04 defaults "
+					+ "(centered 2.5x third-person floating book); other sections are unchanged");
 			c.fx.book = new MageArenaConfig.Book();
-			c.fx.book.bookDefaultsVersion = 5;
+			c.fx.book.bookDefaultsVersion = 6;
 		}
 		return warnings;
 	}
@@ -43,6 +43,9 @@ public final class ConfigValidator {
 		}
 		if (c.spells.magicMissile == null) {
 			c.spells.magicMissile = new MageArenaConfig.MagicMissile();
+		}
+		if (c.spells.fireBall == null) {
+			c.spells.fireBall = new MageArenaConfig.FireBall();
 		}
 		if (c.spells.levels == null) {
 			c.spells.levels = new MageArenaConfig.Levels();
@@ -85,6 +88,31 @@ public final class ConfigValidator {
 		mm.splitDistance = clampDouble("spells.magicMissile.splitDistance", mm.splitDistance, 0.0, 64.0, warnings);
 		mm.helixRadius = clampDouble("spells.magicMissile.helixRadius", mm.helixRadius, 0.0, 2.0, warnings);
 		mm.helixSpinDegreesPerTick = clampDouble("spells.magicMissile.helixSpinDegreesPerTick", mm.helixSpinDegreesPerTick, 0.0, 360.0, warnings);
+
+		MageArenaConfig.FireBall fb = c.spells.fireBall;
+		fb.manaCost = clampInt("spells.fireBall.manaCost", fb.manaCost, 0, 200, warnings);
+		fb.cooldownSeconds = clampDouble("spells.fireBall.cooldownSeconds", fb.cooldownSeconds, 0.0, 600.0, warnings);
+		fb.directDamage = clampDouble("spells.fireBall.directDamage", fb.directDamage, 0.0, 200.0, warnings);
+		fb.burnSeconds = clampInt("spells.fireBall.burnSeconds", fb.burnSeconds, 0, 60, warnings);
+		fb.speedBlocksPerTick = clampDouble("spells.fireBall.speedBlocksPerTick", fb.speedBlocksPerTick, 0.05, 4.0, warnings);
+		fb.upwardBoost = clampDouble("spells.fireBall.upwardBoost", fb.upwardBoost, 0.0, 1.0, warnings);
+		fb.gravityPerTick = clampDouble("spells.fireBall.gravityPerTick", fb.gravityPerTick, 0.0, 0.5, warnings);
+		fb.lifetimeTicks = clampInt("spells.fireBall.lifetimeTicks", fb.lifetimeTicks, 1, 1200, warnings);
+		fb.maxActive = clampInt("spells.fireBall.maxActive", fb.maxActive, 1, 512, warnings);
+		fb.hitMargin = clampDouble("spells.fireBall.hitMargin", fb.hitMargin, 0.0, 4.0, warnings);
+		fb.glassRadiusLevel1 = clampDouble("spells.fireBall.glassRadiusLevel1", fb.glassRadiusLevel1, 0.5, 12.0, warnings);
+		fb.glassRadiusLevel2 = clampDouble("spells.fireBall.glassRadiusLevel2", fb.glassRadiusLevel2, fb.glassRadiusLevel1, 16.0, warnings);
+		fb.glassRadiusLevel3 = clampDouble("spells.fireBall.glassRadiusLevel3", fb.glassRadiusLevel3, fb.glassRadiusLevel2, 20.0, warnings);
+		fb.creeperPowerLevel1 = clampDouble("spells.fireBall.creeperPowerLevel1", fb.creeperPowerLevel1, 0.0, 16.0, warnings);
+		fb.creeperPowerLevel2 = clampDouble("spells.fireBall.creeperPowerLevel2", fb.creeperPowerLevel2, 0.0, 16.0, warnings);
+		fb.creeperPowerLevel3 = clampDouble("spells.fireBall.creeperPowerLevel3", fb.creeperPowerLevel3, 0.0, 16.0, warnings);
+		fb.creeperPowerPerArcaneRank = clampDouble("spells.fireBall.creeperPowerPerArcaneRank", fb.creeperPowerPerArcaneRank, 0.0, 2.0, warnings);
+		fb.creeperMaxArcaneRankBonus = clampDouble("spells.fireBall.creeperMaxArcaneRankBonus", fb.creeperMaxArcaneRankBonus, 0.0, 8.0, warnings);
+		fb.chargedCreeperBonus = clampDouble("spells.fireBall.chargedCreeperBonus", fb.chargedCreeperBonus, 0.0, 8.0, warnings);
+		fb.selfDamageReduction = clampDouble("spells.fireBall.selfDamageReduction", fb.selfDamageReduction, 0.0, 1.0, warnings);
+		fb.bossDamageMultiplier = clampDouble("spells.fireBall.bossDamageMultiplier", fb.bossDamageMultiplier, 0.0, 1.0, warnings);
+		fb.splashDamageMultiplier = clampDouble("spells.fireBall.splashDamageMultiplier", fb.splashDamageMultiplier, 0.0, 1.0, warnings);
+
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);
 		c.combat.cooldownMultiplierFloor = clampDouble("combat.cooldownMultiplierFloor", c.combat.cooldownMultiplierFloor, 0.5, 1.0, warnings);

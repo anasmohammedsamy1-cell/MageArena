@@ -2,11 +2,14 @@
 
 ## 1. Art Direction (human decision, S03c)
 - **Classic Minecraft pixel art:** hard pixels, nearest-neighbor scaling only, **zero anti-aliasing**, limited stepped palettes per sprite (no smooth gradients).
-- **Resolutions:**
-  - Items, particles & HUD icons: **`16×16`**
-  - Open 3D Spell Book entity texture: **`64×32`** (exact vanilla `BookModel` UV layout)
-  - Mana bar frame: **`64×8`**; mana fill: **`60×4`**
-- **Style anchor:** purple leather grimoire with gold trim & small glowing rune/gem, warm cream pages with faint ink text lines, dark-purple arcane Magic Missile with bright white-magenta core, crisp expanding rune rings, and small non-damaging hit puffs (no explosions).
+- **Resolutions (upgraded 2× in S03d, classic hard-pixel Minecraft style preserved):**
+  - Items, particles & HUD icons: **`32×32`**
+  - Open 3D Spell Book entity textures (base + 16 spell pages): **`128×64`** (2× vanilla `BookModel` UV layout)
+  - Mana bar frame: **`128×16`**; mana fill: **`120×8`**
+- **Art status (S03 accepted / S04):**
+  - **Final (overrideable):** Spell Book item (`32×32`), base 3D book (`128×64`), all 16 illustrated spell pages (`128×64`), mana bar & mic icons, particle sprite sheets (`32×32`).
+  - **Placeholder (to replace later):** Layered vanilla `SoundEvents` (custom `.ogg` audio wishlist below), direct `SimpleParticleType` binding for particle PNG sheets (currently rendered via `DustParticleOptions` + vanilla `ParticleTypes`), temporary vanilla-material Spell Book crafting recipe (`Book + Paper + Amethyst Shard`, replaced with Mana Dust in S11).
+- **Style anchor:** purple leather grimoire with gold trim & small glowing rune/gem, warm cream pages with faint ink text lines, dark-purple arcane Magic Missile with bright white-magenta core, orange/red glowing rings for Fire Ball, crisp expanding rune rings, and small non-damaging hit puffs for Magic Missile.
 
 ## 2. Source-of-Truth Pipeline & Override Rule
 - **Pixel maps:** `tools/art/sprites.py` defines every sprite as a named RGBA palette plus an ASCII pixel grid (`.` = transparent).

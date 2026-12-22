@@ -103,7 +103,7 @@ public final class ConfigManager {
 	}
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
-		config.fx.book.bookDefaultsVersion = 5;
+		config.fx.book.bookDefaultsVersion = 6;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
@@ -168,6 +168,50 @@ public final class ConfigManager {
 				defaults.spells.magicMissile.helixRadius, () -> get().spells.magicMissile.helixRadius);
 		TUNABLES.register("spells.magicMissile.helixSpinDegreesPerTick", "Level III helix spin (degrees per tick)",
 				defaults.spells.magicMissile.helixSpinDegreesPerTick, () -> get().spells.magicMissile.helixSpinDegreesPerTick);
+		TUNABLES.register("spells.fireBall.manaCost", "Fire Ball base mana cost",
+				defaults.spells.fireBall.manaCost, () -> get().spells.fireBall.manaCost);
+		TUNABLES.register("spells.fireBall.cooldownSeconds", "Fire Ball base cooldown (s)",
+				defaults.spells.fireBall.cooldownSeconds, () -> get().spells.fireBall.cooldownSeconds);
+		TUNABLES.register("spells.fireBall.directDamage", "Fire Ball direct damage at level I (HP)",
+				defaults.spells.fireBall.directDamage, () -> get().spells.fireBall.directDamage);
+		TUNABLES.register("spells.fireBall.burnSeconds", "Fire Ball burn duration (s)",
+				defaults.spells.fireBall.burnSeconds, () -> get().spells.fireBall.burnSeconds);
+		TUNABLES.register("spells.fireBall.speedBlocksPerTick", "Fire Ball launch speed (blocks per tick)",
+				defaults.spells.fireBall.speedBlocksPerTick, () -> get().spells.fireBall.speedBlocksPerTick);
+		TUNABLES.register("spells.fireBall.upwardBoost", "Fire Ball upward arc launch boost",
+				defaults.spells.fireBall.upwardBoost, () -> get().spells.fireBall.upwardBoost);
+		TUNABLES.register("spells.fireBall.gravityPerTick", "Fire Ball gravity per tick",
+				defaults.spells.fireBall.gravityPerTick, () -> get().spells.fireBall.gravityPerTick);
+		TUNABLES.register("spells.fireBall.lifetimeTicks", "Fire Ball max flight time (ticks)",
+				defaults.spells.fireBall.lifetimeTicks, () -> get().spells.fireBall.lifetimeTicks);
+		TUNABLES.register("spells.fireBall.maxActive", "Max Fire Balls alive at once",
+				defaults.spells.fireBall.maxActive, () -> get().spells.fireBall.maxActive);
+		TUNABLES.register("spells.fireBall.hitMargin", "Fire Ball hit distance from target box (blocks)",
+				defaults.spells.fireBall.hitMargin, () -> get().spells.fireBall.hitMargin);
+		TUNABLES.register("spells.fireBall.glassRadiusLevel1", "Fire Ball blast/glass radius at level I",
+				defaults.spells.fireBall.glassRadiusLevel1, () -> get().spells.fireBall.glassRadiusLevel1);
+		TUNABLES.register("spells.fireBall.glassRadiusLevel2", "Fire Ball blast/glass radius at level II",
+				defaults.spells.fireBall.glassRadiusLevel2, () -> get().spells.fireBall.glassRadiusLevel2);
+		TUNABLES.register("spells.fireBall.glassRadiusLevel3", "Fire Ball blast/glass radius at level III",
+				defaults.spells.fireBall.glassRadiusLevel3, () -> get().spells.fireBall.glassRadiusLevel3);
+		TUNABLES.register("spells.fireBall.creeperPowerLevel1", "Fire Ball Creeper explosion power at level I",
+				defaults.spells.fireBall.creeperPowerLevel1, () -> get().spells.fireBall.creeperPowerLevel1);
+		TUNABLES.register("spells.fireBall.creeperPowerLevel2", "Fire Ball Creeper explosion power at level II",
+				defaults.spells.fireBall.creeperPowerLevel2, () -> get().spells.fireBall.creeperPowerLevel2);
+		TUNABLES.register("spells.fireBall.creeperPowerLevel3", "Fire Ball Creeper explosion power at level III",
+				defaults.spells.fireBall.creeperPowerLevel3, () -> get().spells.fireBall.creeperPowerLevel3);
+		TUNABLES.register("spells.fireBall.creeperPowerPerArcaneRank", "Creeper power bonus per Arcane Rank point",
+				defaults.spells.fireBall.creeperPowerPerArcaneRank, () -> get().spells.fireBall.creeperPowerPerArcaneRank);
+		TUNABLES.register("spells.fireBall.creeperMaxArcaneRankBonus", "Max Creeper power bonus from Arcane Rank",
+				defaults.spells.fireBall.creeperMaxArcaneRankBonus, () -> get().spells.fireBall.creeperMaxArcaneRankBonus);
+		TUNABLES.register("spells.fireBall.chargedCreeperBonus", "Extra explosion power bonus for a charged Creeper",
+				defaults.spells.fireBall.chargedCreeperBonus, () -> get().spells.fireBall.chargedCreeperBonus);
+		TUNABLES.register("spells.fireBall.selfDamageReduction", "Caster self-damage reduction fraction",
+				defaults.spells.fireBall.selfDamageReduction, () -> get().spells.fireBall.selfDamageReduction);
+		TUNABLES.register("spells.fireBall.bossDamageMultiplier", "Damage multiplier against bosses",
+				defaults.spells.fireBall.bossDamageMultiplier, () -> get().spells.fireBall.bossDamageMultiplier);
+		TUNABLES.register("spells.fireBall.splashDamageMultiplier", "Splash damage fraction relative to direct damage",
+				defaults.spells.fireBall.splashDamageMultiplier, () -> get().spells.fireBall.splashDamageMultiplier);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",

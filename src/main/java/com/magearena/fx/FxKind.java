@@ -13,7 +13,8 @@ public enum FxKind {
 	RING_BURST(5),
 	HELIX_PULSE(6),
 	SPHERE_BURST(7),
-	PREVIEW(8);
+	PREVIEW(8),
+	FIREBALL_IMPACT(9);
 
 	private final int id;
 

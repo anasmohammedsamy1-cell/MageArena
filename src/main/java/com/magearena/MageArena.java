@@ -10,6 +10,8 @@ import com.magearena.net.ManaSync;
 import com.magearena.net.VoiceNetworking;
 import com.magearena.spell.CastService;
 import com.magearena.spell.SpellRegistry;
+import com.magearena.spell.fireball.FireBallManager;
+import com.magearena.spell.fireball.FireBallSpell;
 import com.magearena.spell.missile.MagicMissileSpell;
 import com.magearena.spell.missile.MissileManager;
 import com.magearena.core.PlayerMana;
@@ -45,6 +47,7 @@ public final class MageArena implements ModInitializer {
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
 				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));
 		SpellRegistry.register(new MagicMissileSpell());
+		SpellRegistry.register(new FireBallSpell());
 		MageCommands.register();
 
 		ServerTickEvents.END_SERVER_TICK.register(MageArena::onServerTick);
@@ -59,6 +62,7 @@ public final class MageArena implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			BookDynamicLight.clearAll(server);
 			MissileManager.clear();
+			FireBallManager.clear();
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
 				ConfigManager.tunables().size(), SpellRegistry.all().size());
@@ -66,6 +70,7 @@ public final class MageArena implements ModInitializer {
 
 	private static void onServerTick(MinecraftServer server) {
 		MissileManager.tick(server);
+		FireBallManager.tick(server);
 		if (server.getTickCount() % 2 == 0) {
 			BookDynamicLight.tick(server);
 		}

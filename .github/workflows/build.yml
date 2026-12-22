@@ -1,4 +1,4 @@
-name: Build, verify, and package (S03c)
+name: Build, verify, and package (S04)
 
 on:
   push:
@@ -116,7 +116,8 @@ jobs:
               "assets/mage_arena/particles/magic_missile.json" \
               "assets/mage_arena/voice/variant.properties" \
               "data/mage_arena/tags/entity_type/bosses.json" \
-              "data/mage_arena/tags/entity_type/nether_mobs.json"; do
+              "data/mage_arena/tags/entity_type/nether_mobs.json" \
+              "data/mage_arena/recipe/spell_book.json"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -137,6 +138,7 @@ jobs:
 
           cp outputs/deliveries/S03c/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
+          cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -182,11 +184,11 @@ jobs:
           path: delivery-out/*-arm-extra.jar
           if-no-files-found: warn
 
-      - name: Upload full S03c delivery bundle (all jars, checksums, docs, sheets)
+      - name: Upload full S04 delivery bundle (all jars, checksums, docs, sheets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S03c-delivery-all-variants
+          name: S04-delivery-all-variants
           path: delivery-out/**
           if-no-files-found: warn
 
@@ -199,6 +201,88 @@ jobs:
           if-no-files-found: warn
 
   gametest-batches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        batch:
+          - name: S00BootstrapGameTests
+            filter: "mage_arena_gametest:s00bootstrap_game_tests_*"
+          - name: S01SpellGameTests
+            filter: "mage_arena_gametest:s01spell_game_tests_*"
+          - name: S01MissileGameTests
+            filter: "mage_arena_gametest:s01missile_game_tests_*"
+          - name: S03BookGameTests
+            filter: "mage_arena_gametest:s03book_game_tests_*"
+          - name: S04FireBallGameTests
+            filter: "mage_arena_gametest:s04fire_ball_game_tests_*"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
+
+      - name: Write run/eula.txt (documentation only)
+        run: |
+          mkdir -p run
+          printf '%s\n' '# Repository owner: change eula=false to eula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).' 'eula=false' > run/eula.txt
+
+      - name: Run GameTest batch (${{ matrix.batch.name }})
+        env:
+          JAVA_TOOL_OPTIONS: "-Dfabric-api.gametest.filter=${{ matrix.batch.filter }}"
+        run: |
+          echo "Running batch ${{ matrix.batch.name }} with filter ${{ matrix.batch.filter }}"
+          gradle runGameTest --no-daemon
+
+      - name: Probe 26.4.1 BookModel, AvatarRenderer, and S04 Fire Ball signatures via javap
+        if: always() && matrix.batch.name == 'S04FireBallGameTests'
+        run: |
+          mkdir -p api-probe
+          MC_JAR=$(find .gradle ~/.gradle -name "minecraft-common-*.jar" -o -name "minecraft-merged-*.jar" -o -name "minecraft-client-*.jar" 2>/dev/null | head -1 || true)
+          echo "MC_JAR=$MC_JAR" | tee api-probe/signatures.txt
+          if [ -n "$MC_JAR" ]; then
+            for cls in \
+              net.minecraft.world.item.Item \
+              net.minecraft.world.level.gamerules.GameRules \
+              net.minecraft.world.entity.monster.Creeper \
+              net.minecraft.world.entity.item.PrimedTnt \
+              net.minecraft.server.level.ServerLevel \
+              net.minecraft.sounds.SoundEvents \
+              net.minecraft.client.model.object.book.BookModel \
+              'net.minecraft.client.model.object.book.BookModel$State' \
+              net.minecraft.client.renderer.entity.player.AvatarRenderer \
+              net.minecraft.client.renderer.entity.state.AvatarRenderState \
+              net.minecraft.client.renderer.entity.state.HumanoidRenderState \
+              'net.minecraft.client.model.HumanoidModel$ArmPose'; do
+              echo "=== $cls ===" >> api-probe/signatures.txt
+              javap -s -cp "$MC_JAR" "$cls" >> api-probe/signatures.txt 2>&1 || true
+            done
+          else
+            echo "Could not locate Minecraft jar in Gradle cache" >> api-probe/signatures.txt
+          fi
+
+      - name: Upload GameTest batch logs (${{ matrix.batch.name }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-batch-${{ matrix.batch.name }}
+          path: |
+            api-probe/**
+            build/run/gameTest/logs/**
+            build/reports/**
+          if-no-files-found: warn
+
+  zombie-flakiness-10x:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -221,48 +305,38 @@ jobs:
           mkdir -p run
           printf '%s\n' '# Repository owner: change eula=false to eula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).' 'eula=false' > run/eula.txt
 
-      - name: Run full server GameTest suite (S00, S01, S03)
-        run: gradle runGameTest --no-daemon
-
-      - name: Probe 26.4.1 BookModel and third-person AvatarRenderer signatures via javap
-        if: always()
+      - name: Run s01spell_game_tests_magic_missile_hits_zombie_in_front 10 times
         run: |
-          mkdir -p api-probe
-          MC_JAR=$(find .gradle ~/.gradle -name "minecraft-client-*.jar" -o -name "minecraft-merged-*.jar" 2>/dev/null | head -1 || true)
-          echo "MC_JAR=$MC_JAR" | tee api-probe/signatures.txt
-          if [ -n "$MC_JAR" ]; then
-            for cls in \
-              net.minecraft.client.model.object.book.BookModel \
-              'net.minecraft.client.model.object.book.BookModel$State' \
-              net.minecraft.client.model.geom.ModelLayers \
-              net.minecraft.client.model.player.PlayerModel \
-              net.minecraft.client.renderer.entity.player.AvatarRenderer \
-              net.minecraft.client.renderer.entity.state.AvatarRenderState \
-              net.minecraft.client.renderer.entity.state.HumanoidRenderState \
-              net.minecraft.client.renderer.entity.state.ArmedEntityRenderState \
-              net.minecraft.client.renderer.item.ItemStackRenderState \
-              'net.minecraft.client.model.HumanoidModel$ArmPose' \
-              net.minecraft.client.renderer.entity.layers.RenderLayer \
-              net.minecraft.client.renderer.rendertype.RenderTypes \
-              net.minecraft.client.renderer.SubmitNodeCollector \
-              net.minecraft.client.renderer.blockentity.EnchantTableRenderer \
-              net.minecraft.client.gui.GuiGraphicsExtractor \
-              net.minecraft.client.gui.GuiPipeline \
-              net.minecraft.world.entity.Avatar; do
-              echo "=== $cls ===" >> api-probe/signatures.txt
-              javap -s -cp "$MC_JAR" "$cls" >> api-probe/signatures.txt 2>&1 || true
-            done
-          else
-            echo "Could not locate Minecraft client jar in Gradle cache" >> api-probe/signatures.txt
+          mkdir -p zombie-10x-logs
+          PASS=0
+          FAIL=0
+          TARGET="mage_arena_gametest:s01spell_game_tests_magic_missile_hits_zombie_in_front"
+          echo "## Zombie GameTest 10x Flakiness Verdict" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Run | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 10); do
+            echo "=== Attempt $i/10 ($TARGET) ==="
+            if JAVA_TOOL_OPTIONS="-Dfabric-api.gametest.filter=${TARGET}" gradle runGameTest --no-daemon > "zombie-10x-logs/run-${i}.log" 2>&1; then
+              echo "Run $i: PASS"
+              echo "| $i | PASS |" >> "$GITHUB_STEP_SUMMARY"
+              PASS=$((PASS + 1))
+            else
+              echo "Run $i: FAIL"
+              echo "| $i | FAIL |" >> "$GITHUB_STEP_SUMMARY"
+              FAIL=$((FAIL + 1))
+            fi
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Total:** ${PASS}/10 passed, ${FAIL}/10 failed." >> "$GITHUB_STEP_SUMMARY"
+          echo "=== SUMMARY: ${PASS}/10 passed, ${FAIL}/10 failed ==="
+          if [ "$FAIL" -gt 0 ]; then
+            exit 1
           fi
 
-      - name: Upload GameTest logs and 26.4.1 API probe
+      - name: Upload 10x zombie test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gametest-and-api-probe
-          path: |
-            api-probe/**
-            build/run/gameTest/logs/**
-            build/reports/**
+          name: zombie-flakiness-10x-logs
+          path: zombie-10x-logs/**
           if-no-files-found: warn

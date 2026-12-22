@@ -40,4 +40,29 @@ class ConfigValidatorTest {
 		assertTrue(c.fx.particleBudgetLevel3 >= c.fx.particleBudgetLevel1, "level III budget below level I");
 		assertTrue(warnings.size() >= 5, "expected warnings for every clamped value, got " + warnings.size());
 	}
+
+	@Test
+	void fireBallAndCenteredThirdPersonBookDefaultsMatchS04() {
+		MageArenaConfig c = new MageArenaConfig();
+		assertEquals(0.0, c.fx.book.tpX, 1e-6, "3P book must be centered in front of the player");
+		assertEquals(2.5, c.fx.book.tpScale, 1e-6, "3P book scale must be 2.5x");
+		assertEquals(20, c.spells.fireBall.manaCost);
+		assertEquals(5.0, c.spells.fireBall.cooldownSeconds, 1e-6);
+		assertEquals(16.0, c.spells.fireBall.directDamage, 1e-6);
+		assertEquals(5, c.spells.fireBall.burnSeconds);
+		assertEquals(2.5, c.spells.fireBall.glassRadiusLevel1, 1e-6);
+		assertEquals(3.4, c.spells.fireBall.glassRadiusLevel2, 1e-6);
+		assertEquals(4.4, c.spells.fireBall.glassRadiusLevel3, 1e-6);
+		assertEquals(8.0, c.spells.fireBall.creeperPowerLevel1, 1e-6);
+		assertEquals(10.0, c.spells.fireBall.creeperPowerLevel2, 1e-6);
+		assertEquals(12.0, c.spells.fireBall.creeperPowerLevel3, 1e-6);
+
+		c.fx.book.bookDefaultsVersion = 5;
+		c.fx.book.tpX = 0.55;
+		c.fx.book.tpScale = 0.62;
+		ConfigValidator.migrateBook(c);
+		assertEquals(6, c.fx.book.bookDefaultsVersion);
+		assertEquals(0.0, c.fx.book.tpX, 1e-6);
+		assertEquals(2.5, c.fx.book.tpScale, 1e-6);
+	}
 }

@@ -1,0 +1,97 @@
+package com.magearena.spell.fireball;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class FireBallMathTest {
+	@Test
+	void directDamageScalesByLevelAndRespectsGlobalCap() {
+		assertEquals(16.0, FireBallMath.directDamage(16.0, 1.0, 4.0), 1e-6);
+		assertEquals(24.0, FireBallMath.directDamage(16.0, 1.5, 4.0), 1e-6);
+		assertEquals(32.0, FireBallMath.directDamage(16.0, 2.0, 4.0), 1e-6);
+		assertEquals(64.0, FireBallMath.directDamage(16.0, 9.0, 4.0), 1e-6);
+	}
+
+	@Test
+	void glassRadiusMatchesSpecPerLevel() {
+		assertEquals(2.5, FireBallMath.glassRadius(1, 2.5, 3.4, 4.4), 1e-6);
+		assertEquals(3.4, FireBallMath.glassRadius(2, 2.5, 3.4, 4.4), 1e-6);
+		assertEquals(4.4, FireBallMath.glassRadius(3, 2.5, 3.4, 4.4), 1e-6);
+	}
+
+	@Test
+	void creeperPowerFollowsSpecAndArcaneRankAndCapsAtSixteen() {
+		assertEquals(8.0, FireBallMath.creeperPower(1, 0, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		assertEquals(10.0, FireBallMath.creeperPower(2, 0, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		assertEquals(12.0, FireBallMath.creeperPower(3, 0, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		// +0.1 per Arcane Rank point
+		assertEquals(8.5, FireBallMath.creeperPower(1, 5, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		// Max +2.0 rank bonus even at rank 50
+		assertEquals(10.0, FireBallMath.creeperPower(1, 50, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		assertEquals(14.0, FireBallMath.creeperPower(3, 50, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		// Extended fusion levels IV-VI capped at 16
+		assertEquals(16.0, FireBallMath.creeperPower(4, 50, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+		assertEquals(16.0, FireBallMath.creeperPower(6, 50, 8.0, 10.0, 12.0, 0.1, 2.0, 16.0), 1e-6);
+	}
+
+	@Test
+	void chargedCreeperPowerStacksWithoutExceedingCap() {
+		assertEquals(10.0, FireBallMath.chargedCreeperPower(8.0, 2.0, 16.0), 1e-6);
+		assertEquals(16.0, FireBallMath.chargedCreeperPower(15.0, 4.0, 16.0), 1e-6);
+		assertEquals(16.0, FireBallMath.chargedCreeperPower(16.0, 2.0, 16.0), 1e-6);
+	}
+
+	@Test
+	void bossAndSelfDamageModifiersMatchSpec() {
+		assertEquals(8.0, FireBallMath.bossDamage(16.0, 0.5), 1e-6);
+		assertEquals(4.8, FireBallMath.casterSelfDamage(16.0, 0.7), 1e-6);
+	}
+
+	@Test
+	void blockClassificationProtectsHardBlocksAndMapsInteractions() {
+		assertTrue(FireBallMath.isIgnoredBlockId("obsidian"));
+		assertTrue(FireBallMath.isIgnoredBlockId("crying_obsidian"));
+		assertTrue(FireBallMath.isIgnoredBlockId("bedrock"));
+		assertTrue(FireBallMath.isIgnoredBlockId("deepslate"));
+		assertTrue(FireBallMath.isIgnoredBlockId("cobbled_deepslate"));
+		assertTrue(FireBallMath.isIgnoredBlockId("deepslate_bricks"));
+		assertFalse(FireBallMath.isIgnoredBlockId("sand"));
+
+		assertEquals(FireBallMath.BlockAction.NONE, FireBallMath.classifyBlock("obsidian", true, true));
+		assertEquals(FireBallMath.BlockAction.NONE, FireBallMath.classifyBlock("deepslate", true, true));
+		assertEquals(FireBallMath.BlockAction.NONE, FireBallMath.classifyBlock("bedrock", true, true));
+		assertEquals(FireBallMath.BlockAction.TO_GLASS, FireBallMath.classifyBlock("sand", false, true));
+		assertEquals(FireBallMath.BlockAction.TO_GLASS, FireBallMath.classifyBlock("red_sand", false, false));
+		assertEquals(FireBallMath.BlockAction.MELT_AIR, FireBallMath.classifyBlock("snow", false, true));
+		assertEquals(FireBallMath.BlockAction.MELT_WATER, FireBallMath.classifyBlock("ice", false, false));
+		assertEquals(FireBallMath.BlockAction.MELT_WATER, FireBallMath.classifyBlock("snow_block", false, true));
+		assertEquals(FireBallMath.BlockAction.IGNITE_TNT, FireBallMath.classifyBlock("tnt", true, true));
+		assertEquals(FireBallMath.BlockAction.IGNITE_FLAMMABLE, FireBallMath.classifyBlock("oak_planks", true, true));
+		assertEquals(FireBallMath.BlockAction.NONE, FireBallMath.classifyBlock("oak_planks", true, false));
+	}
+
+	@Test
+	void launchAndStepVelocityCreateDownwardArc() {
+		double[] v0 = FireBallMath.launchVelocity(0.0, 0.0, 1.0, 0.85, 0.08);
+		assertTrue(v0[1] > 0.0, "upward boost should launch slightly upward");
+		double speed = Math.sqrt(v0[0] * v0[0] + v0[1] * v0[1] + v0[2] * v0[2]);
+		assertEquals(0.85, speed, 1e-6);
+
+		double[] v1 = FireBallMath.stepVelocity(v0[0], v0[1], v0[2], 0.035);
+		assertEquals(v0[1] - 0.035, v1[1], 1e-6);
+		assertEquals(v0[0], v1[0], 1e-6);
+		assertEquals(v0[2], v1[2], 1e-6);
+	}
+
+	@Test
+	void visualRingCountAndRadiusScaleWithLevel() {
+		assertEquals(1, FireBallMath.ringCountForLevel(1));
+		assertEquals(2, FireBallMath.ringCountForLevel(2));
+		assertEquals(3, FireBallMath.ringCountForLevel(3));
+		assertTrue(FireBallMath.ringRadiusForLevel(2) > FireBallMath.ringRadiusForLevel(1));
+		assertTrue(FireBallMath.ringRadiusForLevel(3) > FireBallMath.ringRadiusForLevel(2));
+	}
+}

@@ -58,6 +58,15 @@ public final class FxSync {
 				-1, FxEventPayload.FLAG_WITH_SOUND));
 	}
 
+	public static void sendFireBallImpact(ServerLevel world, String spellId, int level, Vec3 pos, boolean withShake) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.FIREBALL_IMPACT.id(), spellId, level,
+				pos.x, pos.y, pos.z,
+				0.0, 0.0, 0.0,
+				-1, flags));
+	}
+
 	public static void sendFizzle(ServerPlayer caster, String spellId, Vec3 bookPos) {
 		broadcastAround((ServerLevel) caster.level(), bookPos, new FxEventPayload(
 				FxKind.FIZZLE.id(), spellId, 1,

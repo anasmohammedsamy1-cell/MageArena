@@ -1,0 +1,343 @@
+package com.magearena.spell.fireball;
+
+import com.magearena.MageArena;
+import com.magearena.config.ConfigManager;
+import com.magearena.config.MageArenaConfig;
+import com.magearena.core.LocalizedMessages;
+import com.magearena.core.MageAttachments;
+import com.magearena.core.PlayerMageData;
+import com.magearena.net.FxSync;
+import com.magearena.spell.CastBudget;
+import com.magearena.spell.LevelMultipliers;
+import com.magearena.spell.SpellDamage;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.SpellRules;
+import com.magearena.spell.ThawHook;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Runs all live Fire Ball projectiles and resolves detonation rules (S04, spec 05 / 06 / 07 / 08).
+ *
+ * <p>Server-authoritative: arcing projectile, orange/red glowing ring FX, sand/red sand to glass,
+ * snow/ice melt, flammable ignition, instant TNT ignition, Creeper power escalation (8/10/12 + Arcane Rank
+ * capped at 16, charged-Creeper safe), Nether mob immunity with chat feedback, boss 50%, caster self-damage -70%,
+ * mobGriefing off, spawn protection, per-cast block cap, and the {@link ThawHook} for Freeze (S06).
+ */
+public final class FireBallManager {
+	private static final List<FireBall> ACTIVE = new ArrayList<>();
+	private static final int SET_BLOCK_FLAGS = Block.UPDATE_ALL;
+
+	/** Last measured detonation duration in nanoseconds (for performance reporting / tests). */
+	private static volatile long lastDetonationNanos;
+
+	private FireBallManager() {
+	}
+
+	public static synchronized int activeCount() {
+		return ACTIVE.size();
+	}
+
+	public static synchronized int activeCountFor(UUID caster) {
+		int count = 0;
+		for (FireBall f : ACTIVE) {
+			if (f.caster.equals(caster)) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	public static long lastDetonationNanos() {
+		return lastDetonationNanos;
+	}
+
+	static synchronized boolean spawn(FireBall fireBall) {
+		if (ACTIVE.size() >= ConfigManager.get().spells.fireBall.maxActive) {
+			return false;
+		}
+		ACTIVE.add(fireBall);
+		return true;
+	}
+
+	public static synchronized void clear() {
+		ACTIVE.clear();
+	}
+
+	public static synchronized void tick(MinecraftServer server) {
+		if (ACTIVE.isEmpty()) {
+			return;
+		}
+		List<FireBall> remaining = new ArrayList<>(ACTIVE.size());
+		for (FireBall fb : ACTIVE) {
+			if (step(server, fb)) {
+				remaining.add(fb);
+			}
+		}
+		ACTIVE.clear();
+		ACTIVE.addAll(remaining);
+	}
+
+	private static boolean step(MinecraftServer server, FireBall fb) {
+		fb.ticksLeft--;
+		fb.age++;
+		if (fb.ticksLeft <= 0) {
+			return false;
+		}
+		ServerLevel level = fb.level;
+		BlockPos currentBlock = BlockPos.containing(fb.pos);
+		if (!level.isLoaded(currentBlock)) {
+			return false;
+		}
+		MageArenaConfig.FireBall cfg = ConfigManager.get().spells.fireBall;
+		double[] nextVel = FireBallMath.stepVelocity(fb.velocity.x, fb.velocity.y, fb.velocity.z, cfg.gravityPerTick);
+		fb.velocity = new Vec3(nextVel[0], nextVel[1], nextVel[2]);
+		Vec3 nextPos = fb.pos.add(fb.velocity);
+		ServerPlayer caster = server.getPlayerList().getPlayer(fb.caster);
+
+		// Entity hit check along the step segment.
+		AABB sweep = new AABB(fb.pos, nextPos).inflate(cfg.hitMargin);
+		LivingEntity hitEntity = null;
+		double bestDistSq = Double.MAX_VALUE;
+		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, sweep)) {
+			if (!candidate.isAlive() || candidate.isSpectator()) {
+				continue;
+			}
+			if (caster != null && candidate.getUUID().equals(caster.getUUID()) && fb.age <= 3) {
+				continue;
+			}
+			double d = candidate.position().distanceToSqr(fb.pos);
+			if (d < bestDistSq) {
+				bestDistSq = d;
+				hitEntity = candidate;
+			}
+		}
+		if (hitEntity != null) {
+			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget);
+			return false;
+		}
+
+		// Block collision check.
+		BlockPos nextBlock = BlockPos.containing(nextPos);
+		if (!level.isLoaded(nextBlock)) {
+			return false;
+		}
+		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
+			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget);
+			return false;
+		}
+
+		fb.pos = nextPos;
+		if (fb.particleBudget.spend(1)) {
+			Vec3 dir = fb.velocity.lengthSqr() > 1e-6 ? fb.velocity.normalize() : new Vec3(0, 0, 1);
+			FxSync.sendTrail(level, FireBallSpell.ID, fb.spellLevel, fb.pos, dir, fb.spellLevel >= 2, fb.age % 8 == 0);
+		}
+		return true;
+	}
+
+	/**
+	 * Resolves a Fire Ball impact at {@code pos}. Exposed publicly so GameTests can verify every
+	 * interaction rule deterministically without waiting on flight timing.
+	 */
+	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride) {
+		long startNanos = System.nanoTime();
+		MageArenaConfig rootCfg = ConfigManager.get();
+		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
+		int spellLevel = Math.max(1, Math.min(3, rawSpellLevel));
+		SpellLevel levelEnum = SpellLevel.ofNumber(spellLevel);
+		LevelMultipliers mult = LevelMultipliers.forLevel(levelEnum, rootCfg.spells.levels);
+
+		double radius = FireBallMath.glassRadius(spellLevel, fb.glassRadiusLevel1, fb.glassRadiusLevel2, fb.glassRadiusLevel3);
+		double fullDamage = FireBallMath.directDamage(fb.directDamage, mult.damage(), rootCfg.combat.damageMultiplierCap);
+		int burnTicks = Math.max(0, fb.burnSeconds) * 20;
+		boolean mobGriefing = level.getGameRules().get(GameRules.MOB_GRIEFING);
+		CastBudget blockBudget = blockBudgetOverride != null
+				? blockBudgetOverride
+				: new CastBudget(rootCfg.fx.tempBlockCapPerCast);
+
+		BlockPos centerBlock = BlockPos.containing(pos);
+
+		// Hook for Freeze (S06): notify thaw listeners on every Fire Ball impact.
+		ThawHook.trigger(level, caster, centerBlock, radius);
+
+		// 1. Block effects (only when mobGriefing is enabled).
+		if (mobGriefing) {
+			applyBlockEffects(level, caster, centerBlock, radius, blockBudget);
+		}
+
+		// 2. Entity effects: direct + splash damage, burn, Nether immunity, boss 50%, self -70%, Creeper escalation.
+		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_FIRE, caster);
+		AABB blastBox = AABB.ofSize(pos, radius * 2.0 + 1.0, radius * 2.0 + 1.0, radius * 2.0 + 1.0);
+		List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, blastBox);
+		if (directHit != null && directHit.isAlive() && !nearby.contains(directHit)) {
+			nearby = new ArrayList<>(nearby);
+			nearby.add(directHit);
+		}
+		int arcaneRank = caster != null ? caster.getAttachedOrCreate(MageAttachments.PLAYER_DATA).armorRankCache() : 0;
+		List<Creeper> creepersToExplode = new ArrayList<>();
+
+		for (LivingEntity target : nearby) {
+			if (!target.isAlive() || target.isSpectator()) {
+				continue;
+			}
+			boolean isDirect = directHit != null && target.getUUID().equals(directHit.getUUID());
+			double dist = Math.sqrt(target.position().add(0.0, target.getBbHeight() * 0.5, 0.0).distanceToSqr(pos));
+			if (!isDirect && dist > radius + 0.5) {
+				continue;
+			}
+			if (target instanceof Creeper creeper) {
+				creepersToExplode.add(creeper);
+				continue;
+			}
+			boolean isSelf = caster != null && target.getUUID().equals(caster.getUUID());
+			if (!isSelf && !SpellRules.mayDamage(level, target)) {
+				continue;
+			}
+			if (SpellRules.isNetherMob(target)) {
+				if (caster != null) {
+					LocalizedMessages.sendThrottled(caster, "fire_ball:immune",
+							"mage_arena.spell.fire_ball.immune", target.getDisplayName());
+				}
+				continue;
+			}
+			double damage = isDirect
+					? fullDamage
+					: FireBallMath.splashDamage(fullDamage, dist, radius + 0.5, fb.splashDamageMultiplier);
+			if (SpellRules.isBoss(target)) {
+				damage = FireBallMath.bossDamage(damage, fb.bossDamageMultiplier);
+			}
+			if (isSelf) {
+				damage = FireBallMath.casterSelfDamage(damage, fb.selfDamageReduction);
+			}
+			if (damage > 0.0) {
+				target.hurtServer(level, source, (float) damage);
+			}
+			if (burnTicks > 0 && !isSelf) {
+				target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), burnTicks));
+			}
+		}
+
+		// 3. Creeper explosions (outside entity iteration to avoid concurrent modification).
+		for (Creeper creeper : creepersToExplode) {
+			if (!creeper.isAlive()) {
+				continue;
+			}
+			double power = computeCreeperExplosionPower(spellLevel, arcaneRank, creeper.isPowered(), rootCfg);
+			Vec3 cp = creeper.position().add(0.0, creeper.getBbHeight() * 0.5, 0.0);
+			creeper.discard();
+			if (caster != null) {
+				PlayerMageData data = caster.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
+				caster.setAttached(MageAttachments.PLAYER_DATA, data.incrementCounter(PlayerMageData.COUNTER_FIRST_BOOM));
+			}
+			Level.ExplosionInteraction interaction = mobGriefing
+					? Level.ExplosionInteraction.TNT
+					: Level.ExplosionInteraction.NONE;
+			level.explode(caster, source, null, cp.x, cp.y, cp.z, (float) power, false, interaction);
+		}
+
+		// 4. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + level-scaled shake.
+		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2);
+		long elapsed = System.nanoTime() - startNanos;
+		lastDetonationNanos = elapsed;
+		MageArena.LOGGER.debug("Fire Ball L{} detonation took {} us (radius={}, mobGriefing={})",
+				spellLevel, elapsed / 1000L, radius, mobGriefing);
+	}
+
+	/** Computes the exact Creeper explosion power honoring spec 07, spec 08 rank hook, charged cap, and hard cap 16. */
+	public static double computeCreeperExplosionPower(int spellLevel, int arcaneRank, boolean charged, MageArenaConfig rootCfg) {
+		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
+		double cap = rootCfg.combat.explosionPowerCap;
+		double power = FireBallMath.creeperPower(
+				spellLevel,
+				arcaneRank,
+				fb.creeperPowerLevel1,
+				fb.creeperPowerLevel2,
+				fb.creeperPowerLevel3,
+				fb.creeperPowerPerArcaneRank,
+				fb.creeperMaxArcaneRankBonus,
+				cap);
+		if (charged) {
+			power = FireBallMath.chargedCreeperPower(power, fb.chargedCreeperBonus, cap);
+		}
+		return power;
+	}
+
+	private static void applyBlockEffects(ServerLevel level, ServerPlayer caster, BlockPos center, double radius, CastBudget budget) {
+		int r = (int) Math.ceil(radius);
+		double rSq = radius * radius;
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dy = -r; dy <= r; dy++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (dx * dx + dy * dy + dz * dz > rSq) {
+						continue;
+					}
+					cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+					if (!level.isLoaded(cursor)) {
+						continue;
+					}
+					if (caster != null && level.getServer().isUnderSpawnProtection(level, cursor, caster)) {
+						continue;
+					}
+					BlockState state = level.getBlockState(cursor);
+					if (state.isAir()) {
+						continue;
+					}
+					String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+					above.set(cursor.getX(), cursor.getY() + 1, cursor.getZ());
+					boolean airAbove = level.isLoaded(above) && level.getBlockState(above).isAir();
+					boolean flammable = state.ignitedByLava();
+					FireBallMath.BlockAction action = FireBallMath.classifyBlock(path, flammable, airAbove);
+					if (action == FireBallMath.BlockAction.NONE) {
+						continue;
+					}
+					if (!budget.spend(1)) {
+						return;
+					}
+					switch (action) {
+						case TO_GLASS -> level.setBlock(cursor, Blocks.GLASS.defaultBlockState(), SET_BLOCK_FLAGS);
+						case MELT_AIR -> level.setBlock(cursor, Blocks.AIR.defaultBlockState(), SET_BLOCK_FLAGS);
+						case MELT_WATER -> level.setBlock(cursor, Blocks.WATER.defaultBlockState(), SET_BLOCK_FLAGS);
+						case IGNITE_TNT -> igniteTntInstant(level, caster, cursor);
+						case IGNITE_FLAMMABLE -> {
+							if (caster == null || !level.getServer().isUnderSpawnProtection(level, above, caster)) {
+								level.setBlock(above, Blocks.FIRE.defaultBlockState(), SET_BLOCK_FLAGS);
+							}
+						}
+						case NONE -> {
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private static void igniteTntInstant(ServerLevel level, ServerPlayer caster, BlockPos pos) {
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), SET_BLOCK_FLAGS);
+		PrimedTnt tnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, caster);
+		tnt.setFuse(0);
+		level.addFreshEntity(tnt);
+	}
+}

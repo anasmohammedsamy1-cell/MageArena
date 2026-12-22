@@ -38,6 +38,7 @@ public final class MageArenaConfig {
 	/** Spell tunables. Base values are spec 05 level I values. */
 	public static final class Spells {
 		public MagicMissile magicMissile = new MagicMissile();
+		public FireBall fireBall = new FireBall();
 		public Levels levels = new Levels();
 		/** Chat throttle is in {@link Chat}. */
 	}
@@ -90,6 +91,49 @@ public final class MageArenaConfig {
 		public double helixSpinDegreesPerTick = 30.0;
 	}
 
+	/** Fire Ball tunables (S04, spec 05 / 06 / 07 / 08). Base values are level I. */
+	public static final class FireBall {
+		/** Base mana cost (spec 05: 20). */
+		public int manaCost = 20;
+		/** Base cooldown in seconds (spec 05: 5; level III x0.8 = 4.0 s). */
+		public double cooldownSeconds = 5.0;
+		/** Direct hit damage at level I, in HP (spec 05: 16 HP, x level multiplier). */
+		public double directDamage = 16.0;
+		/** Burn duration applied to non-immune living targets, in seconds (spec 05: 5 s). */
+		public int burnSeconds = 5;
+		/** Arcing projectile launch speed in blocks per tick. Proposal. */
+		public double speedBlocksPerTick = 0.85;
+		/** Upward launch boost added to look direction before scaling (gives a slight arc). Proposal. */
+		public double upwardBoost = 0.08;
+		/** Gravity subtracted from vertical velocity per tick. Proposal. */
+		public double gravityPerTick = 0.035;
+		/** Maximum flight time in ticks before expiring. Proposal. */
+		public int lifetimeTicks = 100;
+		/** Safety cap on Fire Balls alive at once on the server. Proposal. */
+		public int maxActive = 64;
+		/** Target bounding-box inflation margin for projectile hits, in blocks. Proposal. */
+		public double hitMargin = 0.45;
+		/** Damage / ignition / melt splash radius at level I/II/III (spec 05 / S04). */
+		public double glassRadiusLevel1 = 2.5;
+		public double glassRadiusLevel2 = 3.4;
+		public double glassRadiusLevel3 = 4.4;
+		/** Creeper explosion power per level (spec 07: 8 / 10 / 12, capped at combat.explosionPowerCap = 16). */
+		public double creeperPowerLevel1 = 8.0;
+		public double creeperPowerLevel2 = 10.0;
+		public double creeperPowerLevel3 = 12.0;
+		/** Extra Creeper explosion power per Arcane Rank point (spec 08 hook: +0.1 per point, max +2.0). */
+		public double creeperPowerPerArcaneRank = 0.1;
+		public double creeperMaxArcaneRankBonus = 2.0;
+		/** Additional bonus multiplier when hitting a charged Creeper (still capped at combat.explosionPowerCap). Proposal. */
+		public double chargedCreeperBonus = 2.0;
+		/** Fraction of blast damage negated when the caster hits themselves (spec 05: 0.7 = 70% less). */
+		public double selfDamageReduction = 0.7;
+		/** Damage multiplier applied against #mage_arena:bosses (spec 06: 0.5 = 50%). */
+		public double bossDamageMultiplier = 0.5;
+		/** Fraction of direct damage applied as splash at the outer edge of the blast radius. Proposal. */
+		public double splashDamageMultiplier = 0.65;
+	}
+
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */
 	public static final class Levels {
 		public double damageLevel2 = 1.5;
@@ -123,7 +167,7 @@ public final class MageArenaConfig {
 	}
 
 	public static final class Book {
-		/** Version of the book defaults (S03e fixed 3P orientation = 5). Older files trigger a migration on load. */
+		/** Version of the book defaults (S04 centered 2.5x 3P book = 6). Older files trigger a migration on load. */
 		public int bookDefaultsVersion = 0;
 		/** Distance in front of the eye. */
 		public double forward = 1.0;
@@ -204,13 +248,13 @@ public final class MageArenaConfig {
 		public double castGlowBlend = 0.35;
 
 		/** Third-person floating book position (avatar-local), 3-axis rotation (deg), scale, and bob multiplier. */
-		public double tpX = 0.55;
+		public double tpX = 0.0;
 		public double tpY = 0.33;
 		public double tpZ = -0.41;
 		public double tpRotX = -80.0;
 		public double tpRotY = -90.0;
 		public double tpRotZ = 0.0;
-		public double tpScale = 0.62;
+		public double tpScale = 2.5;
 		public double tpBobMultiplier = 1.0;
 	}
 

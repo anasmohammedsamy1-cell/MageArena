@@ -242,6 +242,30 @@ public final class ClientFxEngine {
 				}
 			}
 			case MISSILE_TRAIL -> {
+				if ("fire_ball".equals(spellId)) {
+					double ringRadius = com.magearena.spell.fireball.FireBallMath.ringRadiusForLevel(spellLevel);
+					int req = (reduceMotion ? 3 : 6 + tier.level() * 3);
+					int allowed = reserve(req, tier.particleBudget(), dist, now);
+					if (allowed <= 0) {
+						return;
+					}
+					DustParticleOptions ember = new DustParticleOptions(0xFF4500, (float) (0.34 * tier.glowScale()));
+					level.addParticle(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 0, 0.01, 0);
+					if (allowed >= 2) {
+						level.addParticle(ParticleTypes.SMOKE, pos.x, pos.y + 0.05, pos.z, 0, 0.02, 0);
+					}
+					int ringPts = Math.max(0, allowed - 2);
+					if (ringPts > 0) {
+						Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+						for (double[] off : FxEmitters.ring(ringRadius, ringPts, fwd.x, fwd.y, fwd.z, phase)) {
+							level.addParticle(ember, pos.x + off[0], pos.y + off[1], pos.z + off[2], 0, 0, 0);
+						}
+					}
+					if (withSound) {
+						playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.TRAVEL, spellLevel));
+					}
+					break;
+				}
 				int req = helix ? tier.trailParticlesPerStep() + 2 : tier.trailParticlesPerStep() + 1;
 				int allowed = reserve(req, tier.particleBudget(), dist, now);
 				if (allowed <= 0) {
@@ -314,6 +338,42 @@ public final class ClientFxEngine {
 				play(level, viewer, FxKind.CAST_BOOK, spellId, spellLevel, pos, dir, spellLevel >= 3, withSound, withShake);
 				if (!reduceMotion) {
 					spawnSpellAccent(level, spellId, pos, tier, dist, now);
+				}
+			}
+			case FIREBALL_IMPACT -> {
+				// S04 Fire Ball impact: explosion puff, flame shards, smoke, orange/red glowing rings, and level-scaled shake.
+				DustParticleOptions redCore = new DustParticleOptions(0xD92B04, (float) (0.48 * tier.glowScale()));
+				DustParticleOptions orangeRing = new DustParticleOptions(0xFF7B00, (float) (0.42 * tier.glowScale()));
+				int rings = com.magearena.spell.fireball.FireBallMath.ringCountForLevel(spellLevel);
+				if (!reduceMotion) {
+					double baseRadius = 0.85 + (tier.level() - 1) * 0.55;
+					for (int r = 0; r < rings; r++) {
+						int pts = reserve(12 + tier.level() * 5 + r * 3, tier.particleBudget(), dist, now);
+						if (pts <= 0) {
+							break;
+						}
+						double radius = baseRadius + r * 0.7;
+						DustParticleOptions opt = (r % 2 == 0) ? orangeRing : redCore;
+						for (double[] off : FxEmitters.ring(radius, pts, 0.0, 1.0, 0.0, phase + r * 0.6)) {
+							level.addParticle(opt, pos.x + off[0], pos.y + 0.1 + off[1], pos.z + off[2],
+									off[0] * 0.08, 0.02, off[2] * 0.08);
+						}
+					}
+				}
+				int burst = reserve(reduceMotion ? 8 : 16 + tier.level() * 12, tier.particleBudget(), dist, now);
+				for (int i = 0; i < burst; i++) {
+					ParticleOptions p = (i % 4 == 0) ? ParticleTypes.LARGE_SMOKE
+							: (i % 3 == 0 ? ParticleTypes.FLAME : (i % 2 == 0 ? ParticleTypes.SMOKE : redCore));
+					double spd = 0.16 + tier.level() * 0.06;
+					level.addParticle(p, pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.25),
+							pos.z + jitter(level, 0.35), jitter(level, spd), 0.06 + jitter(level, spd * 0.5),
+							jitter(level, spd));
+				}
+				if (withShake && tier.level() >= 2 && !reduceMotion) {
+					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
 		}
@@ -409,6 +469,8 @@ public final class ClientFxEngine {
 			case "fire_extinguish" -> unwrap(SoundEvents.FIRE_EXTINGUISH);
 			case "candle_extinguish" -> unwrap(SoundEvents.CANDLE_EXTINGUISH);
 			case "blaze_shoot" -> unwrap(SoundEvents.BLAZE_SHOOT);
+			case "generic_explode" -> unwrap(SoundEvents.GENERIC_EXPLODE);
+			case "fire_ambient" -> unwrap(SoundEvents.FIRE_AMBIENT);
 			case "glass_break" -> unwrap(SoundEvents.AMETHYST_BLOCK_CHIME);
 			case "lightning_thunder" -> unwrap(SoundEvents.LIGHTNING_BOLT_THUNDER);
 			case "warden_heartbeat" -> unwrap(SoundEvents.WARDEN_HEARTBEAT);

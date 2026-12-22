@@ -61,9 +61,22 @@ public final class FxSoundSpec {
 		// Preview/fallback layered vanilla recipes for other spells listed in spec 04.
 		return switch (spellId == null ? "" : spellId) {
 			case "fire_ball" -> switch (phase) {
-				case CAST -> List.of(new Layer("blaze_shoot", 0.45F + volLift, 0.9F + pitchLift), new Layer("page_turn", 0.6F, 1.1F));
-				case IMPACT -> List.of(new Layer("fire_extinguish", 0.5F, 0.85F), new Layer("blaze_shoot", 0.35F, 0.65F));
-				default -> List.of(new Layer("blaze_shoot", 0.2F, 1.2F));
+				case CAST -> List.of(
+						// Deep whoosh + page turn + faint ember crackle.
+						new Layer("blaze_shoot", 0.55F + volLift, 0.78F + pitchLift * 0.5F),
+						new Layer("wind_charge_burst", 0.28F + volLift * 0.6F, 0.62F),
+						new Layer("page_turn", 0.62F, 1.05F + pitchLift * 0.4F)
+				);
+				case TRAVEL -> List.of(
+						new Layer("fire_ambient", 0.22F + volLift * 0.4F, 1.15F + pitchLift * 0.3F)
+				);
+				case IMPACT -> List.of(
+						// Deep boom + fire crackle + hiss composed from vanilla sounds.
+						new Layer("generic_explode", 0.65F + volLift, 0.85F - (level - 1) * 0.07F),
+						new Layer("blaze_shoot", 0.45F + volLift * 0.6F, 0.58F),
+						new Layer("fire_extinguish", 0.35F, 0.78F)
+				);
+				default -> List.of(new Layer("blaze_shoot", 0.25F, 1.0F));
 			};
 			case "freeze" -> switch (phase) {
 				case CAST -> List.of(new Layer("amethyst_chime", 0.55F + volLift, 1.8F), new Layer("page_turn", 0.6F, 1.3F));
