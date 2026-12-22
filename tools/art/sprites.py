@@ -1167,6 +1167,426 @@ MIC_X_UNAVAILABLE = [
 ]
 
 
+# ---------------------------------------------------------------------------
+# 2b. Per-spell illustrated open Spell Book textures (16 spells, 64x32 UV)
+# ---------------------------------------------------------------------------
+# Each spell has its own distinct palette-indexed pixel-art rune/magic drawing
+# on BOTH the left and right 5x8 cream pages, matching flip-page markings, and
+# a cover gem tinted to the spell's identity colour from spec 04.
+# Palette chars on spell page art:
+#   '.' -> leave underlying cream page pixel
+#   '1' -> spell primary colour (dark/strong)
+#   '2' -> spell secondary colour (bright/glow)
+#   '3' -> spell core highlight (near-white/spark)
+#   '4' -> deep ink outline (contrast against cream)
+
+SPELL_PAGE_DEFS: dict[str, dict] = {
+    "fire_ball": {
+        "c1": "#D93814FF", "c2": "#FF8C1AFF", "c3": "#FFF099FF", "c4": "#5A1A0AFF",
+        "left": [
+            ".....",
+            "..3..",
+            "..2..",
+            ".232.",
+            ".121.",
+            "41214",
+            ".414.",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".12..",
+            "..3..",
+            "42314",
+            ".212.",
+            "..1..",
+            "4...4",
+            ".....",
+        ],
+    },
+    "freeze": {
+        "c1": "#1F8EC8FF", "c2": "#62D0FFFF", "c3": "#FFFFFFFF", "c4": "#124666FF",
+        "left": [
+            ".....",
+            "..2..",
+            "2.3.2",
+            ".131.",
+            "23332",
+            ".131.",
+            "2.3.2",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".4.4.",
+            ".232.",
+            "..1..",
+            ".232.",
+            "4.3.4",
+            "..2..",
+            ".....",
+        ],
+    },
+    "worm_hole": {
+        "c1": "#6D28D9FF", "c2": "#2EC4B6FF", "c3": "#E6FFF8FF", "c4": "#240A4AFF",
+        "left": [
+            ".....",
+            ".111.",
+            "1.221",
+            "12321",
+            "122.1",
+            ".111.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "41214",
+            "1...2",
+            ".232.",
+            "2...1",
+            "41214",
+            ".....",
+            ".....",
+        ],
+    },
+    "magic_missile": {
+        "c1": "#5A189AFF", "c2": "#C77DFFFF", "c3": "#FFFFFFFF", "c4": "#240046FF",
+        "left": [
+            ".....",
+            "...3.",
+            "..21.",
+            ".31..",
+            "21.3.",
+            "..21.",
+            ".1...",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".123.",
+            "4....",
+            "..23.",
+            "41...",
+            ".123.",
+            "4....",
+            ".....",
+        ],
+    },
+    "pixie_dust": {
+        "c1": "#C92A82FF", "c2": "#FF75B5FF", "c3": "#FFF099FF", "c4": "#5E133CFF",
+        "left": [
+            ".....",
+            "..1..",
+            ".121.",
+            "12321",
+            ".121.",
+            "..1..",
+            "4...2",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".2.1.",
+            "1...2",
+            "..3..",
+            ".1.2.",
+            "4...1",
+            "..2..",
+            ".....",
+        ],
+    },
+    "polymorph": {
+        "c1": "#4B999EFF", "c2": "#A8DADCFF", "c3": "#FFFFFFFF", "c4": "#1D3E42FF",
+        "left": [
+            ".....",
+            ".111.",
+            "12.21",
+            ".434.",
+            "12.21",
+            ".111.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "4...4",
+            ".232.",
+            ".1.1.",
+            ".232.",
+            "..4..",
+            ".1.1.",
+            ".....",
+        ],
+    },
+    "sticky_tongue": {
+        "c1": "#2AA852FF", "c2": "#80ED99FF", "c3": "#E8FFF0FF", "c4": "#134A26FF",
+        "left": [
+            ".....",
+            ".411.",
+            "12..1",
+            ".123.",
+            "..12.",
+            ".12..",
+            "41...",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".123.",
+            "4...2",
+            ".21..",
+            "..23.",
+            "41...",
+            "..12.",
+            ".....",
+        ],
+    },
+    "dragons_breath": {
+        "c1": "#9D4EDDFF", "c2": "#FF006EFF", "c3": "#FFD6ECFF", "c4": "#3A0845FF",
+        "left": [
+            ".....",
+            "...2.",
+            "..23.",
+            ".1232",
+            "41221",
+            ".121.",
+            "..4..",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "2...4",
+            ".12..",
+            ".232.",
+            "4.12.",
+            ".23..",
+            "1...4",
+            ".....",
+        ],
+    },
+    "thunderbolt": {
+        "c1": "#1466B8FF", "c2": "#38BDF8FF", "c3": "#E0F7FFFF", "c4": "#0B2E52FF",
+        "left": [
+            ".....",
+            "..41.",
+            ".12..",
+            "42321",
+            "..12.",
+            ".42..",
+            ".1...",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".41..",
+            "..23.",
+            ".421.",
+            "4..2.",
+            ".13..",
+            "..4..",
+            ".....",
+        ],
+    },
+    "dark_blast": {
+        "c1": "#240046FF", "c2": "#7B2CBFFF", "c3": "#E0AAFFFF", "c4": "#10001FFF",
+        "left": [
+            ".....",
+            ".242.",
+            "24142",
+            "41314",
+            "24142",
+            ".242.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "4.2.4",
+            ".414.",
+            "21312",
+            ".414.",
+            "4.2.4",
+            ".....",
+            ".....",
+        ],
+    },
+    "wisp": {
+        "c1": "#D9A404FF", "c2": "#FFE66DFF", "c3": "#FFFFFFFF", "c4": "#5E4302FF",
+        "left": [
+            ".....",
+            "..2..",
+            ".232.",
+            "23332",
+            ".121.",
+            "..1..",
+            ".4.4.",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            ".4.4.",
+            "..3..",
+            ".232.",
+            "..2..",
+            ".1.1.",
+            "..4..",
+            ".....",
+        ],
+    },
+    "rock": {
+        "c1": "#6C584CFF", "c2": "#8D99AEFF", "c3": "#E2E6ECFF", "c4": "#2F2621FF",
+        "left": [
+            ".....",
+            ".232.",
+            "22214",
+            "21114",
+            "41114",
+            ".444.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "..23.",
+            ".221.",
+            "41144",
+            ".412.",
+            "..4..",
+            "4...4",
+            ".....",
+        ],
+    },
+    "divine_light": {
+        "c1": "#D99A1EFF", "c2": "#FFD166FF", "c3": "#FFF8D6FF", "c4": "#6E4A0CFF",
+        "left": [
+            ".....",
+            "..3..",
+            "..2..",
+            "32323",
+            "..2..",
+            "..1..",
+            "..4..",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "2.3.2",
+            ".121.",
+            "32323",
+            ".121.",
+            "2.3.2",
+            ".....",
+            ".....",
+        ],
+    },
+    "blink": {
+        "c1": "#2E8BC0FF", "c2": "#72EFDDFF", "c3": "#FFFFFFFF", "c4": "#123A52FF",
+        "left": [
+            ".....",
+            ".1.2.",
+            "..123",
+            "...23",
+            "..123",
+            ".1.2.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "2.1..",
+            "321..",
+            "32...",
+            "321..",
+            "2.1..",
+            ".....",
+            ".....",
+        ],
+    },
+    "doom": {
+        "c1": "#7A0419FF", "c2": "#D90429FF", "c3": "#FF99ACFF", "c4": "#1A000AFF",
+        "left": [
+            ".....",
+            ".424.",
+            "42224",
+            "43434",
+            "41214",
+            ".414.",
+            ".....",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "2.4.2",
+            ".414.",
+            "41314",
+            ".424.",
+            "2.4.2",
+            ".....",
+            ".....",
+        ],
+    },
+    "bubble": {
+        "c1": "#0096C7FF", "c2": "#48CAE4FF", "c3": "#E6FAFFFF", "c4": "#023E8AFF",
+        "left": [
+            ".....",
+            ".22..",
+            "23.2.",
+            "2..1.",
+            ".11.2",
+            "...23",
+            "...1.",
+            ".....",
+        ],
+        "right": [
+            ".....",
+            "...2.",
+            ".23.1",
+            "2..2.",
+            ".11..",
+            "..23.",
+            "..11.",
+            ".....",
+        ],
+    },
+}
+
+
+def build_spell_book_page(spell_id: str) -> tuple[list[str], dict[str, str]]:
+    """Build a 64x32 BookModel texture with spell-specific pixel art drawn on both pages + tinted cover gem."""
+    spec = SPELL_PAGE_DEFS[spell_id]
+    pal = dict(BOOK_PALETTE)
+    pal["1"] = spec["c1"]
+    pal["2"] = spec["c2"]
+    pal["3"] = spec["c3"]
+    pal["4"] = spec["c4"]
+    # Subtle cover gem tint to echo the active spell even from behind in third-person.
+    pal["m"] = spec["c1"]
+    pal["M"] = spec["c2"]
+    pal["w"] = spec["c3"]
+
+    canvas = [list(row) for row in build_spell_book_3d()]
+
+    def overlay_page(x0: int, y0: int, art: list[str]) -> None:
+        for dy, row in enumerate(art):
+            for dx, ch in enumerate(row):
+                if ch != ".":
+                    canvas[y0 + dy][x0 + dx] = ch
+
+    # Vanilla BookModel open book visible inner page faces:
+    #   right_pages front [1..5, 11..18]  (back [7..11, 11..18])
+    #   left_pages  front [13..17, 11..18] (back [19..23, 11..18])
+    #   flip_page1/2      [24..28, 10..17] and [29..33, 10..17]
+    overlay_page(1, 11, spec["right"])
+    overlay_page(7, 11, spec["right"])
+    overlay_page(13, 11, spec["left"])
+    overlay_page(19, 11, spec["left"])
+    overlay_page(24, 10, spec["right"])
+    overlay_page(29, 10, spec["left"])
+
+    return ["".join(row) for row in canvas], pal
+
+
 def all_sprites() -> list[dict]:
     """Ordered manifest of every sprite written by tools/art/generate_art.py."""
     entries: list[dict] = []
@@ -1192,6 +1612,12 @@ def all_sprites() -> list[dict]:
     add("spell_book_3d", "textures/entity/spell_book_3d.png", 64, 32,
         build_spell_book_3d(), BOOK_PALETTE,
         "Open 3D Spell Book entity texture (exact vanilla BookModel 64x32 UV layout).", "Book")
+    for sid in SPELL_PAGE_DEFS:
+        grid, pal = build_spell_book_page(sid)
+        add(f"spell_book_page_{sid}", f"textures/entity/spell_book_page_{sid}.png", 64, 32,
+            grid, pal,
+            f"Illustrated open Spell Book pages for {sid} (64x32 BookModel UV, custom rune + tinted gem).",
+            "Spell Pages")
 
     # Particle sequences (16x16 individual frames)
     for group_name, base_name, frames, palette, desc in [

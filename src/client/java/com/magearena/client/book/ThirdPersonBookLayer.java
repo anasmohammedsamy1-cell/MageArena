@@ -46,7 +46,9 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 
 		CastSequence.Sample cast = BookCastState.sample(entityId, now, reduceMotion, SpellBookFx::onEnterPhase);
 		double cooldownDim = BookCastState.cooldownDim(entityId, now);
-		SpellBookPalette.Entry palette = BookCastState.activePalette(entityId);
+		double holdOpen = BookCastState.holdOpenProgress(entityId, now);
+		String displayedSpellId = BookCastState.displayedSpellId(entityId, cast);
+		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(displayedSpellId);
 		boolean keepOpen = BookCastState.isKeptOpen(entityId);
 		double bob = BookMath.bobOffset(seconds,
 				BookTuning.get(BookTuning.Param.BOB_AMPLITUDE),
@@ -54,6 +56,7 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 				* BookTuning.get(BookTuning.Param.TP_BOB_MULT);
 
 		// Entity-local space: Y points down from head toward feet, +X is the model's left, -X is the model's right.
+		// Rendered in body/entity space (independent of arm swing) while the player's arm stays normal.
 		float sideSign = renderState.mainArm == HumanoidArm.LEFT ? 1.0F : -1.0F;
 		float offsetX = sideSign * (float) BookTuning.get(BookTuning.Param.TP_X);
 		float offsetY = (float) (BookTuning.get(BookTuning.Param.TP_Y) - bob);
@@ -69,7 +72,8 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 			poseStack.rotateDegrees(Axis.ZP, tpRotZ);
 		}
 		poseStack.scale(scale, scale, scale);
-		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim, palette, keepOpen);
+		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim,
+				palette, keepOpen, holdOpen, displayedSpellId);
 		poseStack.popPose();
 	}
 }

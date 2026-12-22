@@ -67,6 +67,22 @@ jobs:
             "assets/mage_arena/lang/en_us.json" \
             "assets/mage_arena/textures/item/spell_book.png" \
             "assets/mage_arena/textures/entity/spell_book_3d.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_fire_ball.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_freeze.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_worm_hole.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_magic_missile.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_pixie_dust.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_polymorph.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_sticky_tongue.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_dragons_breath.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_thunderbolt.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_dark_blast.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_wisp.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_rock.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_divine_light.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_blink.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_doom.png" \
+            "assets/mage_arena/textures/entity/spell_book_page_bubble.png" \
             "assets/mage_arena/textures/particle/magic_missile_0.png" \
             "assets/mage_arena/textures/particle/hit_puff_0.png" \
             "assets/mage_arena/textures/particle/ring_0.png" \
@@ -98,6 +114,7 @@ jobs:
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
+          cp docs/art-preview/contact_sheet_spell_pages_8x.png delivery-out/contact_sheet_spell_pages_8x.png 2>/dev/null || true
 
       - name: Upload S03c universal delivery artifact
         if: always()
@@ -155,7 +172,10 @@ jobs:
               net.minecraft.client.model.player.PlayerModel \
               net.minecraft.client.renderer.entity.player.AvatarRenderer \
               net.minecraft.client.renderer.entity.state.AvatarRenderState \
+              net.minecraft.client.renderer.entity.state.HumanoidRenderState \
               net.minecraft.client.renderer.entity.state.ArmedEntityRenderState \
+              net.minecraft.client.renderer.item.ItemStackRenderState \
+              'net.minecraft.client.model.HumanoidModel$ArmPose' \
               net.minecraft.client.renderer.entity.layers.RenderLayer \
               net.minecraft.client.renderer.rendertype.RenderTypes \
               net.minecraft.client.renderer.SubmitNodeCollector \

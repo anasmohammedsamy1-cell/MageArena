@@ -70,6 +70,21 @@ public final class MageArenaClient implements ClientModInitializer {
 			if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 				com.magearena.client.fx.FxPreviewController.tick(client);
 			}
+			if (client.level != null && client.player != null) {
+				long now = System.nanoTime();
+				boolean reduceMotion = com.magearena.config.ConfigManager.get().accessibility.reduceMotion;
+				for (var other : client.level.players()) {
+					if (other == client.player) {
+						continue;
+					}
+					if (com.magearena.items.SpellBook.held(other) && other.distanceToSqr(client.player) <= 32.0 * 32.0) {
+						String sid = com.magearena.client.book.BookCastState.activeSpellId(other.getId());
+						com.magearena.client.book.SpellBookFx.tickAmbient(
+								other.getId(), com.magearena.client.book.SpellBookFx.bookWorldPos(other),
+								sid, now, reduceMotion);
+					}
+				}
+			}
 			// First-run consent: asked once, when the player first reaches a world with no answer yet.
 			if (client.player != null && client.gui.screen() == null
 					&& VoiceSettings.consent() == VoiceSettings.Consent.UNSET) {

@@ -7,6 +7,7 @@ import com.magearena.fx.FxKind;
 import com.magearena.fx.FxSoundSpec;
 import com.magearena.fx.FxTier;
 import com.magearena.fx.SpellBookPalette;
+import com.magearena.fx.SpellBookVfxSpec;
 import com.magearena.net.FxEventPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -23,13 +24,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Client-side FX runtime (S03c / spec 04): executes emitters (ring / helix / sphere / tripleGlow),
+ * Client-side FX runtime (S03c / spec 04): executes emitters (ring / helix / sphere / spiral / arc / tripleGlow),
  * enforces particle budget & distance LOD, triggers screen shake, and layers vanilla SoundEvents.
  *
  * <p>Uses MC 26.4.1 {@code DustParticleOptions(int rgb, float scale)} tuned to {@link SpellBookPalette}
- * plus vanilla particle types. Custom 16x16 particle textures are also shipped under
- * {@code assets/mage_arena/textures/particle/} and {@code assets/mage_arena/particles/*.json}
- * so resource-pack overrides work cleanly (see {@code docs/ART_SPEC.md}).
+ * plus verified vanilla {@code ParticleTypes} mapped through {@link SpellBookVfxSpec}.
  */
 public final class ClientFxEngine {
 	private static final FxBudgetTracker BUDGET = new FxBudgetTracker();
@@ -69,6 +68,148 @@ public final class ClientFxEngine {
 		play(level, player, kind, payload.spellId(), payload.level(), pos, dir, helix, withSound, withShake);
 	}
 
+	/** Spawns faint gentle ambient motes around the floating Spell Book (spec 04), throttled by caller. */
+	public static void spawnAmbientMotes(Level level, LocalPlayer viewer, String spellId, Vec3 pos, boolean reduceMotion) {
+		var cfg = ConfigManager.get();
+		FxTier tier = FxTier.forLevel(1, cfg.fx.particleBudgetLevel1, cfg.fx.particleBudgetLevel3);
+		double dist = Math.sqrt(viewer.distanceToSqr(pos.x, pos.y, pos.z));
+		long now = System.nanoTime();
+		int requested = reduceMotion ? 1 : 2;
+		int allowed = reserve(requested, tier.particleBudget(), dist, now);
+		if (allowed <= 0) {
+			return;
+		}
+		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(spellId);
+		SpellBookVfxSpec.Entry spec = SpellBookVfxSpec.forSpell(spellId);
+		DustParticleOptions dust = new DustParticleOptions(palette.secondaryRgb(), 0.42F);
+		level.addParticle(dust, pos.x + jitter(level, 0.24), pos.y + jitter(level, 0.16),
+				pos.z + jitter(level, 0.24), 0.0, Math.max(0.004, spec.riseSpeed() * 0.25), 0.0);
+		if (allowed >= 2) {
+			ParticleOptions mote = (level.getRandom().nextBoolean())
+					? resolveAccent(spec.primaryAccent())
+					: ParticleTypes.ENCHANT;
+			level.addParticle(mote, pos.x + jitter(level, 0.28), pos.y + jitter(level, 0.18),
+					pos.z + jitter(level, 0.28), jitter(level, 0.015), 0.015, jitter(level, 0.015));
+		}
+	}
+
+	/** Plays a spell-specific burst at the floating Spell Book for FLASH, CHARGE, or RELEASE phases. */
+	public static void spawnBookPattern(Level level, LocalPlayer viewer, String spellId, int spellLevel,
+			Vec3 pos, Vec3 dir, boolean releasePhase) {
+		var cfg = ConfigManager.get();
+		boolean reduceMotion = cfg.accessibility.reduceMotion;
+		FxTier tier = FxTier.forLevel(spellLevel, cfg.fx.particleBudgetLevel1, cfg.fx.particleBudgetLevel3);
+		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(spellId);
+		SpellBookVfxSpec.Entry spec = SpellBookVfxSpec.forSpell(spellId);
+		double dist = Math.sqrt(viewer.distanceToSqr(pos.x, pos.y, pos.z));
+		long now = System.nanoTime();
+		double phase = (now / 1.0e9) * 3.8;
+
+		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.72 * tier.glowScale()));
+		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.58 * tier.glowScale()));
+		ParticleOptions accentA = resolveAccent(spec.primaryAccent());
+		ParticleOptions accentB = resolveAccent(spec.secondaryAccent());
+
+		int baseCount = releasePhase ? spec.baseReleaseCount() : spec.baseChargeCount();
+		int targetCount = reduceMotion ? Math.max(3, baseCount / 3) : baseCount + (tier.level() - 1) * 6;
+		int allowed = reserve(targetCount, tier.particleBudget(), dist, now);
+		if (allowed <= 0) {
+			return;
+		}
+		double radius = spec.radius() * (0.85 + 0.18 * (tier.level() - 1));
+		double rise = spec.riseSpeed() * (releasePhase ? 1.5 : 1.0);
+
+		switch (spec.pattern()) {
+			case TRIPLE_GLOW -> {
+				List<double[]> glows = FxEmitters.tripleGlow(radius, phase);
+				for (double[] g : glows) {
+					level.addParticle(secondary, pos.x + g[0], pos.y + g[1], pos.z + g[2], 0, 0.015, 0);
+					level.addParticle(accentA, pos.x + g[0], pos.y + g[1], pos.z + g[2], 0, rise, 0);
+				}
+				if (!reduceMotion && releasePhase) {
+					for (double[] off : FxEmitters.ring(radius * 1.15, Math.min(allowed, 10), 0.2, 1.0, 0.0, phase)) {
+						level.addParticle(accentB, pos.x + off[0], pos.y + off[1], pos.z + off[2], 0, 0.02, 0);
+					}
+				}
+			}
+			case RING_RISE -> {
+				List<double[]> ring = FxEmitters.ring(radius, allowed, 0.0, 1.0, 0.0, phase);
+				for (int i = 0; i < ring.size(); i++) {
+					double[] off = ring.get(i);
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? secondary : primary);
+					level.addParticle(p, pos.x + off[0], pos.y + off[1] - 0.1, pos.z + off[2],
+							off[0] * 0.08, rise, off[2] * 0.08);
+				}
+			}
+			case SPIRAL_VORTEX -> {
+				List<double[]> spiral = SpellBookVfxSpec.spiralOffsets(radius * 1.25, 0.55, 2.2, allowed, phase);
+				for (int i = 0; i < spiral.size(); i++) {
+					double[] off = spiral.get(i);
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? primary : accentB);
+					level.addParticle(p, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							-off[2] * 0.12, rise, off[0] * 0.12);
+				}
+			}
+			case CRYSTAL_SPHERE -> {
+				List<double[]> pts = FxEmitters.sphere(radius, allowed);
+				for (int i = 0; i < pts.size(); i++) {
+					double[] s = pts.get(i);
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? secondary : accentB);
+					level.addParticle(p, pos.x + s[0], pos.y + s[1], pos.z + s[2],
+							s[0] * 0.05, rise + s[1] * 0.04, s[2] * 0.05);
+				}
+			}
+			case ELECTRIC_ARC -> {
+				List<double[]> arc = SpellBookVfxSpec.arcOffsets(radius * 0.9, 0.72, allowed, phase);
+				for (int i = 0; i < arc.size(); i++) {
+					double[] a = arc.get(i);
+					ParticleOptions p = (i % 2 == 0) ? accentA : (i % 3 == 0 ? accentB : secondary);
+					level.addParticle(p, pos.x + a[0], pos.y + a[1], pos.z + a[2],
+							jitter(level, 0.04), rise * 0.5, jitter(level, 0.04));
+				}
+			}
+			case VOID_IMPLOSION -> {
+				List<double[]> pts = FxEmitters.sphere(radius * 1.15, allowed);
+				for (int i = 0; i < pts.size(); i++) {
+					double[] s = pts.get(i);
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? primary : accentB);
+					// Pull inward on charge, expand out slightly on release.
+					double sign = releasePhase ? 0.12 : -0.14;
+					level.addParticle(p, pos.x + s[0], pos.y + s[1], pos.z + s[2],
+							s[0] * sign, s[1] * sign + rise * 0.3, s[2] * sign);
+				}
+			}
+			case HALO_ASCEND -> {
+				List<double[]> halo = FxEmitters.ring(radius * 1.1, allowed, 0.0, 1.0, 0.0, phase);
+				for (int i = 0; i < halo.size(); i++) {
+					double[] h = halo.get(i);
+					ParticleOptions p = (i % 2 == 0) ? accentA : (i % 3 == 0 ? accentB : secondary);
+					level.addParticle(p, pos.x + h[0], pos.y + h[1] - 0.12, pos.z + h[2],
+							0.0, rise, 0.0);
+				}
+			}
+			case HELIX_STREAM -> {
+				Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+				List<double[]> helix = FxEmitters.helix(radius * 0.65, releasePhase ? 1.1 : 0.6, 1.8, allowed,
+						fwd.x, fwd.y, fwd.z, phase);
+				for (int i = 0; i < helix.size(); i++) {
+					double[] h = helix.get(i);
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? accentB : secondary);
+					level.addParticle(p, pos.x + h[0], pos.y + h[1], pos.z + h[2],
+							fwd.x * 0.04, rise * 0.5, fwd.z * 0.04);
+				}
+			}
+			case SCATTER_BURST -> {
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 3 == 0) ? accentA : (i % 2 == 0 ? primary : accentB);
+					level.addParticle(p, pos.x + jitter(level, radius), pos.y + jitter(level, radius * 0.7),
+							pos.z + jitter(level, radius),
+							jitter(level, 0.06), rise + jitter(level, 0.03), jitter(level, 0.06));
+				}
+			}
+		}
+	}
+
 	public static void play(Level level, LocalPlayer viewer, FxKind kind, String spellId, int spellLevel,
 			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake) {
 		var cfg = ConfigManager.get();
@@ -85,21 +226,12 @@ public final class ClientFxEngine {
 
 		switch (kind) {
 			case CAST_BOOK -> {
-				// Spec 04: Magic Missile signature 3 glows at the book + expanding rings for II/III.
-				int glowBudget = reserve(3 * tier.castParticleMultiplier() + 3, tier.particleBudget(), dist, now);
-				if (glowBudget > 0) {
-					List<double[]> glows = FxEmitters.tripleGlow(0.32 + 0.08 * (tier.level() - 1), phase);
-					for (double[] g : glows) {
-						level.addParticle(secondary, pos.x + g[0], pos.y + g[1], pos.z + g[2], 0, 0.015, 0);
-						level.addParticle(ParticleTypes.END_ROD, pos.x + g[0], pos.y + g[1], pos.z + g[2], 0, 0.02, 0);
-					}
-					if (reduceMotion) {
-						spawnDustCluster(level, primary, pos, 2, 0.14);
-					} else {
-						spawnRings(level, primary, secondary, pos, tier, dist, now, phase, false);
-						if (tier.level() >= 3 || helix) {
-							spawnHelixBurst(level, primary, coreWhite, pos, dir, 0.28, 1.4, 1.6, 12, tier, dist, now, phase);
-						}
+				// Per-spell signature book FX + expanding rings for II/III.
+				spawnBookPattern(level, viewer, spellId, spellLevel, pos, dir, true);
+				if (!reduceMotion) {
+					spawnRings(level, primary, secondary, pos, tier, dist, now, phase, false);
+					if (tier.level() >= 3 || helix) {
+						spawnHelixBurst(level, primary, coreWhite, pos, dir, 0.28, 1.4, 1.6, 12, tier, dist, now, phase);
 					}
 				}
 				if (withShake && tier.shakeStrengthDeg() > 0.0) {
@@ -181,7 +313,7 @@ public final class ClientFxEngine {
 				}
 			}
 			case PREVIEW -> {
-				// Full preview: triple glow, rings, helix pulse (level III), hit puff, spell accents, sound & shake.
+				// Full preview: signature spell pattern, rings, helix pulse (level III), dual accents, sound & shake.
 				play(level, viewer, FxKind.CAST_BOOK, spellId, spellLevel, pos, dir, spellLevel >= 3, withSound, withShake);
 				if (!reduceMotion) {
 					spawnSpellAccent(level, spellId, pos, tier, dist, now);
@@ -224,25 +356,32 @@ public final class ClientFxEngine {
 	}
 
 	private static void spawnSpellAccent(Level level, String spellId, Vec3 pos, FxTier tier, double dist, long now) {
-		ParticleOptions accent = switch (spellId == null ? "" : spellId) {
-			case "fire_ball", "dragons_breath" -> ParticleTypes.FLAME;
-			case "freeze", "bubble" -> ParticleTypes.SNOWFLAKE;
-			case "dark_blast", "doom" -> ParticleTypes.SMOKE;
-			case "divine_light", "wisp", "thunderbolt" -> ParticleTypes.END_ROD;
-			default -> ParticleTypes.ENCHANT;
-		};
-		int count = reserve(4 + tier.level() * 3, tier.particleBudget(), dist, now);
+		SpellBookVfxSpec.Entry spec = SpellBookVfxSpec.forSpell(spellId);
+		ParticleOptions accentA = resolveAccent(spec.primaryAccent());
+		ParticleOptions accentB = resolveAccent(spec.secondaryAccent());
+		int count = reserve(6 + tier.level() * 4, tier.particleBudget(), dist, now);
 		for (int i = 0; i < count; i++) {
-			level.addParticle(accent, pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.25),
-					pos.z + jitter(level, 0.35), jitter(level, 0.03), 0.03, jitter(level, 0.03));
+			ParticleOptions p = (i % 2 == 0) ? accentA : accentB;
+			level.addParticle(p, pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.25),
+					pos.z + jitter(level, 0.35), jitter(level, 0.03), spec.riseSpeed(), jitter(level, 0.03));
 		}
 	}
 
-	private static void spawnDustCluster(Level level, ParticleOptions opt, Vec3 pos, int count, double spread) {
-		for (int i = 0; i < count; i++) {
-			level.addParticle(opt, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
-					pos.z + jitter(level, spread), 0, 0.01, 0);
-		}
+	private static ParticleOptions resolveAccent(SpellBookVfxSpec.Accent accent) {
+		return switch (accent) {
+			case FLAME -> ParticleTypes.FLAME;
+			case SOUL_FIRE_FLAME -> ParticleTypes.SOUL_FIRE_FLAME;
+			case SNOWFLAKE -> ParticleTypes.SNOWFLAKE;
+			case PORTAL -> ParticleTypes.PORTAL;
+			case ELECTRIC_SPARK -> ParticleTypes.ELECTRIC_SPARK;
+			case HAPPY_VILLAGER -> ParticleTypes.HAPPY_VILLAGER;
+			case END_ROD -> ParticleTypes.END_ROD;
+			case ENCHANT -> ParticleTypes.ENCHANT;
+			case WITCH -> ParticleTypes.WITCH;
+			case SMOKE -> ParticleTypes.SMOKE;
+			case ASH -> ParticleTypes.ASH;
+			case POOF -> ParticleTypes.POOF;
+		};
 	}
 
 	private static int reserve(int requested, int budget, double dist, long now) {

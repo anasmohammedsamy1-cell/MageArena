@@ -67,9 +67,12 @@ public final class SpellBookRenderer {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null || mc.level == null || !SpellBook.held(player)) {
-			if (player != null && appliedKickDegrees != 0.0F) {
-				player.setXRot((float) BookMath.clamp(player.getXRot() + appliedKickDegrees, -90.0, 90.0));
-				appliedKickDegrees = 0.0F;
+			if (player != null) {
+				BookCastState.setHeld(player.getId(), false, start);
+				if (appliedKickDegrees != 0.0F) {
+					player.setXRot((float) BookMath.clamp(player.getXRot() + appliedKickDegrees, -90.0, 90.0));
+					appliedKickDegrees = 0.0F;
+				}
 			}
 			com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 			springInit = false;
@@ -77,6 +80,7 @@ public final class SpellBookRenderer {
 			attachReady = false;
 			return;
 		}
+		BookCastState.setHeld(player.getId(), true, start);
 		if (mc.level != lastLevel) {
 			springInit = false;
 			lastLevel = mc.level;
@@ -168,10 +172,14 @@ public final class SpellBookRenderer {
 			BookGizmos.triad(bookPose, collector, player);
 		}
 		BOOK_MAT.set(bookPose.last().pose());
-		com.magearena.fx.SpellBookPalette.Entry palette = BookCastState.activePalette(player.getId());
+		double holdOpen = BookCastState.holdOpenProgress(player.getId(), start);
+		String displayedSpellId = BookCastState.displayedSpellId(player.getId(), cast);
+		com.magearena.fx.SpellBookPalette.Entry palette = com.magearena.fx.SpellBookPalette.forSpell(displayedSpellId);
 		boolean keepOpen = BookCastState.isKeptOpen(player.getId());
-		// Render the 3D enchanting-table BookModel with our purple/gold texture; fall back to flat item only if baking failed.
-		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette, keepOpen)) {
+		SpellBookFx.tickAmbient(player.getId(), SpellBookFx.bookWorldPos(player), displayedSpellId, start, reduceMotion);
+		// Render the 3D enchanting-table BookModel with the active spell's illustrated page texture; fall back to flat item only if baking failed.
+		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette,
+				keepOpen, holdOpen, displayedSpellId)) {
 			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim);
 			state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
 		}

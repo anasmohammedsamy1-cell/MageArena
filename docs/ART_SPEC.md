@@ -16,6 +16,7 @@
   - 8× nearest-neighbor contact sheets under `docs/art-preview/`:
     - `docs/art-preview/contact_sheet_neutral.png` (neutral grey checkerboard)
     - `docs/art-preview/contact_sheet_dark.png` (dark background for checking glow & cores)
+    - `docs/art-preview/contact_sheet_spell_pages_8x.png` (all 16 illustrated open Spell Book page spreads cropped to active UV `34×19`, 8× scale)
     - `docs/art-preview/README.md` (sprite list & dimensions)
 - **Re-running after edits:** `python3 tools/art/generate_art.py`
 - **Override rule:** any texture can be replaced by dropping your own PNG at the exact same path and dimensions (either replacing the committed file or via a resource pack) with **zero code changes**.
@@ -38,7 +39,8 @@ Pixels outside `0..33, 0..18` are left transparent.
 | Asset group | Files | Size | Frames | Purpose |
 |---|---|---|---|---|
 | Spell Book item | `textures/item/spell_book.png` | `16×16` | 1 | Inventory / flat fallback icon |
-| Spell Book 3D | `textures/entity/spell_book_3d.png` | `64×32` | 1 | Floating 1P & 3P `BookModel` texture |
+| Spell Book 3D (base) | `textures/entity/spell_book_3d.png` | `64×32` | 1 | Floating 1P & 3P `BookModel` default/fallback texture |
+| Spell Book 3D (16 spell pages) | `textures/entity/spell_book_page_<spell_id>.png` | `64×32` | 1 each (16 total) | Distinct pixel-art magic rune/illustration drawn on left & right pages + flip pages + spell-tinted cover gem for all 16 spells |
 | Magic Missile | `textures/particle/magic_missile_{0..3}.png` | `16×16` | 4 | Dark purple aura + pulsing bright white core |
 | Magic Missile Trail | `textures/particle/magic_missile_trail_{0..3}.png` | `16×16` | 4 | Trailing purple-to-white wisp |
 | Hit Puff | `textures/particle/hit_puff_{0..3}.png` | `16×16` | 4 | Small non-damaging violet starburst on hit (no blast) |
@@ -68,7 +70,7 @@ Per human decision, **zero `.ogg` audio files are created yet**. All sounds in S
 | `mage_arena:spell.magic_missile.impact` | Impact | Crisp glassy pop / light sparkle (no boom) | `AMETHYST_BLOCK_CHIME` (1.55–1.85 pitch) + soft `EXPERIENCE_ORB_PICKUP` shimmer |
 | `mage_arena:spell.magic_missile.split` | Level III split | Tight harmonic chime fan when bolt divides | `AMETHYST_CLUSTER_BREAK` (soft) + ascending `AMETHYST_BLOCK_CHIME` |
 | `mage_arena:spell.fire_ball.*` | Future (S04+) | Deep whoosh + crackle + punchy burst | `BLAZE_SHOOT` + `FIRE_AMBIENT` + `GENERIC_EXPLODE` |
-| `mage_arena:spell.freeze.*` | Future (S04+) | Cold wind hiss + sharp glass chime | `GLASS_BREAK` + `POWDER_SNOW_BREAK` + `CHIME` |
+| `mage_arena:spell.freeze.*` | Future (S04+) | Cold wind hiss + sharp glass chime | `AMETHYST_BLOCK_CHIME` (layered high pitch; `GLASS_BREAK` absent in MC 26.4.1) |
 | `mage_arena:spell.worm_hole.*` | Future (S04+) | Resonant void hum + warp snap | `ENDERMAN_TELEPORT` + `PORTAL_AMBIENT` |
 | `mage_arena:spell.thunderbolt.*` | Future (S04+) | Electric crack + heavy thunder roll | `LIGHTNING_BOLT_THUNDER` + `LIGHTNING_BOLT_IMPACT` |
 | `mage_arena:spell.dark_blast.*` | Future (S04+) | Low abyssal roar + sub bass | `WARDEN_ROAR` + `WITHER_SHOOT` |

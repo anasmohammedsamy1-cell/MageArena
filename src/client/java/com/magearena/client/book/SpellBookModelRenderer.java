@@ -14,18 +14,40 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Shared vanilla 3D {@link BookModel} submission helper for both first-person and third-person Spell Book
- * rendering (spec 04, S03b). Uses the purple/gold 64x32 texture {@code assets/mage_arena/textures/entity/spell_book_3d.png}.
+ * rendering (spec 04, S03). Uses {@code textures/entity/spell_book_page_<spell_id>.png} (64x32 vanilla
+ * {@link BookModel} UV layout) so every spell renders its own pixel-art rune/magic drawing on the open pages,
+ * falling back to {@code textures/entity/spell_book_3d.png} for unknown ids.
  */
 public final class SpellBookModelRenderer {
 	public static final Identifier BOOK_TEXTURE =
 			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "textures/entity/spell_book_3d.png");
 
+	private static final Map<String, Identifier> PAGE_TEXTURES = new HashMap<>();
+
+	static {
+		for (String id : SpellBookPalette.allIds()) {
+			PAGE_TEXTURES.put(id,
+					Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "textures/entity/spell_book_page_" + id + ".png"));
+		}
+	}
+
 	private static BookModel cachedModel;
 	private static boolean bakeFailed;
 
 	private SpellBookModelRenderer() {
+	}
+
+	/** Returns the 64x32 BookModel texture for the given spell id (resource-pack overridable). */
+	public static Identifier textureForSpell(String spellId) {
+		if (spellId == null) {
+			return BOOK_TEXTURE;
+		}
+		return PAGE_TEXTURES.getOrDefault(spellId, BOOK_TEXTURE);
 	}
 
 	/** Lazily bakes the vanilla enchanting-table {@link BookModel} from the active client model set. */
@@ -52,12 +74,21 @@ public final class SpellBookModelRenderer {
 		bakeFailed = false;
 	}
 
+	/** Backward-compatible overload defaulting to full hold-open and active palette texture. */
+	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
+			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette, boolean keepOpenNow) {
+		String id = palette != null ? palette.spellId() : "magic_missile";
+		return submit(model, pose, collector, cast, cooldownDim, palette, keepOpenNow, 1.0, id);
+	}
+
 	/**
-	 * Submits the 3D {@link BookModel} using the supplied {@code model} (or lazily baked default).
+	 * Submits the 3D {@link BookModel} using the supplied {@code model} (or lazily baked default),
+	 * smoothly unfolding via {@code holdOpenProgress} and displaying {@code displayedSpellId}'s illustrated page.
 	 * Returns {@code true} if submitted, or {@code false} if the caller should fall back to the flat item.
 	 */
 	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
-			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette, boolean keepOpenNow) {
+			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
+			boolean keepOpenNow, double holdOpenProgress, String displayedSpellId) {
 		BookModel target = model != null ? model : getOrBake(Minecraft.getInstance().getEntityModels());
 		if (target == null) {
 			return false;
@@ -65,16 +96,19 @@ public final class SpellBookModelRenderer {
 		double idleOpen = BookTuning.get(BookTuning.Param.BOOK_IDLE_OPEN);
 		double castOpen = BookTuning.get(BookTuning.Param.BOOK_CAST_OPEN);
 		double glowBlend = BookTuning.get(BookTuning.Param.CAST_GLOW_BLEND);
-		float openness = BookVisualMath.modelOpenness(cast, idleOpen, castOpen, keepOpenNow);
-		float[] flips = BookVisualMath.modelPageFlips(cast);
+		boolean openOnHold = BookTuning.get(BookTuning.Param.BOOK_STAY_OPEN) >= 0.5;
+		float openness = BookVisualMath.modelOpenness(cast, idleOpen, castOpen, keepOpenNow, holdOpenProgress, openOnHold);
+		boolean visuallyOpen = openness > 0.25F;
+		float[] flips = BookVisualMath.modelPageFlips(cast, visuallyOpen);
 		BookModel.State bookState = new BookModel.State(openness, flips[0], flips[1]);
 		int light = BookVisualMath.packedBookLight(cast, cooldownDim);
 		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette, glowBlend);
+		Identifier texture = textureForSpell(displayedSpellId);
 		collector.submitModel(
 				target,
 				bookState,
 				pose,
-				RenderTypes.entitySolid(BOOK_TEXTURE),
+				RenderTypes.entitySolid(texture),
 				light,
 				OverlayTexture.NO_OVERLAY,
 				tintArgb,

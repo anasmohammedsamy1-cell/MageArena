@@ -68,4 +68,44 @@ class BookVisualMathTest {
 		assertEquals((float) (0.08 * BookVisualMath.MAX_OPENNESS), closedIdle, 1e-4F);
 		assertEquals((float) BookVisualMath.MAX_OPENNESS, stayOpenIdle, 1e-4F);
 	}
+
+	@Test
+	void holdOpenAnimationUnfoldsSmoothlyFromClosedToOpen() {
+		assertEquals(0.0, BookVisualMath.holdOpenProgress(0.0, 0.42), 1e-6);
+		double mid = BookVisualMath.holdOpenProgress(0.21, 0.42);
+		assertTrue(mid > 0.4 && mid < 0.6);
+		assertEquals(1.0, BookVisualMath.holdOpenProgress(0.42, 0.42), 1e-6);
+		assertEquals(1.0, BookVisualMath.holdOpenProgress(1.5, 0.42), 1e-6);
+
+		float justEquipped = BookVisualMath.modelOpenness(CastSequence.Sample.IDLE, 0.08, 1.0, false, 0.0, true);
+		float halfOpen = BookVisualMath.modelOpenness(CastSequence.Sample.IDLE, 0.08, 1.0, false, 0.5, true);
+		float fullyHeld = BookVisualMath.modelOpenness(CastSequence.Sample.IDLE, 0.08, 1.0, false, 1.0, true);
+		assertEquals(0.0F, justEquipped, 1e-4F);
+		assertTrue(halfOpen > 0.4F && halfOpen < 0.8F);
+		assertEquals((float) BookVisualMath.MAX_OPENNESS, fullyHeld, 1e-4F);
+	}
+
+	@Test
+	void pageTextureSwapsAtFlipMidpointAndStopsOnTargetPage() {
+		CastSequence.Sample flash = CastSequence.sampleCast(0.05, 1, 0, false);
+		CastSequence.Sample flipEarly = CastSequence.sampleCast(0.20, 1, 0, false);
+		CastSequence.Sample flipLate = CastSequence.sampleCast(0.45, 1, 0, false);
+		CastSequence.Sample charge = CastSequence.sampleCast(0.60, 1, 0, false);
+		CastSequence.Sample fizzle = CastSequence.sampleFizzle(0.10);
+
+		assertEquals("magic_missile", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", flash));
+		assertEquals("magic_missile", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", flipEarly));
+		assertEquals("fire_ball", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", flipLate));
+		assertEquals("fire_ball", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", charge));
+		assertEquals("fire_ball", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", CastSequence.Sample.IDLE));
+		assertEquals("magic_missile", BookVisualMath.displayedSpellId("magic_missile", "fire_ball", fizzle));
+	}
+
+	@Test
+	void pageFlipSettlesSmoothlyOntoRestingSpread() {
+		CastSequence.Sample endOfFlip = CastSequence.sampleCast(0.499, 1, 3, false);
+		float[] settled = BookVisualMath.modelPageFlips(endOfFlip);
+		assertEquals(0.05F, settled[0], 0.02F);
+		assertEquals(0.95F, settled[1], 0.02F);
+	}
 }
