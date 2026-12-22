@@ -107,7 +107,8 @@ public final class ProjectileDynamicLight {
 			return;
 		}
 		level.setBlock(pos, lightState(lightLevel), Block.UPDATE_CLIENTS);
-		ACTIVE.put(projectileId, new Entry(level.dimension(), pos, new ChunkPos(pos), current, lightLevel));
+		ACTIVE.put(projectileId, new Entry(level.dimension(), pos,
+				new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4), current, lightLevel));
 	}
 
 	/** Restores and removes the dynamic light owned by {@code projectileId}. */
