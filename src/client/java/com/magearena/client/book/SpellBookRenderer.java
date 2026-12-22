@@ -54,8 +54,6 @@ public final class SpellBookRenderer {
 	private static float spinDegrees;
 	/** Accumulated monotonic spin phase in seconds so speed-up during charge stays smooth with zero jumps. */
 	private static double spinPhaseSeconds;
-	/** Reversible camera pitch kick currently applied (degrees, always 0 under reduceMotion). */
-	private static float appliedKickDegrees;
 	/** Per-frame animation snapshot shared rigidly with FirstPersonHandsMixin. */
 	private static double frameHoldOpen = 1.0;
 	private static double frameSeconds;
@@ -75,10 +73,6 @@ public final class SpellBookRenderer {
 		if (player == null || mc.level == null || !SpellBook.held(player)) {
 			if (player != null) {
 				BookCastState.setHeld(player.getId(), false, start);
-				if (appliedKickDegrees != 0.0F) {
-					player.setXRot((float) BookMath.clamp(player.getXRot() + appliedKickDegrees, -90.0, 90.0));
-					appliedKickDegrees = 0.0F;
-				}
 			}
 			com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 			springInit = false;
@@ -90,7 +84,6 @@ public final class SpellBookRenderer {
 		if (mc.level != lastLevel) {
 			springInit = false;
 			lastLevel = mc.level;
-			appliedKickDegrees = 0.0F;
 			com.magearena.client.fx.ScreenShakeService.reset(player);
 		}
 		ItemStackRenderState state = BookGizmos.state(BookGizmos.BOOK);
@@ -110,13 +103,7 @@ public final class SpellBookRenderer {
 		frameCast = cast;
 		frameCooldownDim = cooldownDim;
 
-		// Apply reversible camera kick scaled by spell power (always 0 when reduceMotion is true).
-		float targetKick = reduceMotion ? 0.0F : (float) cast.cameraKickDegrees();
-		float kickDelta = targetKick - appliedKickDegrees;
-		if (Math.abs(kickDelta) > 1e-4F) {
-			player.setXRot((float) BookMath.clamp(player.getXRot() - kickDelta, -90.0, 90.0));
-			appliedKickDegrees = targetKick;
-		}
+		// Apply the single cast-triggered camera shake (no delayed second camera kick on release; book recoil stays visual).
 		com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 
 		double bob = BookMath.bobOffset(seconds, BookTuning.get(BookTuning.Param.BOB_AMPLITUDE),
@@ -204,7 +191,7 @@ public final class SpellBookRenderer {
 		// Render the 3D enchanting-table BookModel with the active spell's illustrated page texture; fall back to flat item only if baking failed.
 		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette,
 				keepOpen, holdOpen, displayedSpellId, seconds, sprintBlend, reduceMotion)) {
-			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim);
+			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim, holdOpen);
 			state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
 		}
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {

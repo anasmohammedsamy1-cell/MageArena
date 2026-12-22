@@ -42,7 +42,7 @@ public final class FxSync {
 	}
 
 	public static void sendSplit(ServerLevel world, String spellId, int level, Vec3 pos, Vec3 dir) {
-		int flags = FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE | FxEventPayload.FLAG_HELIX;
+		int flags = FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_HELIX;
 		broadcastAround(world, pos, new FxEventPayload(
 				FxKind.MISSILE_SPLIT.id(), spellId, level,
 				pos.x, pos.y, pos.z,

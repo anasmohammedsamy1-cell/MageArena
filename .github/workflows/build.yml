@@ -33,79 +33,105 @@ jobs:
       - name: Run JUnit unit tests
         run: gradle test --no-daemon
 
-      - name: Build universal jar (packaging task only, JDK 25)
-        run: gradle variantJarUniversal --no-daemon
-
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true
 
-      - name: Rebuild dev universal jar (ensures dev artifact matches delivery)
-        run: gradle variantJarUniversal --no-daemon
+      - name: Build all 5 dev variant jars (universal, linux-x64, win-x64, macos, arm-extra)
+        run: gradle variantJarUniversal variantJarLinuxX64 variantJarWinX64 variantJarMacos variantJarArmExtra --no-daemon
 
-      - name: Verify jar contents, generate SHA256SUMS, and bundle repo HEAD
+      - name: Verify all variant jars, generate SHA256SUMS, and bundle repo HEAD
         run: |
           mkdir -p delivery-out
-          JAR=$(ls build/variants/*-universal.jar | head -1)
-          echo "Verifying $JAR"
-          cp "$JAR" delivery-out/
-          jar tf "$JAR" > delivery-out/jar-contents.txt
+          : > delivery-out/SHA256SUMS.txt
 
-          echo "--- fabric.mod.json ---"
-          unzip -p "$JAR" fabric.mod.json
-          echo ""
-
-          # Ensure no test or gametest classes slipped into the shipped jar.
-          if grep -E '(gametest|junit|org/junit|Test\.class)' delivery-out/jar-contents.txt; then
-            echo "ERROR: test/gametest classes found in universal jar!"
-            exit 1
-          fi
-
-          # Check required resources are present.
-          for req in \
-            "fabric.mod.json" \
-            "mage_arena.client.mixins.json" \
-            "assets/mage_arena/lang/en_us.json" \
-            "assets/mage_arena/textures/item/spell_book.png" \
-            "assets/mage_arena/textures/entity/spell_book_3d.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_fire_ball.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_freeze.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_worm_hole.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_magic_missile.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_pixie_dust.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_polymorph.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_sticky_tongue.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_dragons_breath.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_thunderbolt.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_dark_blast.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_wisp.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_rock.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_divine_light.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_blink.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_doom.png" \
-            "assets/mage_arena/textures/entity/spell_book_page_bubble.png" \
-            "assets/mage_arena/textures/particle/magic_missile_0.png" \
-            "assets/mage_arena/textures/particle/hit_puff_0.png" \
-            "assets/mage_arena/textures/particle/ring_0.png" \
-            "assets/mage_arena/textures/particle/glow_0.png" \
-            "assets/mage_arena/textures/particle/spark_0.png" \
-            "assets/mage_arena/textures/particle/smoke_0.png" \
-            "assets/mage_arena/textures/particle/paper_fleck_0.png" \
-            "assets/mage_arena/textures/particle/frost_0.png" \
-            "assets/mage_arena/textures/particle/ember_0.png" \
-            "assets/mage_arena/textures/gui/mana_bar_bg.png" \
-            "assets/mage_arena/textures/gui/mana_bar_fill.png" \
-            "assets/mage_arena/textures/gui/mic_listening.png" \
-            "assets/mage_arena/particles/magic_missile.json" \
-            "assets/mage_arena/voice/variant.properties" \
-            "data/mage_arena/tags/entity_type/bosses.json" \
-            "data/mage_arena/tags/entity_type/nether_mobs.json"; do
-            if ! grep -qx "$req" delivery-out/jar-contents.txt; then
-              echo "ERROR: missing required jar entry: $req"
+          for variant in universal linux-x64 win-x64 macos arm-extra; do
+            JAR=$(ls build/variants/*-"${variant}".jar | head -1)
+            if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
+              echo "ERROR: missing jar for variant ${variant}!"
               exit 1
             fi
+            echo "=== Verifying $JAR ==="
+            cp "$JAR" delivery-out/
+            CONTENTS="delivery-out/jar-contents-${variant}.txt"
+            jar tf "$JAR" > "$CONTENTS"
+
+            echo "--- ${variant} variant.properties ---"
+            unzip -p "$JAR" assets/mage_arena/voice/variant.properties
+            echo ""
+
+            case "$variant" in
+              universal) EXPECTED_PLATFORMS="win-x64,linux-x64,osx-aarch64,osx-x64" ;;
+              linux-x64) EXPECTED_PLATFORMS="linux-x64" ;;
+              win-x64)   EXPECTED_PLATFORMS="win-x64" ;;
+              macos)     EXPECTED_PLATFORMS="osx-aarch64,osx-x64" ;;
+              arm-extra) EXPECTED_PLATFORMS="linux-aarch64,win-arm64" ;;
+            esac
+            ACTUAL_PLATFORMS=$(unzip -p "$JAR" assets/mage_arena/voice/variant.properties | grep '^platforms=' | cut -d= -f2 | tr -d '\r')
+            if [ "$ACTUAL_PLATFORMS" != "$EXPECTED_PLATFORMS" ]; then
+              echo "ERROR: ${variant} platforms mismatch: got '${ACTUAL_PLATFORMS}', expected '${EXPECTED_PLATFORMS}'"
+              exit 1
+            fi
+
+            # Ensure no test or gametest classes slipped into any shipped jar.
+            if grep -E '(gametest|junit|org/junit|Test\.class)' "$CONTENTS"; then
+              echo "ERROR: test/gametest classes found in ${variant} jar!"
+              exit 1
+            fi
+
+            # Check required resources are present.
+            for req in \
+              "fabric.mod.json" \
+              "mage_arena.client.mixins.json" \
+              "assets/mage_arena/lang/en_us.json" \
+              "assets/mage_arena/textures/item/spell_book.png" \
+              "assets/mage_arena/textures/entity/spell_book_3d.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_fire_ball.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_freeze.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_worm_hole.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_magic_missile.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_pixie_dust.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_polymorph.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_sticky_tongue.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_dragons_breath.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_thunderbolt.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_dark_blast.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_wisp.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_rock.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_divine_light.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_blink.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_doom.png" \
+              "assets/mage_arena/textures/entity/spell_book_page_bubble.png" \
+              "assets/mage_arena/textures/particle/magic_missile_0.png" \
+              "assets/mage_arena/textures/particle/hit_puff_0.png" \
+              "assets/mage_arena/textures/particle/ring_0.png" \
+              "assets/mage_arena/textures/particle/glow_0.png" \
+              "assets/mage_arena/textures/particle/spark_0.png" \
+              "assets/mage_arena/textures/particle/smoke_0.png" \
+              "assets/mage_arena/textures/particle/paper_fleck_0.png" \
+              "assets/mage_arena/textures/particle/frost_0.png" \
+              "assets/mage_arena/textures/particle/ember_0.png" \
+              "assets/mage_arena/textures/gui/mana_bar_bg.png" \
+              "assets/mage_arena/textures/gui/mana_bar_fill.png" \
+              "assets/mage_arena/textures/gui/mic_listening.png" \
+              "assets/mage_arena/particles/magic_missile.json" \
+              "assets/mage_arena/voice/variant.properties" \
+              "data/mage_arena/tags/entity_type/bosses.json" \
+              "data/mage_arena/tags/entity_type/nether_mobs.json"; do
+              if ! grep -qx "$req" "$CONTENTS"; then
+                echo "ERROR: missing required jar entry in ${variant}: $req"
+                exit 1
+              fi
+            done
+
+            (cd delivery-out && sha256sum "$(basename "$JAR")" >> SHA256SUMS.txt)
           done
 
-          (cd delivery-out && sha256sum "$(basename "$JAR")" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "--- fabric.mod.json (universal) ---"
+          unzip -p "$(ls delivery-out/*-universal.jar | head -1)" fabric.mod.json
+          echo ""
+          echo "--- SHA256SUMS.txt ---"
+          cat delivery-out/SHA256SUMS.txt
+
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
@@ -116,11 +142,51 @@ jobs:
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_spell_pages_8x.png delivery-out/contact_sheet_spell_pages_8x.png 2>/dev/null || true
 
-      - name: Upload S03c universal delivery artifact
+      - name: Upload Universal jar (Windows x64, Linux x64, macOS Intel + ARM)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S03c-delivery-universal
+          name: mage-arena-universal
+          path: delivery-out/*-universal.jar
+          if-no-files-found: warn
+
+      - name: Upload Linux jar (popular x64)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mage-arena-linux-x64
+          path: delivery-out/*-linux-x64.jar
+          if-no-files-found: warn
+
+      - name: Upload Windows jar (popular x64)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mage-arena-win-x64
+          path: delivery-out/*-win-x64.jar
+          if-no-files-found: warn
+
+      - name: Upload macOS jar (Intel + Apple Silicon)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mage-arena-macos
+          path: delivery-out/*-macos.jar
+          if-no-files-found: warn
+
+      - name: Upload ARM extra jar (non-popular ARM Linux & Windows)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mage-arena-arm-extra
+          path: delivery-out/*-arm-extra.jar
+          if-no-files-found: warn
+
+      - name: Upload full S03c delivery bundle (all jars, checksums, docs, sheets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: S03c-delivery-all-variants
           path: delivery-out/**
           if-no-files-found: warn
 

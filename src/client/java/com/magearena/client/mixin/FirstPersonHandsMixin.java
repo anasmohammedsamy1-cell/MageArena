@@ -88,7 +88,8 @@ public abstract class FirstPersonHandsMixin {
 			return light;
 		}
 		return com.magearena.fx.BookVisualMath.boostHandLight(
-				light, SpellBookRenderer.currentCast(), SpellBookRenderer.currentCooldownDim(), true);
+				light, SpellBookRenderer.currentCast(), SpellBookRenderer.currentCooldownDim(),
+				true, SpellBookRenderer.holdOpenProgress());
 	}
 
 	/** Places the book hand from the attachment; hides it when asked (dev only). */

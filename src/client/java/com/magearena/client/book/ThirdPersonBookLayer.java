@@ -69,15 +69,25 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 
 		poseStack.pushPose();
 		poseStack.translate(offsetX, (float) (offsetY - entryY), offsetZ);
-		poseStack.rotateDegrees(Axis.YP, (float) BookTuning.get(BookTuning.Param.TP_ROT_Y));
+		// Entity-local space has +Y down and -X right (Rz(180°) relative to first-person camera view space).
+		// Rotate to upright player-forward basis, then apply entry roll + 3-axis book orientation (X tilt + recoil, Y, Z)
+		// matching SpellBookRenderer so the open pages face up/toward the wizard and the spine points forward.
+		poseStack.rotateDegrees(Axis.ZP, 180.0F);
+		if (entryZDeg != 0.0F) {
+			poseStack.rotateDegrees(Axis.ZP, (float) entryZDeg);
+		}
 		poseStack.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TP_ROT_X) + cast.bookRecoilDegrees()));
-		float tpRotZ = (float) (BookTuning.get(BookTuning.Param.TP_ROT_Z) + entryZDeg);
+		float tpRotY = (float) BookTuning.get(BookTuning.Param.TP_ROT_Y);
+		if (tpRotY != 0.0F) {
+			poseStack.rotateDegrees(Axis.YP, tpRotY);
+		}
+		float tpRotZ = (float) BookTuning.get(BookTuning.Param.TP_ROT_Z);
 		if (tpRotZ != 0.0F) {
 			poseStack.rotateDegrees(Axis.ZP, tpRotZ);
 		}
 		poseStack.scale(scale, scale, scale);
 		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim,
-				palette, keepOpen, holdOpen, displayedSpellId, seconds, sprintBlend, reduceMotion);
+				palette, keepOpen, holdOpen, displayedSpellId, seconds, sprintBlend, reduceMotion, lightCoords);
 		poseStack.popPose();
 	}
 }

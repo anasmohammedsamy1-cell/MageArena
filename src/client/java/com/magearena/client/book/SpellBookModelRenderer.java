@@ -103,6 +103,18 @@ public final class SpellBookModelRenderer {
 			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
 			boolean keepOpenNow, double holdOpenProgress, String displayedSpellId,
 			double seconds, double sprintBlend, boolean reduceMotion) {
+		return submit(model, pose, collector, cast, cooldownDim, palette, keepOpenNow, holdOpenProgress,
+				displayedSpellId, seconds, sprintBlend, reduceMotion, (4 << 20) | (4 << 4));
+	}
+
+	/**
+	 * Submits the 3D {@link BookModel} with animated glow fading smoothly from {@code ambientLightCoords}
+	 * up to the glowing spell book level as {@code holdOpenProgress} transitions from {@code 0 -> 1}.
+	 */
+	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
+			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
+			boolean keepOpenNow, double holdOpenProgress, String displayedSpellId,
+			double seconds, double sprintBlend, boolean reduceMotion, int ambientLightCoords) {
 		BookModel target = model != null ? model : getOrBake(Minecraft.getInstance().getEntityModels());
 		if (target == null) {
 			return false;
@@ -119,8 +131,8 @@ public final class SpellBookModelRenderer {
 		}
 		float[] flips = BookVisualMath.modelPageFlips(cast, visuallyOpen, seconds, sprintBlend, reduceMotion);
 		BookModel.State bookState = new BookModel.State(openness, flips[0], flips[1]);
-		int light = BookVisualMath.packedBookLight(cast, cooldownDim);
-		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette, glowBlend);
+		int light = BookVisualMath.packedBookLight(ambientLightCoords, cast, cooldownDim, holdOpenProgress);
+		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette, glowBlend, holdOpenProgress);
 		Identifier texture = textureForSpell(displayedSpellId);
 		collector.submitModel(
 				target,

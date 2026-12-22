@@ -166,4 +166,50 @@ class BookVisualMathTest {
 		CastSequence.Sample peak = CastSequence.sampleCast(0.69, 3, 3, false);
 		assertEquals(15, BookVisualMath.bookBlockLightLevel(peak, 0.0));
 	}
+
+	@Test
+	void bookAndHandGlowFadeInSmoothlyWithHoldOpenProgress() {
+		int darkCave = (0 << 20) | (0 << 4);
+		assertEquals(0, (BookVisualMath.packedBookLight(darkCave, CastSequence.Sample.IDLE, 0.0, 0.0) >>> 4) & 0xF);
+		int midBook = (BookVisualMath.packedBookLight(darkCave, CastSequence.Sample.IDLE, 0.0, 0.5) >>> 4) & 0xF;
+		assertTrue(midBook > 0 && midBook < 15);
+		assertEquals(0x00F000F0, BookVisualMath.packedBookLight(darkCave, CastSequence.Sample.IDLE, 0.0, 1.0));
+
+		assertEquals(0, (BookVisualMath.boostHandLight(darkCave, CastSequence.Sample.IDLE, 0.0, true, 0.0) >>> 4) & 0xF);
+		int midHand = (BookVisualMath.boostHandLight(darkCave, CastSequence.Sample.IDLE, 0.0, true, 0.5) >>> 4) & 0xF;
+		assertTrue(midHand > 0 && midHand < 11);
+		assertTrue(((BookVisualMath.boostHandLight(darkCave, CastSequence.Sample.IDLE, 0.0, true, 1.0) >>> 4) & 0xF) >= 11);
+
+		SpellBookPalette.Entry palette = SpellBookPalette.forSpell("magic_missile");
+		int closedTint = BookVisualMath.bookTintArgb(CastSequence.Sample.IDLE, 0.0, palette, 0.35, 0.0);
+		int openTint = BookVisualMath.bookTintArgb(CastSequence.Sample.IDLE, 0.0, palette, 0.35, 1.0);
+		assertTrue(((closedTint >>> 16) & 0xFF) < ((openTint >>> 16) & 0xFF));
+		assertEquals(0xFFFFFFFF, openTint);
+	}
+
+	@Test
+	void dynamicWorldLightRampsUpOnEquipPulsesOnCastAndFadesOutOnUnequip() {
+		int equipStart = BookVisualMath.dynamicWorldLightLevel(0, 12, -1, 4, 16, 11, 15);
+		int equipMid = BookVisualMath.dynamicWorldLightLevel(6, 12, -1, 4, 16, 11, 15);
+		int equipDone = BookVisualMath.dynamicWorldLightLevel(12, 12, -1, 4, 16, 11, 15);
+		assertEquals(0, equipStart);
+		assertTrue(equipMid > 0 && equipMid < 11);
+		assertEquals(11, equipDone);
+
+		int castStart = BookVisualMath.dynamicWorldLightLevel(20, 12, 0, 4, 16, 11, 15);
+		int castRise = BookVisualMath.dynamicWorldLightLevel(20, 12, 2, 4, 16, 11, 15);
+		int castPeak = BookVisualMath.dynamicWorldLightLevel(20, 12, 4, 4, 16, 11, 15);
+		int castFall = BookVisualMath.dynamicWorldLightLevel(20, 12, 12, 4, 16, 11, 15);
+		int castEnd = BookVisualMath.dynamicWorldLightLevel(20, 12, 20, 4, 16, 11, 15);
+		assertEquals(11, castStart);
+		assertTrue(castRise > 11 && castRise < 15);
+		assertEquals(15, castPeak);
+		assertTrue(castFall > 11 && castFall < 15);
+		assertEquals(11, castEnd);
+
+		assertEquals(11, BookVisualMath.dynamicWorldFadeOutLevel(11, 0, 8));
+		int fadeMid = BookVisualMath.dynamicWorldFadeOutLevel(11, 4, 8);
+		assertTrue(fadeMid > 0 && fadeMid < 11);
+		assertEquals(0, BookVisualMath.dynamicWorldFadeOutLevel(11, 8, 8));
+	}
 }

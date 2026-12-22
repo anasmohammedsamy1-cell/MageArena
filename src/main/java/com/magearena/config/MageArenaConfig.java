@@ -123,7 +123,7 @@ public final class MageArenaConfig {
 	}
 
 	public static final class Book {
-		/** Version of the book defaults (S03d user-tuned = 4). Older files trigger a migration on load. */
+		/** Version of the book defaults (S03e fixed 3P orientation = 5). Older files trigger a migration on load. */
 		public int bookDefaultsVersion = 0;
 		/** Distance in front of the eye. */
 		public double forward = 1.0;
@@ -207,8 +207,8 @@ public final class MageArenaConfig {
 		public double tpX = 0.55;
 		public double tpY = 0.33;
 		public double tpZ = -0.41;
-		public double tpRotX = -24.5;
-		public double tpRotY = 180.0;
+		public double tpRotX = -80.0;
+		public double tpRotY = -90.0;
 		public double tpRotZ = 0.0;
 		public double tpScale = 0.62;
 		public double tpBobMultiplier = 1.0;

@@ -36,34 +36,42 @@ import java.util.UUID;
 public final class BookDynamicLight {
 	private static final int IDLE_LIGHT_LEVEL = 11;
 	private static final int CAST_LIGHT_LEVEL = 15;
-	private static final int CAST_PULSE_TICKS = 16;
+	private static final int OPEN_RAMP_TICKS = 12;
+	private static final int CAST_RISE_TICKS = 4;
+	private static final int CAST_FALL_TICKS = 16;
+	private static final int FADE_OUT_TICKS = 8;
 
 	private static final class Entry {
 		final ResourceKey<Level> dimension;
 		final BlockPos pos;
 		final BlockState original;
 		int level;
+		long openStartTick;
+		long fadeStartTick = -1L;
+		int fadeStartLevel;
 
-		Entry(ResourceKey<Level> dimension, BlockPos pos, BlockState original, int level) {
+		Entry(ResourceKey<Level> dimension, BlockPos pos, BlockState original, int level, long openStartTick) {
 			this.dimension = dimension;
 			this.pos = pos;
 			this.original = original;
 			this.level = level;
+			this.openStartTick = openStartTick;
 		}
 	}
 
 	private static final Map<UUID, Entry> ACTIVE = new HashMap<>();
-	private static final Map<UUID, Long> CAST_PULSE_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> OPEN_START_TICKS = new HashMap<>();
+	private static final Map<UUID, Long> CAST_START_TICKS = new HashMap<>();
 
 	private BookDynamicLight() {
 	}
 
-	/** Triggers a short full-brightness light burst around the caster's floating book when casting a spell. */
+	/** Triggers a smooth light burst (rise + fall) around the caster's floating book when casting a spell. */
 	public static void pulseCast(ServerPlayer player) {
 		if (player == null || player.level() == null) {
 			return;
 		}
-		CAST_PULSE_UNTIL.put(player.getUUID(), player.level().getGameTime() + CAST_PULSE_TICKS);
+		CAST_START_TICKS.put(player.getUUID(), player.level().getGameTime());
 	}
 
 	/** Updates dynamic book light blocks for all online players holding a Spell Book. */
@@ -73,21 +81,59 @@ public final class BookDynamicLight {
 		}
 		Map<UUID, ServerPlayer> online = new HashMap<>();
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			online.put(player.getUUID(), player);
+			UUID id = player.getUUID();
+			online.put(id, player);
+			ServerLevel level = (ServerLevel) player.level();
+			long gameTime = level.getGameTime();
+			Entry existing = ACTIVE.get(id);
+
 			if (!SpellBook.held(player)) {
-				remove(server, player.getUUID());
+				OPEN_START_TICKS.remove(id);
+				CAST_START_TICKS.remove(id);
+				if (existing == null) {
+					continue;
+				}
+				if (existing.fadeStartTick < 0L) {
+					existing.fadeStartTick = gameTime;
+					existing.fadeStartLevel = existing.level;
+				}
+				int fadeLevel = com.magearena.fx.BookVisualMath.dynamicWorldFadeOutLevel(
+						existing.fadeStartLevel, gameTime - existing.fadeStartTick, FADE_OUT_TICKS);
+				if (fadeLevel <= 0) {
+					restore(server, existing);
+					ACTIVE.remove(id);
+				} else if (existing.level != fadeLevel) {
+					updateLevel(server, existing, fadeLevel);
+				}
 				continue;
 			}
-			ServerLevel level = (ServerLevel) player.level();
+
+			// Resume smoothly from existing level if player re-equipped mid fade-out.
+			long openStart = OPEN_START_TICKS.computeIfAbsent(id, k -> {
+				if (existing != null && existing.fadeStartTick >= 0L && existing.level > 0) {
+					double frac = BookMath.clamp((double) existing.level / IDLE_LIGHT_LEVEL, 0.0, 1.0);
+					return gameTime - Math.round(frac * OPEN_RAMP_TICKS);
+				}
+				return gameTime;
+			});
+			if (existing != null) {
+				existing.fadeStartTick = -1L;
+				existing.openStartTick = openStart;
+			}
+
 			BlockPos targetPos = chooseLightPos(level, player);
-			int desiredLevel = computeLevel(player, level.getGameTime());
-			Entry existing = ACTIVE.get(player.getUUID());
+			int desiredLevel = computeLevel(id, gameTime, openStart);
 
 			if (targetPos == null) {
 				if (existing != null) {
 					restore(server, existing);
-					ACTIVE.remove(player.getUUID());
+					ACTIVE.remove(id);
 				}
+				continue;
+			}
+
+			if (desiredLevel <= 0) {
+				// Keep waiting cleanly on tick 0 so the light fades up from 0 rather than snapping in.
 				continue;
 			}
 
@@ -105,9 +151,9 @@ public final class BookDynamicLight {
 
 			if (existing != null) {
 				restore(server, existing);
-				ACTIVE.remove(player.getUUID());
+				ACTIVE.remove(id);
 			}
-			place(level, player.getUUID(), targetPos, desiredLevel);
+			place(level, id, targetPos, desiredLevel, openStart);
 		}
 
 		// Clean up any stale entries for players no longer in the online list.
@@ -119,7 +165,8 @@ public final class BookDynamicLight {
 				it.remove();
 			}
 		}
-		CAST_PULSE_UNTIL.keySet().removeIf(id -> !online.containsKey(id));
+		OPEN_START_TICKS.keySet().removeIf(id -> !online.containsKey(id));
+		CAST_START_TICKS.keySet().removeIf(id -> !online.containsKey(id));
 	}
 
 	/** Removes and restores a player's active light block immediately (e.g. on disconnect). */
@@ -128,17 +175,11 @@ public final class BookDynamicLight {
 			return;
 		}
 		UUID id = player.getUUID();
-		CAST_PULSE_UNTIL.remove(id);
+		OPEN_START_TICKS.remove(id);
+		CAST_START_TICKS.remove(id);
 		Entry existing = ACTIVE.remove(id);
 		if (existing != null) {
 			restore(player.level().getServer(), existing);
-		}
-	}
-
-	private static void remove(MinecraftServer server, UUID id) {
-		Entry existing = ACTIVE.remove(id);
-		if (existing != null) {
-			restore(server, existing);
 		}
 	}
 
@@ -150,21 +191,33 @@ public final class BookDynamicLight {
 			}
 		}
 		ACTIVE.clear();
-		CAST_PULSE_UNTIL.clear();
+		OPEN_START_TICKS.clear();
+		CAST_START_TICKS.clear();
 	}
 
-	private static int computeLevel(ServerPlayer player, long gameTime) {
-		Long until = CAST_PULSE_UNTIL.get(player.getUUID());
-		if (until == null) {
-			return IDLE_LIGHT_LEVEL;
+	private static int computeLevel(UUID playerId, long gameTime, long openStartTick) {
+		Long castStart = CAST_START_TICKS.get(playerId);
+		long castElapsed = -1L;
+		if (castStart != null) {
+			castElapsed = gameTime - castStart;
+			if (castElapsed >= (long) CAST_RISE_TICKS + CAST_FALL_TICKS) {
+				CAST_START_TICKS.remove(playerId);
+				castElapsed = -1L;
+			}
 		}
-		long remaining = until - gameTime;
-		if (remaining <= 0L) {
-			CAST_PULSE_UNTIL.remove(player.getUUID());
-			return IDLE_LIGHT_LEVEL;
+		return com.magearena.fx.BookVisualMath.dynamicWorldLightLevel(
+				Math.max(0L, gameTime - openStartTick), OPEN_RAMP_TICKS,
+				castElapsed, CAST_RISE_TICKS, CAST_FALL_TICKS,
+				IDLE_LIGHT_LEVEL, CAST_LIGHT_LEVEL);
+	}
+
+	private static void updateLevel(MinecraftServer server, Entry existing, int desiredLevel) {
+		ServerLevel level = server.getLevel(existing.dimension);
+		if (level != null && level.isLoaded(existing.pos) && level.getBlockState(existing.pos).is(Blocks.LIGHT)) {
+			boolean waterlogged = existing.original.is(Blocks.WATER);
+			level.setBlock(existing.pos, lightState(desiredLevel, waterlogged), Block.UPDATE_CLIENTS);
+			existing.level = desiredLevel;
 		}
-		double frac = BookMath.clamp((double) remaining / CAST_PULSE_TICKS, 0.0, 1.0);
-		return (int) Math.round(IDLE_LIGHT_LEVEL + (CAST_LIGHT_LEVEL - IDLE_LIGHT_LEVEL) * frac);
 	}
 
 	private static BlockPos chooseLightPos(ServerLevel level, ServerPlayer player) {
@@ -197,7 +250,7 @@ public final class BookDynamicLight {
 				|| (state.is(Blocks.WATER) && state.getFluidState().isSource());
 	}
 
-	private static void place(ServerLevel level, UUID playerId, BlockPos pos, int lightLevel) {
+	private static void place(ServerLevel level, UUID playerId, BlockPos pos, int lightLevel, long openStartTick) {
 		if (!level.isLoaded(pos)) {
 			return;
 		}
@@ -211,7 +264,7 @@ public final class BookDynamicLight {
 			return;
 		}
 		level.setBlock(pos, lightState(lightLevel, waterlogged), Block.UPDATE_CLIENTS);
-		ACTIVE.put(playerId, new Entry(level.dimension(), pos.immutable(), current, lightLevel));
+		ACTIVE.put(playerId, new Entry(level.dimension(), pos.immutable(), current, lightLevel, openStartTick));
 	}
 
 	private static void restore(MinecraftServer server, Entry entry) {

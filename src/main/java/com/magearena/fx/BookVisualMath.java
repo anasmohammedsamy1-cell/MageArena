@@ -34,30 +34,63 @@ public final class BookVisualMath {
 
 	/**
 	 * Packed Minecraft lightmap coordinate (block light and sky light equal) reflecting cast glow burst,
-	 * cooldown dimming, and burnt-edge fizzle darkening.
+	 * cooldown dimming, and burnt-edge fizzle darkening at full hold-open progress.
 	 */
 	public static int packedBookLight(CastSequence.Sample cast, double cooldownDim) {
-		double level = 1.0 - BookMath.clamp(cooldownDim, 0.0, 1.0);
-		if (cast.phase() == CastSequence.Phase.FIZZLE) {
-			level = Math.max(0.25, level - 0.55 * cast.fizzleBurn());
-		} else if (cast.glowIntensity() > 0.0) {
-			level = Math.max(level, 0.7 + 0.3 * cast.glowIntensity());
-		}
-		int l = (int) Math.round(BookMath.clamp(level * 15.0, 4.0, 15.0));
-		return (l << 20) | (l << 4);
+		return packedBookLight(cast, cooldownDim, 1.0);
 	}
 
 	/**
-	 * Boosts a player hand's packed Minecraft lightmap coordinate with the floating Spell Book's glow.
-	 * Preserves higher sky/ambient light while ensuring dark caves illuminate the hand cleanly.
+	 * Packed Minecraft lightmap coordinate that smoothly fades in from dim ambient cover light (4)
+	 * up to the glowing spell book level as {@code holdOpenProgress} animates from {@code 0 -> 1}.
+	 */
+	public static int packedBookLight(CastSequence.Sample cast, double cooldownDim, double holdOpenProgress) {
+		return packedBookLight((4 << 20) | (4 << 4), cast, cooldownDim, holdOpenProgress);
+	}
+
+	/**
+	 * Ambient-aware packed Minecraft lightmap coordinate that smoothly blends from {@code ambientLight}
+	 * (the cave/sky light where the book sits) up to the book's emissive glow level as it opens.
+	 */
+	public static int packedBookLight(int ambientLight, CastSequence.Sample cast, double cooldownDim,
+			double holdOpenProgress) {
+		double target = 1.0 - BookMath.clamp(cooldownDim, 0.0, 1.0);
+		if (cast != null && cast.phase() == CastSequence.Phase.FIZZLE) {
+			target = Math.max(0.25, target - 0.55 * cast.fizzleBurn());
+		} else if (cast != null && cast.glowIntensity() > 0.0) {
+			target = Math.max(target, 0.7 + 0.3 * cast.glowIntensity());
+		}
+		double targetLevel = BookMath.clamp(target * 15.0, 4.0, 15.0);
+		double open = smoothstep(holdOpenProgress);
+		int ambSky = (ambientLight >>> 20) & 0xF;
+		int ambBlock = (ambientLight >>> 4) & 0xF;
+		int sky = (int) Math.round(BookMath.clamp(lerp(ambSky, Math.max(ambSky, targetLevel), open), 0.0, 15.0));
+		int block = (int) Math.round(BookMath.clamp(lerp(ambBlock, Math.max(ambBlock, targetLevel), open), 0.0, 15.0));
+		return (sky << 20) | (block << 4);
+	}
+
+	/**
+	 * Boosts a player hand's packed Minecraft lightmap coordinate with the floating Spell Book's glow
+	 * at full hold-open progress.
 	 */
 	public static int boostHandLight(int vanillaLight, CastSequence.Sample cast, double cooldownDim, boolean held) {
+		return boostHandLight(vanillaLight, cast, cooldownDim, held, 1.0);
+	}
+
+	/**
+	 * Boosts a player hand's packed Minecraft lightmap coordinate smoothly as {@code holdOpenProgress}
+	 * animates from {@code 0 -> 1}, keeping exact cave light on frame 0 and brightening gently as the book opens.
+	 */
+	public static int boostHandLight(int vanillaLight, CastSequence.Sample cast, double cooldownDim, boolean held,
+			double holdOpenProgress) {
 		if (!held) {
 			return vanillaLight;
 		}
 		int sky = (vanillaLight >>> 20) & 0xF;
 		int block = (vanillaLight >>> 4) & 0xF;
-		int bookBlock = Math.round((float) BookMath.clamp(bookBlockLightLevel(cast, cooldownDim), 0.0, 15.0));
+		double open = smoothstep(holdOpenProgress);
+		int targetBlock = bookBlockLightLevel(cast, cooldownDim);
+		int bookBlock = (int) Math.round(BookMath.clamp(targetBlock * open, 0.0, 15.0));
 		int boostedBlock = Math.max(block, bookBlock);
 		return (sky << 20) | (boostedBlock << 4);
 	}
@@ -74,6 +107,49 @@ public final class BookVisualMath {
 		double base = lerp(11.0, 7.0, dim);
 		double burst = (cast != null) ? 4.0 * BookMath.clamp(cast.glowIntensity(), 0.0, 1.0) : 0.0;
 		return (int) Math.round(BookMath.clamp(base + burst, 4.0, 15.0));
+	}
+
+	/**
+	 * Smoothly animated world {@code Blocks.LIGHT} level (0..15) for the held Spell Book:
+	 * ramps smoothly {@code 0 -> idleLevel} on equip, eases {@code idleLevel -> castPeakLevel -> idleLevel}
+	 * on cast (smooth rise and smooth fall), and never exceeds {@code [0, 15]}.
+	 */
+	public static int dynamicWorldLightLevel(long openElapsedTicks, int openRampTicks,
+			long castElapsedTicks, int castRiseTicks, int castFallTicks,
+			int idleLevel, int castPeakLevel) {
+		double openFactor = openRampTicks <= 0
+				? 1.0
+				: smoothstep((double) openElapsedTicks / openRampTicks);
+		double level = idleLevel * openFactor;
+		if (castElapsedTicks >= 0L) {
+			int totalCast = Math.max(0, castRiseTicks) + Math.max(0, castFallTicks);
+			if (castElapsedTicks < totalCast) {
+				double pulse;
+				if (castRiseTicks > 0 && castElapsedTicks < castRiseTicks) {
+					pulse = smoothstep((double) castElapsedTicks / castRiseTicks);
+				} else if (castFallTicks > 0) {
+					double fallU = (double) (castElapsedTicks - Math.max(0, castRiseTicks)) / castFallTicks;
+					pulse = 1.0 - smoothstep(fallU);
+				} else {
+					pulse = 0.0;
+				}
+				double castLevel = lerp(idleLevel, castPeakLevel, pulse);
+				level = Math.max(level, castLevel);
+			}
+		}
+		return (int) Math.round(BookMath.clamp(level, 0.0, 15.0));
+	}
+
+	/** Smoothly fades out an active dynamic world light block from {@code startLevel -> 0} on unequip. */
+	public static int dynamicWorldFadeOutLevel(int startLevel, long fadeElapsedTicks, int fadeDurationTicks) {
+		if (startLevel <= 0 || fadeDurationTicks <= 0 || fadeElapsedTicks >= fadeDurationTicks) {
+			return 0;
+		}
+		if (fadeElapsedTicks <= 0L) {
+			return Math.min(15, startLevel);
+		}
+		double remaining = 1.0 - smoothstep((double) fadeElapsedTicks / fadeDurationTicks);
+		return (int) Math.round(BookMath.clamp(startLevel * remaining, 0.0, 15.0));
 	}
 
 	/** Ease-out cubic curve (fast start, smooth gentle arrival) for equip/entry motion. */
@@ -180,6 +256,15 @@ public final class BookVisualMath {
 
 	public static int bookTintArgb(CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
 			double glowBlend) {
+		return bookTintArgb(cast, cooldownDim, palette, glowBlend, 1.0);
+	}
+
+	/**
+	 * ARGB tint multiplier with hold-open brightness fade-in so equipping the book smoothly illuminates
+	 * the leather binding and pages from {@code 0.58} up to full brightness as {@code holdOpenProgress -> 1}.
+	 */
+	public static int bookTintArgb(CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
+			double glowBlend, double holdOpenProgress) {
 		double dim = BookMath.clamp(cooldownDim, 0.0, 1.0);
 		double r = 1.0 - dim * 0.45;
 		double g = 1.0 - dim * 0.45;
@@ -201,6 +286,11 @@ public final class BookVisualMath {
 			g = lerp(1.0, pg, blend);
 			b = lerp(1.0, pb, blend);
 		}
+
+		double openShade = lerp(0.58, 1.0, smoothstep(holdOpenProgress));
+		r *= openShade;
+		g *= openShade;
+		b *= openShade;
 
 		int ri = (int) Math.round(BookMath.clamp(r, 0.0, 1.0) * 255.0);
 		int gi = (int) Math.round(BookMath.clamp(g, 0.0, 1.0) * 255.0);

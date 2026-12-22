@@ -274,15 +274,16 @@ dependencies {
 }
 
 // ---------------------------------------------------------------------------
-// S02 variant jars (human correction 2026-12-19, CONTEXT decision 18). Six jars from one build.
+// S02+ variant jars (CONTEXT decision 18 + combined macos jar for both Intel and Apple Silicon Macs).
 // Each variant = the base mod jar (same classes, same fabric.mod.json) with only its own natives under
 // assets/mage_arena/voice/natives and an assets/mage_arena/voice/variant.properties file. Same mod id and version.
-// Packaging tasks only: ./gradlew variantJarUniversal variantJarWinX64 ... (see INSTALL.md).
+// Packaging tasks only: ./gradlew variantJarUniversal variantJarLinuxX64 variantJarWinX64 variantJarMacos variantJarArmExtra.
 // ---------------------------------------------------------------------------
 def voiceVariants = [
 	'universal'  : ['win-x64', 'linux-x64', 'osx-aarch64', 'osx-x64'],
 	'win-x64'    : ['win-x64'],
 	'linux-x64'  : ['linux-x64'],
+	'macos'      : ['osx-aarch64', 'osx-x64'],
 	'macos-arm64': ['osx-aarch64'],
 	'macos-x64'  : ['osx-x64'],
 	'arm-extra'  : ['linux-aarch64', 'win-arm64'],

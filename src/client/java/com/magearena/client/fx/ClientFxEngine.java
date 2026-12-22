@@ -262,7 +262,7 @@ public final class ClientFxEngine {
 				}
 			}
 			case MISSILE_SPLIT -> {
-				// Level III unified helix bolt divides: tight violet ring + brief harmonic chime + shake.
+				// Level III unified helix bolt divides: tight violet ring + brief harmonic chime (no second shake).
 				if (!reduceMotion) {
 					spawnRings(level, secondary, coreWhite, pos, tier, dist, now, phase, true);
 				}
@@ -270,9 +270,6 @@ public final class ClientFxEngine {
 				for (int i = 0; i < core; i++) {
 					level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y, pos.z,
 							jitter(level, 0.14), jitter(level, 0.14), jitter(level, 0.14));
-				}
-				if (withShake) {
-					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.SPLIT, spellLevel));

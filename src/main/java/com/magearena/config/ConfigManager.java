@@ -103,7 +103,7 @@ public final class ConfigManager {
 	}
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
-		config.fx.book.bookDefaultsVersion = 4;
+		config.fx.book.bookDefaultsVersion = 5;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
