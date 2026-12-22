@@ -45,7 +45,12 @@ jobs:
           fi
 
       - name: Run JUnit unit tests
-        run: gradle test --no-daemon
+        run: |
+          gradle test --no-daemon || {
+            echo "=== Failed JUnit test results ==="
+            grep -l 'failures="[1-9]\|errors="[1-9]' build/test-results/test/*.xml 2>/dev/null | xargs -r cat || true
+            exit 1
+          }
 
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true

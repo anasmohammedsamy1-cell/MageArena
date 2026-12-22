@@ -37,13 +37,19 @@ class KeywordTableTest {
 	}
 
 	@Test
-	void rejectsBadRowsDuplicatesAndEmptyTables() {
+	void rejectsBadRowsAndEmptyTablesAndSupportsMultiPhraseIds() {
 		assertThrows(IllegalArgumentException.class, () -> KeywordTable.parse(List.of("doom")));
 		assertThrows(IllegalArgumentException.class, () -> KeywordTable.parse(List.of("Doom\t▁DO OM")));
 		assertThrows(IllegalArgumentException.class, () -> KeywordTable.parse(List.of("doom\tA/B")));
-		assertThrows(IllegalArgumentException.class,
-				() -> KeywordTable.parse(List.of("doom\t▁DO OM", "doom\t▁DO OM")));
 		assertThrows(IllegalArgumentException.class, () -> KeywordTable.parse(List.of("# only a comment")));
+
+		// Identical duplicate rows for the same id are deduplicated cleanly.
+		KeywordTable deduped = KeywordTable.parse(List.of("doom\t▁DO OM", "doom\t▁DO OM"));
+		assertEquals(List.of("▁DO OM"), deduped.allPieces("doom"));
+
+		// Distinct phrases for the same id (e.g. "fire ball" and "fireball") are both kept and emitted.
+		KeywordTable multi = KeywordTable.parse(List.of("fire_ball\t▁FI RE ▁BA LL", "fire_ball\t▁FI RE B AL L"));
+		assertEquals(2, multi.allPieces("fire_ball").size());
 	}
 
 	@Test
