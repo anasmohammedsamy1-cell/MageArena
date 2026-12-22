@@ -101,6 +101,7 @@
 14. **Dev build flag scope.** `/mage cast` for any player is in the dev jar only. The release build must be checked once with `-Pmagearena.release=true` before any release (not yet run in-game).
 11. **Arabic wording (S01).** `ar_eg.json` strings were written by the developer; a native speaker should check them.
 12. **Damage type JSON format (S01).** `data/mage_arena/damage_type/` and `data/minecraft/tags/damage_type/is_fire.json` were guessed and not verified against 26.4.1 registry rules.
+15. **"fire bowl" now often casts Fire Ball.** The S04 checklist says it must not. It is not an alias, but the keyword model hardly separates "ball" from "bowl", and the voice tuning made the recognizer hear both far better ("fire bowl": 18% before, 85% now, in synthetic voices). "fire" and "ball" alone still never trigger. Settings that block "fire bowl" also block the user's own "fire ball" (see "S04 voice tuning"). Accept it, or give up some Fire Ball recognition?
 
 ## Placeholders to replace
 | Placeholder | Where | Replaced by session |
@@ -602,7 +603,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - **Shaped 3×3 Spell Book recipe:**
   - Replaced temporary shapeless recipe with `minecraft:crafting_shaped` (`" A "`, `"PPP"`, `"LLL"` using `amethyst_shard`, `paper`, `leather`).
 - **Voice improvements:**
-  - Added compound phrase `"fireball"` alongside `"fire ball"` in `tools/voice/phrases.tsv` (strictly NO `"fire"`, `"ball"`, or `"fire bowl"`). Updated `KeywordTable` for multi-phrase emission and tuned `fire_ball` voice to `threshold = 0.18`, `boost = 3.0` (`magic_missile` unchanged).
+  - Added compound phrase `"fireball"` alongside `"fire ball"` in `tools/voice/phrases.tsv` (strictly NO `"fire"`, `"ball"`, or `"fire bowl"`). Updated `KeywordTable` for multi-phrase emission and tuned `fire_ball` voice to `threshold = 0.18`, `boost = 3.0` (`magic_missile` unchanged). *(Values replaced, see "S04 voice tuning".)*
   - Added global Sensitivity selector (`strict` `1.25×` / `balanced` `1.0×` / `sensitive` `0.75×`) in `VoiceSettings` & `VoiceOptionsScreen`, dev-only last-keyword overlay line in `BookDiagnostics`, and jar exclusions for `docs/voice-samples/` and `assets/mage_arena/voice/samples/`.
   - CI now fetches voice assets, installs `sentencepiece`, regenerates `keywords.tsv` before tests, asserts 2 `fire_ball` rows, and uploads the `keywords-tsv` artifact. Offline recognition accuracy cannot be verified without user audio recordings.
 - **Particle size, Level III Fire Ball & dynamic light:**
@@ -620,3 +621,39 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - **Verification limits (honest):**
   - Static checks passed locally (JSON, TSV, unique recipe, zero voice samples in resources, zero unscaled `DustParticleOptions`, 34 Java files delimiter-balanced, art generator exit 0).
   - **Not verified locally** (no JDK 25, Gradle, `sentencepiece`, display, or `.git` remote): Java compilation, JUnit, GameTests, `keywords.tsv` regeneration, release jar build, and re-running `zombie-flakiness-10x` must run via GitHub Actions after pushing.
+
+## S04 voice tuning (2026-12-22, human recording `Untitled.mp3`)
+**Request:** the second "fire ball" in the recording is the normal mic position; adjust the word recognition settings to it.
+
+**Cause.** When speech opened a recognition stream, `VoiceEngine` had already written the current 100 ms block into the pre-roll and then fed the block again. The recognizer heard the start of every word twice, with only 150 ms of audio before it. This affected all spells, and no boost or threshold could make up for it.
+
+**Changes.**
+- `PreRollBuffer` (new, pure, used by `VoiceEngine` and `SpeechPipeline`) holds only audio from before the current block, and is cleared when the mic closes. Its length is the new tunable `voice.vadPreRollMillis` = 500 (0 to 2000).
+- `fire_ball`: boost 3.0 → **1.0**, threshold 0.18 → **0.15**. Other spells keep their values.
+- `ConfigValidator.migrateVoice` with `voice.voiceDefaultsVersion` = 1 replaces the old Fire Ball numbers (0.25/2.0 or 0.18/3.0) once and keeps values the player changed. `ConfigManager.load` now writes the file after a migration (this also applies to `fx.book`).
+- `keywords.tsv` was regenerated with the "fireball" row that CI already added to every build.
+
+**Measured.** "CI" is the real Java code, model and native library in GitHub Actions (`FireBallRecordingTest`, clip `src/test/resources/voice/fire_ball_normal_mic.wav`). Everything else is a Python copy of the loop with the same engine version (2.0.4) and model files; it gave the same 48 of 48 as CI.
+
+| Check | Before | Now |
+|---|---|---|
+| Second take, 3 levels x 16 timings | 3 of 48 (Python) | **48 of 48 (CI and Python)** |
+| Second take with changed speed, level, noise and timing (288 variants) | 12% | 94% |
+| The same for takes 1, 3, 4, 5 | 0, 14, 8, 0% | 14, 90, 77, 12% |
+| "fire ball" / "fireball", 68 synthetic voices | 17% | 75% |
+| Other 16 phrases: native, foreign, Arabic accent (synthetic) | 25, 10, 8% | 63, 29, 20% |
+| Fire Ball cast by mistake in 5.9 h of read English | 0 | 0 |
+| All keywords heard by mistake in the same 5.9 h | 63 | 58 |
+| "fire", "ball" alone (synthetic) | 0% | 0% |
+| "fire bowl" (synthetic) | 18% | **85%** |
+
+- Only the loop fix with the old numbers: 26 of 48. Only the new numbers in the old loop: 1 of 48. Both are needed.
+- The Sensitivity button barely matters for this take: strict 93%, balanced 94%, sensitive 95%.
+- For the other phrases, boost 1.5 scored slightly better than the current 2.0 in synthetic voices (67, 30, 20%). Not changed; a candidate for the calibration session.
+- "fire bowl": extra reject phrases ("fire bowl", "fire bolt", "fire bull", "fire bell") that cast nothing were tried and not added. Weak ones left "fire bowl" at 65%; strong ones brought it to 35% but cut the user's take from 94% to 62%.
+
+**Known limits.**
+- One recording of one speaker. Not tested in the game with a live microphone.
+- Take 1 is overdriven (mouth on the mic, 11% of its samples clip at 16 bit) and stays weak. Take 5 also stays weak; cause not found.
+- Some short words are still rarely heard in synthetic voices: "hole" 1%, "wisp" 6%, "rock" 15%, "doom" 25%. "hole" is needed to finish Worm Hole, so check it in that spell's session.
+- The clip is a copy of the user's voice. To remove it, delete it together with `Untitled.mp3` and `FireBallRecordingTest`; git history keeps both.

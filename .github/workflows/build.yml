@@ -169,7 +169,7 @@ jobs:
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
-          cp outputs/deliveries/S03c/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
+          cp outputs/deliveries/S04/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
