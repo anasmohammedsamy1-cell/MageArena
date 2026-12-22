@@ -1,0 +1,13 @@
+{
+  "name": "mage-arena-preview",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Lightweight local preview server for Mage Arena art assets, contact sheets, and S03 checklists.",
+  "scripts": {
+    "dev": "node tools/preview/server.mjs",
+    "start": "node tools/preview/server.mjs",
+    "build": "node --check tools/preview/server.mjs",
+    "lint": "node --check tools/preview/server.mjs"
+  }
+}
