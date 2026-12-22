@@ -14,8 +14,9 @@ import java.util.List;
 
 /**
  * Silero VAD gates a sherpa-onnx keyword spotter (spec 03). The spotter runs only while speech is active, plus a
- * hangover. Keywords are per stream. Used by the client engine and by the offline harness, so the same code is
- * tested on both paths. Needs the sherpa-onnx native libraries to be loaded first.
+ * hangover. Keywords are per stream. The game does not use this class: it is a copy of the loop in the client's
+ * {@code VoiceEngine}, for the offline harness and the recording test. Change both together (merge planned, see
+ * CONTEXT.md). Needs the sherpa-onnx native libraries to be loaded first.
  */
 public final class SpeechPipeline implements AutoCloseable {
 	public static final int SAMPLE_RATE = 16_000;

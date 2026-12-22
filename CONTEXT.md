@@ -185,7 +185,7 @@
 **Status.** S02 is accepted by the human as it is. No new voice features. Authoritative repo: `/home/user/mage-arena-s02` (branch `main`, head `3b0dd11`). Jars were built from `3b0dd11` and are the tested behaviour. Recognition is unchanged since then.
 
 **Final behaviour (in the jar).**
-- Voice input: mic capture, Silero VAD, sherpa-onnx keyword spotter with per-keyword lists from `keywords.tsv`. `VoiceEngine` runs the loop with 250 ms pre-roll before VAD opens a stream.
+- Voice input: mic capture, Silero VAD, sherpa-onnx keyword spotter with per-keyword lists from `keywords.tsv`. `VoiceEngine` runs the loop with 250 ms pre-roll before VAD opens a stream *(now 500 ms, see "S04 voice tuning")*.
 - Spells: "magic missile" (English) and the Worm Hole window (5 s, `voice.holeWindowSeconds`), with per-keyword debounce (`voice.debounceMillis`).
 - Server: `VoiceCastPayload` → `VoiceNetworking` (per-player rate limit, `voice.serverMinIntervalMillis`) → `CastService.tryCast(…, VOICE)`.
 - Consent, mute, mic HUD icon, `/mage voice` options screen. `/mage voice` lists every capture mixer Java sees.
@@ -194,7 +194,7 @@
 
 **Not in the final jar (not in the repo).** AGC, noise gate, limiter, tail padding, Voice Lab, per-device profiles, master sensitivity, voice tuning screen. None of these was built.
 
-**In the repo but not used at runtime.** `SpeechPipeline.java` duplicates the loop in `VoiceEngine`. Only `tools/voice/harness/WavHarness.java` (not shipped) uses it, but the class ships inside every jar as dead code. Kept unchanged so the tested behaviour does not change. Merge before S24.
+**In the repo but not used at runtime.** `SpeechPipeline.java` duplicates the loop in `VoiceEngine`. Only `tools/voice/harness/WavHarness.java` and `FireBallRecordingTest` (neither is shipped) use it, but the class ships inside every jar as dead code. Kept unchanged so the tested behaviour does not change. Merge before S24.
 
 **Tooling changes after the last delivery.** `WavHarness` takes `-Dboost` and `-Dthresh` (harness only, not shipped). Committed with this closeout.
 
@@ -625,7 +625,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 ## S04 voice tuning (2026-12-22, human recording `Untitled.mp3`)
 **Request:** the second "fire ball" in the recording is the normal mic position; adjust the word recognition settings to it.
 
-**Cause.** When speech opened a recognition stream, `VoiceEngine` had already written the current 100 ms block into the pre-roll and then fed the block again. The recognizer heard the start of every word twice, with only 150 ms of audio before it. This affected all spells, and no boost or threshold could make up for it.
+**Cause.** When speech opened a recognition stream, `VoiceEngine` had already written the current 100 ms block into the pre-roll and then fed the block again. The recognizer heard the start of every word twice, with only 150 ms of audio before it. This affected all spells. No boost or threshold could make up for it: in the old loop the best of 18 pairs (boost 0.5 to 4.0, threshold 0.05 to 0.18) heard the second take in 26% of its variants, against 94% now.
 
 **Changes.**
 - `PreRollBuffer` (new, pure, used by `VoiceEngine` and `SpeechPipeline`) holds only audio from before the current block, and is cleared when the mic closes. Its length is the new tunable `voice.vadPreRollMillis` = 500 (0 to 2000).
@@ -633,7 +633,7 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - `ConfigValidator.migrateVoice` with `voice.voiceDefaultsVersion` = 1 replaces the old Fire Ball numbers (0.25/2.0 or 0.18/3.0) once and keeps values the player changed. `ConfigManager.load` now writes the file after a migration (this also applies to `fx.book`).
 - `keywords.tsv` was regenerated with the "fireball" row that CI already added to every build.
 
-**Measured.** "CI" is the real Java code, model and native library in GitHub Actions (`FireBallRecordingTest`, clip `src/test/resources/voice/fire_ball_normal_mic.wav`). Everything else is a Python copy of the loop with the same engine version (2.0.4) and model files; it gave the same 48 of 48 as CI.
+**Measured.** "CI" is the real Java code, model and native library in GitHub Actions (`FireBallRecordingTest`, clip `src/test/resources/voice/fire_ball_normal_mic.wav`). It runs `SpeechPipeline`, not the game's own copy of that loop in `VoiceEngine`; the two were compared line by line and do the same steps. Everything else is a Python copy of the loop with the same engine version (2.0.4) and model files; it gave the same 48 of 48 as CI.
 
 | Check | Before | Now |
 |---|---|---|
@@ -654,6 +654,6 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 
 **Known limits.**
 - One recording of one speaker. Not tested in the game with a live microphone.
-- Take 1 is overdriven (mouth on the mic, 11% of its samples clip at 16 bit) and stays weak. Take 5 also stays weak; cause not found.
+- Take 1 is overdriven (peak 11 dB over full scale, 15% of its samples clip) and stays weak. Take 5 also stays weak; cause not found.
 - Some short words are still rarely heard in synthetic voices: "hole" 1%, "wisp" 6%, "rock" 15%, "doom" 25%. "hole" is needed to finish Worm Hole, so check it in that spell's session.
 - The clip is a copy of the user's voice. To remove it, delete it together with `Untitled.mp3` and `FireBallRecordingTest`; git history keeps both.

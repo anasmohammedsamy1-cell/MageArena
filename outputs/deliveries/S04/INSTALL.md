@@ -7,7 +7,7 @@
 - **Java:** `25`
 
 ## Which jar
-Install exactly one. The file name is the same as in earlier S04 builds, so check the date or `SHA256SUMS.txt`.
+Install exactly one. The version number in the file name was not raised, so do not go by it: this build has the same name as earlier builds, and it is newer than the `0.1.0-dev.6` jar on Google Drive (S03b).
 
 | Your computer | Jar |
 |---|---|
@@ -18,10 +18,10 @@ Install exactly one. The file name is the same as in earlier S04 builds, so chec
 | Windows or Linux on an ARM processor | `mage_arena-0.1.0-dev.2+mc26.4.1-arm-extra.jar` |
 
 ## Installation
-1. Remove every older `mage_arena-*.jar` from your `mods` folder.
+1. Remove every other `mage_arena-*.jar` from your `mods` folder, including `0.1.0-dev.6`.
 2. Copy the new jar into the `mods` folder.
-3. Start Minecraft. Keep your `config/mage_arena.json`: the old Fire Ball voice numbers in it are replaced automatically, and everything else stays.
-4. To confirm the new voice settings are active, look in `logs/latest.log` for `voice.spells.fire_ball from an earlier build`. It appears once, on the first start.
+3. Start Minecraft. Keep your `config/mage_arena.json`: the old Fire Ball voice numbers in it are replaced automatically, and your other voice settings stay.
+4. To confirm the new voice settings are active, open `config/mage_arena.json` after the first start. Under `voice`, `spells`, `fire_ball` it must say `boost` 1.0 and `threshold` 0.15. If it shows other numbers, you had changed them yourself and they were kept: set these two by hand.
 5. Follow `S04-checklist.md`, starting with item 6 (voice). Use a test world with cheats on for the `/mage` commands.
 
 ## Reporting problems
