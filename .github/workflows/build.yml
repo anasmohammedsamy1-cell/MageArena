@@ -52,6 +52,17 @@ jobs:
             exit 1
           }
 
+      - name: Report the Fire Ball recording test (fails if it was skipped)
+        if: always()
+        run: |
+          XML=build/test-results/test/TEST-com.magearena.voice.FireBallRecordingTest.xml
+          RESULT=$(grep -o 'VOICE-RECORDING.*' "$XML" || true)
+          if [ -z "$RESULT" ]; then
+            echo "::error title=Fire Ball recording test::No result: the test was skipped or stopped early"
+            exit 1
+          fi
+          echo "::notice title=Fire Ball recording test::${RESULT#VOICE-RECORDING }"
+
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true
 
