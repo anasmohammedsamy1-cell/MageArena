@@ -6,20 +6,26 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
-/** Runtime state for one live arcing Fire Ball projectile (never persisted). */
+/** Runtime state for one live Fire Ball projectile (never persisted). */
 final class FireBall {
+	final int id;
 	final ServerLevel level;
 	final UUID caster;
 	final int spellLevel;
 	final CastBudget particleBudget;
 	final CastBudget blockBudget;
+	final boolean straight;
+	final double speed;
+	UUID lockedTarget;
 	Vec3 pos;
 	Vec3 velocity;
 	int ticksLeft;
 	int age;
 
-	FireBall(ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
-			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget) {
+	FireBall(int id, ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
+			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget,
+			boolean straight, double speed, UUID lockedTarget) {
+		this.id = id;
 		this.level = level;
 		this.caster = caster;
 		this.spellLevel = spellLevel;
@@ -28,5 +34,8 @@ final class FireBall {
 		this.ticksLeft = lifetimeTicks;
 		this.particleBudget = particleBudget;
 		this.blockBudget = blockBudget;
+		this.straight = straight;
+		this.speed = speed;
+		this.lockedTarget = lockedTarget;
 	}
 }

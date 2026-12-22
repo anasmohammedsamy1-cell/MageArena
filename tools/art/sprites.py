@@ -117,6 +117,90 @@ EMBER_PALETTE = {
     "w": "#FFF3B0FF",  # hot white-yellow core
 }
 
+FIRE_BALL_CORE_PALETTE = {
+    ".": TRANSPARENT,
+    "k": "#5A1206EE",  # scorched outer ember edge
+    "r": "#D92B04FF",  # crimson fire ring
+    "o": "#FF7B00FF",  # blazing orange shell
+    "y": "#FFC832FF",  # bright solar gold
+    "w": "#FFF3B0FF",  # white-hot molten core
+}
+
+FIRE_BALL_CORE_FRAMES = [
+    [
+        "................",
+        "......krrk......",
+        "....kroooork....",
+        "...krooyyoorr...",
+        "..krrooyyyoork..",
+        "..krooywwyyook..",
+        ".krooywwwwyoork.",
+        ".krooywwwwyoor..",
+        ".krooywwwwyoork.",
+        "..krooywwyyook..",
+        "..krrooyyyoork..",
+        "...krooyyoorr...",
+        "....kroooork....",
+        "......krrk......",
+        "................",
+        "................",
+    ],
+    [
+        ".......rk.......",
+        ".....kroork.....",
+        "...krroooork....",
+        "..krooyyyoork...",
+        "..kooyywwyook...",
+        ".krooywwwwyoork.",
+        ".krooywwwwyoor..",
+        ".krooywwwwyoor..",
+        ".krooywwwwyoork.",
+        "..kooyywwyook...",
+        "..krooyyyoork...",
+        "...krroooork....",
+        "....krroork.....",
+        "......krk.......",
+        "................",
+        "................",
+    ],
+    [
+        "................",
+        ".....kr..rk.....",
+        "...krooooork....",
+        "..krrooyyoorr...",
+        "..krooyyyyook...",
+        ".krooywwwwyoork.",
+        ".kroywwwwwyyor..",
+        ".kroywwwwwyyor..",
+        ".krooywwwwyoork.",
+        "..krooyyyyook...",
+        "..krrooyyoorr...",
+        "...krooooork....",
+        "....kr..krk.....",
+        "................",
+        "................",
+        "................",
+    ],
+    [
+        "......k..k......",
+        "....krroork.....",
+        "...krooyooork...",
+        "..krooyyyyoor...",
+        "..krooywwyyook..",
+        ".krooywwwwyoork.",
+        ".kroywwwwwyyork.",
+        ".krooywwwwyoork.",
+        ".krooywwwwyoork.",
+        "..krooywwyyook..",
+        "..krooyyyyoor...",
+        "...krooyooork...",
+        "....krroork.....",
+        "......krrk......",
+        "................",
+        "................",
+    ],
+]
+
 HIT_PUFF_PALETTE = {
     ".": TRANSPARENT,
     "d": "#3C096CAA",  # outer purple whisper
@@ -1805,6 +1889,8 @@ def all_sprites() -> list[dict]:
          "Glowing orange/gold ember speck flickering upward (32x32, Fire palette preview).", 0.74),
         ("Magic Missile", "hit_puff", HIT_PUFF_FRAMES, HIT_PUFF_PALETTE,
          "Small non-damaging violet/white starburst hit puff (32x32, no blast).", 0.74),
+        ("Fire Ball", "fire_ball_core", FIRE_BALL_CORE_FRAMES, FIRE_BALL_CORE_PALETTE,
+         "Fire Ball blazing core orb (32x32, white-hot center, orange shell, crimson rim).", 0.90),
     ]:
         for idx, frame in enumerate(frames):
             add(f"{base_name}_{idx}", f"textures/particle/{base_name}_{idx}.png",
@@ -1847,4 +1933,5 @@ def particle_definitions() -> dict[str, list[str]]:
         "frost": [f"mage_arena:frost_{i}" for i in range(len(FROST_FRAMES))],
         "ember": [f"mage_arena:ember_{i}" for i in range(len(EMBER_FRAMES))],
         "hit_puff": [f"mage_arena:hit_puff_{i}" for i in range(len(HIT_PUFF_FRAMES))],
+        "fire_ball_core": [f"mage_arena:fire_ball_core_{i}" for i in range(len(FIRE_BALL_CORE_FRAMES))],
     }

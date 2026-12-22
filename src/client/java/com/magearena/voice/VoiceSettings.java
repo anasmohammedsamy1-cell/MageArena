@@ -16,9 +16,34 @@ import java.util.Properties;
  */
 public final class VoiceSettings {
 	public enum Consent { UNSET, GRANTED, DECLINED }
+	public enum Sensitivity {
+		STRICT(1.25),
+		BALANCED(1.0),
+		SENSITIVE(0.75);
+
+		private final double multiplier;
+
+		Sensitivity(double multiplier) {
+			this.multiplier = multiplier;
+		}
+
+		public double multiplier() {
+			return multiplier;
+		}
+
+		public Sensitivity next() {
+			Sensitivity[] all = values();
+			return all[(ordinal() + 1) % all.length];
+		}
+
+		public String translationKey() {
+			return "mage_arena.voice.options.sensitivity." + name().toLowerCase(java.util.Locale.ROOT);
+		}
+	}
 
 	private static final String FILE = "mage_arena_voice.properties";
 	private static Consent consent = Consent.UNSET;
+	private static Sensitivity sensitivity = Sensitivity.BALANCED;
 	private static boolean muted;
 	private static String device = "";
 	private static boolean loaded;
@@ -39,6 +64,7 @@ public final class VoiceSettings {
 		try (InputStream in = Files.newInputStream(path)) {
 			p.load(in);
 			consent = parseConsent(p.getProperty("consent", "UNSET"));
+			sensitivity = parseSensitivity(p.getProperty("sensitivity", "BALANCED"));
 			muted = Boolean.parseBoolean(p.getProperty("muted", "false"));
 			device = p.getProperty("device", "");
 		} catch (IOException | IllegalArgumentException e) {
@@ -54,9 +80,18 @@ public final class VoiceSettings {
 		}
 	}
 
+	private static Sensitivity parseSensitivity(String s) {
+		try {
+			return Sensitivity.valueOf(s);
+		} catch (IllegalArgumentException e) {
+			return Sensitivity.BALANCED;
+		}
+	}
+
 	private static synchronized void save() {
 		Properties p = new Properties();
 		p.setProperty("consent", consent.name());
+		p.setProperty("sensitivity", sensitivity.name());
 		p.setProperty("muted", Boolean.toString(muted));
 		p.setProperty("device", device);
 		try {
@@ -82,6 +117,17 @@ public final class VoiceSettings {
 	public static synchronized void setConsent(Consent c) {
 		load();
 		consent = c;
+		save();
+	}
+
+	public static synchronized Sensitivity sensitivity() {
+		load();
+		return sensitivity;
+	}
+
+	public static synchronized void setSensitivity(Sensitivity s) {
+		load();
+		sensitivity = s == null ? Sensitivity.BALANCED : s;
 		save();
 	}
 

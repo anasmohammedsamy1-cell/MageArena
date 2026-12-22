@@ -125,4 +125,14 @@ class FxFrameworkTest {
 		assertTrue(FxSoundSpec.layersFor("magic_missile", FxSoundSpec.Phase.IMPACT, 1).size() >= 1);
 		assertTrue(FxSoundSpec.layersFor("magic_missile", FxSoundSpec.Phase.FIZZLE, 1).size() >= 1);
 	}
+
+	@Test
+	void explosionShakeScalesWithPowerAndZeroesUnderReduceMotion() {
+		assertEquals(0.0, ScreenShakeMath.explosionStrength(12.0, 0.0, 48.0, true));
+		assertEquals(0.0, ScreenShakeMath.explosionStrength(12.0, 50.0, 48.0, false));
+		double weak = ScreenShakeMath.explosionStrength(4.0, 8.0, 48.0, false);
+		double strong = ScreenShakeMath.explosionStrength(12.0, 8.0, 48.0, false);
+		double far = ScreenShakeMath.explosionStrength(12.0, 32.0, 48.0, false);
+		assertTrue(weak > 0.0 && strong > weak && strong > far && far > 0.0);
+	}
 }

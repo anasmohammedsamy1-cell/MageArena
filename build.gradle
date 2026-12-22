@@ -69,6 +69,8 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_${projectName}" }
 	}
+	exclude '**/docs/voice-samples/**'
+	exclude 'assets/mage_arena/voice/samples/**'
 }
 
 publishing {
@@ -302,6 +304,8 @@ voiceVariants.each { variantName, platforms ->
 		from(provider { zipTree(baseFile) }) {
 			exclude 'META-INF/MANIFEST.MF'
 			exclude 'assets/mage_arena/voice/natives/**'
+			exclude '**/docs/voice-samples/**'
+			exclude 'assets/mage_arena/voice/samples/**'
 		}
 		from(platforms.collect { new File(voiceResDir, "assets/mage_arena/voice/natives/${voiceNativeJar(it)}") }) {
 			into 'assets/mage_arena/voice/natives'

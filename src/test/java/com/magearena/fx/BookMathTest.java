@@ -48,4 +48,18 @@ class BookMathTest {
 		assertEquals(-0.35, west[1], 1e-6);
 		assertEquals(-0.30, west[2], 1e-6);
 	}
+
+	@Test
+	void softClampIsLinearNearZeroAndSmoothlyBounded() {
+		assertEquals(0.0, BookMath.softClamp(0.0, 12.0), EPS);
+		assertEquals(0.0, BookMath.softClamp(5.0, 0.0), EPS);
+		// Small inputs remain very close to identity (no deadzone / snap).
+		assertEquals(0.1, BookMath.softClamp(0.1, 12.0), 1e-4);
+		// Monotonic and strictly bounded by +/- max even for huge turns.
+		double a = BookMath.softClamp(10.0, 12.0);
+		double b = BookMath.softClamp(30.0, 12.0);
+		double c = BookMath.softClamp(500.0, 12.0);
+		assertEquals(true, a > 0.0 && a < b && b < c && c <= 12.0);
+		assertEquals(-b, BookMath.softClamp(-30.0, 12.0), EPS);
+	}
 }

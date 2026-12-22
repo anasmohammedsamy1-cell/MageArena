@@ -1,6 +1,7 @@
 package com.magearena.spell.fireball;
 
 import com.magearena.MageArena;
+import com.magearena.block.ProjectileDynamicLight;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.core.LocalizedMessages;
@@ -34,23 +35,32 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Runs all live Fire Ball projectiles and resolves detonation rules (S04, spec 05 / 06 / 07 / 08).
  *
- * <p>Server-authoritative: arcing projectile, orange/red glowing ring FX, sand/red sand to glass,
- * snow/ice melt, flammable ignition, instant TNT ignition, Creeper power escalation (8/10/12 + Arcane Rank
+ * <p>Server-authoritative: arcing projectile (I-II) or slow straight crosshair-locked homing projectile (III),
+ * orange/red glowing core & ring FX, air-only moving dynamic light, sand/red sand to glass, snow/ice melt,
+ * strictly flammable-only ignition, instant TNT ignition, Creeper power escalation (8/10/12 + Arcane Rank
  * capped at 16, charged-Creeper safe), Nether mob immunity with chat feedback, boss 50%, caster self-damage -70%,
- * mobGriefing off, spawn protection, per-cast block cap, and the {@link ThawHook} for Freeze (S06).
+ * explosion camera shake to nearby players, mobGriefing off, spawn protection, per-cast block cap, and the
+ * {@link ThawHook} for Freeze (S06).
  */
 public final class FireBallManager {
+	private static final AtomicInteger NEXT_ID = new AtomicInteger(1);
 	private static final List<FireBall> ACTIVE = new ArrayList<>();
 	private static final int SET_BLOCK_FLAGS = Block.UPDATE_ALL;
+	private static final float TNT_EXPLOSION_POWER = 4.0F;
 
 	/** Last measured detonation duration in nanoseconds (for performance reporting / tests). */
 	private static volatile long lastDetonationNanos;
 
 	private FireBallManager() {
+	}
+
+	static int nextId() {
+		return NEXT_ID.getAndIncrement();
 	}
 
 	public static synchronized int activeCount() {
@@ -76,11 +86,24 @@ public final class FireBallManager {
 			return false;
 		}
 		ACTIVE.add(fireBall);
+		MageArenaConfig rootCfg = ConfigManager.get();
+		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.pos, fireBall.velocity, true);
+		ProjectileDynamicLight.update(fireBall.level, fireBall.id, BlockPos.containing(fireBall.pos),
+				rootCfg.fx.projectileLightLevel);
 		return true;
 	}
 
 	public static synchronized void clear() {
+		clear(null);
+	}
+
+	public static synchronized void clear(MinecraftServer server) {
+		for (FireBall fb : ACTIVE) {
+			FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
+			ProjectileDynamicLight.remove(server != null ? server : fb.level.getServer(), fb.id);
+		}
 		ACTIVE.clear();
+		ProjectileDynamicLight.clearAll(server);
 	}
 
 	public static synchronized void tick(MinecraftServer server) {
@@ -101,16 +124,38 @@ public final class FireBallManager {
 		fb.ticksLeft--;
 		fb.age++;
 		if (fb.ticksLeft <= 0) {
+			endProjectile(server, fb);
 			return false;
 		}
 		ServerLevel level = fb.level;
 		BlockPos currentBlock = BlockPos.containing(fb.pos);
 		if (!level.isLoaded(currentBlock)) {
+			endProjectile(server, fb);
 			return false;
 		}
-		MageArenaConfig.FireBall cfg = ConfigManager.get().spells.fireBall;
-		double[] nextVel = FireBallMath.stepVelocity(fb.velocity.x, fb.velocity.y, fb.velocity.z, cfg.gravityPerTick);
-		fb.velocity = new Vec3(nextVel[0], nextVel[1], nextVel[2]);
+		MageArenaConfig rootCfg = ConfigManager.get();
+		MageArenaConfig.FireBall cfg = rootCfg.spells.fireBall;
+
+		if (fb.straight) {
+			// Level III: gravity-free straight flight with gentle crosshair lock-on homing.
+			if (fb.lockedTarget != null) {
+				Entity targetEntity = level.getEntity(fb.lockedTarget);
+				if (targetEntity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()) {
+					Vec3 targetCenter = living.position().add(0.0, living.getBbHeight() * 0.5, 0.0);
+					Vec3 toTarget = targetCenter.subtract(fb.pos);
+					double[] steered = FireBallMath.steerDirection(
+							fb.velocity.x, fb.velocity.y, fb.velocity.z,
+							toTarget.x, toTarget.y, toTarget.z,
+							cfg.level3TurnRateDegrees, fb.speed);
+					fb.velocity = new Vec3(steered[0], steered[1], steered[2]);
+				} else {
+					fb.lockedTarget = null;
+				}
+			}
+		} else {
+			double[] nextVel = FireBallMath.stepVelocity(fb.velocity.x, fb.velocity.y, fb.velocity.z, cfg.gravityPerTick);
+			fb.velocity = new Vec3(nextVel[0], nextVel[1], nextVel[2]);
+		}
 		Vec3 nextPos = fb.pos.add(fb.velocity);
 		ServerPlayer caster = server.getPlayerList().getPlayer(fb.caster);
 
@@ -132,6 +177,7 @@ public final class FireBallManager {
 			}
 		}
 		if (hitEntity != null) {
+			endProjectile(server, fb);
 			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget);
 			return false;
 		}
@@ -139,19 +185,28 @@ public final class FireBallManager {
 		// Block collision check.
 		BlockPos nextBlock = BlockPos.containing(nextPos);
 		if (!level.isLoaded(nextBlock)) {
+			endProjectile(server, fb);
 			return false;
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
+			endProjectile(server, fb);
 			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget);
 			return false;
 		}
 
 		fb.pos = nextPos;
+		ProjectileDynamicLight.update(level, fb.id, nextBlock, rootCfg.fx.projectileLightLevel);
+		FxSync.sendFireBallVisual(level, fb.id, fb.spellLevel, fb.pos, fb.velocity, true);
 		if (fb.particleBudget.spend(1)) {
 			Vec3 dir = fb.velocity.lengthSqr() > 1e-6 ? fb.velocity.normalize() : new Vec3(0, 0, 1);
 			FxSync.sendTrail(level, FireBallSpell.ID, fb.spellLevel, fb.pos, dir, fb.spellLevel >= 2, fb.age % 8 == 0);
 		}
 		return true;
+	}
+
+	private static void endProjectile(MinecraftServer server, FireBall fb) {
+		ProjectileDynamicLight.remove(server, fb.id);
+		FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
 	}
 
 	/**
@@ -180,9 +235,13 @@ public final class FireBallManager {
 		// Hook for Freeze (S06): notify thaw listeners on every Fire Ball impact.
 		ThawHook.trigger(level, caster, centerBlock, radius);
 
+		boolean explosionShakeSent = false;
+
 		// 1. Block effects (only when mobGriefing is enabled).
 		if (mobGriefing) {
-			applyBlockEffects(level, caster, centerBlock, radius, blockBudget);
+			if (applyBlockEffects(level, caster, centerBlock, radius, blockBudget, rootCfg.fx.explosionShakeMaxDistance)) {
+				explosionShakeSent = true;
+			}
 		}
 
 		// 2. Entity effects: direct + splash damage, burn, Nether immunity, boss 50%, self -70%, Creeper escalation.
@@ -253,10 +312,12 @@ public final class FireBallManager {
 					? Level.ExplosionInteraction.TNT
 					: Level.ExplosionInteraction.NONE;
 			level.explode(caster, source, null, cp.x, cp.y, cp.z, (float) power, false, interaction);
+			FxSync.sendExplosionShake(level, cp, (float) power, rootCfg.fx.explosionShakeMaxDistance);
+			explosionShakeSent = true;
 		}
 
-		// 4. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + level-scaled shake.
-		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2);
+		// 4. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + shake (skipped if an explosion already shook).
+		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent);
 		long elapsed = System.nanoTime() - startNanos;
 		lastDetonationNanos = elapsed;
 		MageArena.LOGGER.debug("Fire Ball L{} detonation took {} us (radius={}, mobGriefing={})",
@@ -282,11 +343,13 @@ public final class FireBallManager {
 		return power;
 	}
 
-	private static void applyBlockEffects(ServerLevel level, ServerPlayer caster, BlockPos center, double radius, CastBudget budget) {
+	private static boolean applyBlockEffects(ServerLevel level, ServerPlayer caster, BlockPos center,
+			double radius, CastBudget budget, double shakeMaxDistance) {
 		int r = (int) Math.ceil(radius);
 		double rSq = radius * radius;
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+		boolean tntIgnited = false;
 
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dy = -r; dy <= r; dy++) {
@@ -308,22 +371,27 @@ public final class FireBallManager {
 					String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
 					above.set(cursor.getX(), cursor.getY() + 1, cursor.getZ());
 					boolean airAbove = level.isLoaded(above) && level.getBlockState(above).isAir();
-					boolean flammable = state.ignitedByLava();
+					boolean flammable = state.ignitedByLava() && !FireBallMath.isNonFlammableOrdinaryBlock(path);
 					FireBallMath.BlockAction action = FireBallMath.classifyBlock(path, flammable, airAbove);
 					if (action == FireBallMath.BlockAction.NONE) {
 						continue;
 					}
 					if (!budget.spend(1)) {
-						return;
+						return tntIgnited;
 					}
 					switch (action) {
 						case TO_GLASS -> level.setBlock(cursor, Blocks.GLASS.defaultBlockState(), SET_BLOCK_FLAGS);
 						case MELT_AIR -> level.setBlock(cursor, Blocks.AIR.defaultBlockState(), SET_BLOCK_FLAGS);
 						case MELT_WATER -> level.setBlock(cursor, Blocks.WATER.defaultBlockState(), SET_BLOCK_FLAGS);
-						case IGNITE_TNT -> igniteTntInstant(level, caster, cursor);
+						case IGNITE_TNT -> {
+							igniteTntInstant(level, caster, cursor, shakeMaxDistance);
+							tntIgnited = true;
+						}
 						case IGNITE_FLAMMABLE -> {
-							if (caster == null || !level.getServer().isUnderSpawnProtection(level, above, caster)) {
-								level.setBlock(above, Blocks.FIRE.defaultBlockState(), SET_BLOCK_FLAGS);
+							BlockState fireState = Blocks.FIRE.defaultBlockState();
+							if (fireState.canSurvive(level, above)
+									&& (caster == null || !level.getServer().isUnderSpawnProtection(level, above, caster))) {
+								level.setBlock(above, fireState, SET_BLOCK_FLAGS);
 							}
 						}
 						case NONE -> {
@@ -332,12 +400,14 @@ public final class FireBallManager {
 				}
 			}
 		}
+		return tntIgnited;
 	}
 
-	private static void igniteTntInstant(ServerLevel level, ServerPlayer caster, BlockPos pos) {
+	private static void igniteTntInstant(ServerLevel level, ServerPlayer caster, BlockPos pos, double shakeMaxDistance) {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), SET_BLOCK_FLAGS);
 		PrimedTnt tnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, caster);
 		tnt.setFuse(0);
 		level.addFreshEntity(tnt);
+		FxSync.sendExplosionShake(level, Vec3.atCenterOf(pos), TNT_EXPLOSION_POWER, shakeMaxDistance);
 	}
 }

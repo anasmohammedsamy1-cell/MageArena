@@ -62,8 +62,8 @@ public final class SpellBookFx {
 			return;
 		}
 		Vec3 back = lookDir.lengthSqr() > 1e-6 ? lookDir.normalize().scale(-0.08) : new Vec3(0, 0, -0.05);
-		DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, 0.24F);
-		DustParticleOptions wind = new DustParticleOptions(WIND_RGB, 0.20F);
+		DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, ClientFxEngine.particleScale(0.24));
+		DustParticleOptions wind = new DustParticleOptions(WIND_RGB, ClientFxEngine.particleScale(0.20));
 		double ox = (level.getRandom().nextDouble() - 0.5) * 0.26;
 		double oy = (level.getRandom().nextDouble() - 0.5) * 0.10 + 0.04;
 		double oz = (level.getRandom().nextDouble() - 0.5) * 0.26;
@@ -94,7 +94,7 @@ public final class SpellBookFx {
 			case FLASH -> {
 				// Recognition flash in the target spell's colour + brief chime sparkle.
 				int count = reduceMotion ? 2 : 5 + spellLevel;
-				DustParticleOptions flashDust = new DustParticleOptions(palette.secondaryRgb(), 0.36F);
+				DustParticleOptions flashDust = new DustParticleOptions(palette.secondaryRgb(), ClientFxEngine.particleScale(0.36));
 				spawnBurst(level, bookPos, flashDust, count, 0.13, 0.025);
 				spawnBurst(level, bookPos, ParticleTypes.END_ROD, Math.max(1, count / 2), 0.09, 0.025);
 			}
@@ -102,8 +102,8 @@ public final class SpellBookFx {
 				// Rapid page flip: paper flutter sound + tiny fluttering parchment flecks + arcane ink motes.
 				level.playLocalSound(bookPos.x, bookPos.y, bookPos.z, SoundEvents.BOOK_PAGE_TURN.value(),
 						SoundSource.PLAYERS, 0.85F, 1.15F + 0.1F * spellLevel, false);
-				DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, 0.28F);
-				DustParticleOptions inkDust = new DustParticleOptions(palette.primaryRgb(), 0.26F);
+				DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, ClientFxEngine.particleScale(0.28));
+				DustParticleOptions inkDust = new DustParticleOptions(palette.primaryRgb(), ClientFxEngine.particleScale(0.26));
 				spawnBurst(level, bookPos, parchment, reduceMotion ? 3 : 6 + spellLevel * 2, 0.16, 0.03);
 				spawnBurst(level, bookPos, inkDust, reduceMotion ? 2 : 4 + spellLevel, 0.12, 0.022);
 				spawnBurst(level, bookPos, ParticleTypes.ENCHANT, 4 + spellLevel * 2, 0.14, 0.04);

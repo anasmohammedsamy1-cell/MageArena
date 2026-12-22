@@ -40,6 +40,7 @@ public final class VoiceEngine {
 	private final BooleanSupplier listenAllowed;
 	private final Consumer<String> onSpell;
 	private final Consumer<String> onUnavailable;
+	private final Consumer<String> onKeyword;
 	private final String deviceName;
 
 	private volatile State state = State.OFF;
@@ -48,12 +49,18 @@ public final class VoiceEngine {
 
 	public VoiceEngine(VoiceNatives.Models models, KeywordTable table, String deviceName, BooleanSupplier listenAllowed,
 			Consumer<String> onSpell, Consumer<String> onUnavailable) {
+		this(models, table, deviceName, listenAllowed, onSpell, onUnavailable, ignored -> {});
+	}
+
+	public VoiceEngine(VoiceNatives.Models models, KeywordTable table, String deviceName, BooleanSupplier listenAllowed,
+			Consumer<String> onSpell, Consumer<String> onUnavailable, Consumer<String> onKeyword) {
 		this.models = models;
 		this.table = table;
 		this.deviceName = deviceName;
 		this.listenAllowed = listenAllowed;
 		this.onSpell = onSpell;
 		this.onUnavailable = onUnavailable;
+		this.onKeyword = onKeyword != null ? onKeyword : ignored -> {};
 	}
 
 	public State state() {
@@ -185,6 +192,7 @@ public final class VoiceEngine {
 				KeywordSpotterResult result = spotter.getResult(stream);
 				String id = result.getKeyword();
 				if (id != null && !id.isEmpty()) {
+					onKeyword.accept(id);
 					spotter.reset(stream);
 					Optional<String> spell = router.onKeyword(id, now);
 					spell.ifPresent(onSpell);
@@ -208,9 +216,10 @@ public final class VoiceEngine {
 				enabled.add(id);
 			}
 		}
+		double sensitivity = VoiceSettings.sensitivity().multiplier();
 		return table.keywordString(enabled,
 				id -> cfg.voice.spells.get(id).boost,
-				id -> cfg.voice.spells.get(id).threshold);
+				id -> Math.max(0.05, Math.min(0.99, cfg.voice.spells.get(id).threshold * sensitivity)));
 	}
 
 	private KeywordSpotter buildSpotter() {

@@ -105,6 +105,79 @@ public final class FireBallMath {
 		};
 	}
 
+	/**
+	 * True when a block registry path is an ordinary non-flammable block (stone, cobblestone, dirt, etc.)
+	 * that Fire Ball must never ignite ("flint it") or alter.
+	 */
+	public static boolean isNonFlammableOrdinaryBlock(String blockPath) {
+		if (blockPath == null) {
+			return false;
+		}
+		return switch (blockPath) {
+			case "stone",
+					"cobblestone",
+					"mossy_cobblestone",
+					"smooth_stone",
+					"granite",
+					"polished_granite",
+					"diorite",
+					"polished_diorite",
+					"andesite",
+					"polished_andesite",
+					"tuff",
+					"polished_tuff",
+					"tuff_bricks",
+					"calcite",
+					"dripstone_block",
+					"basalt",
+					"smooth_basalt",
+					"polished_basalt",
+					"blackstone",
+					"polished_blackstone",
+					"dirt",
+					"coarse_dirt",
+					"rooted_dirt",
+					"grass_block",
+					"podzol",
+					"mycelium",
+					"mud",
+					"packed_mud",
+					"mud_bricks",
+					"clay",
+					"gravel",
+					"sandstone",
+					"smooth_sandstone",
+					"cut_sandstone",
+					"red_sandstone",
+					"smooth_red_sandstone",
+					"cut_red_sandstone",
+					"bricks",
+					"stone_bricks",
+					"mossy_stone_bricks",
+					"cracked_stone_bricks",
+					"chiseled_stone_bricks",
+					"netherrack",
+					"end_stone",
+					"end_stone_bricks",
+					"terracotta",
+					"glass",
+					"tinted_glass",
+					"iron_block",
+					"gold_block",
+					"copper_block",
+					"diamond_block",
+					"netherite_block",
+					"amethyst_block",
+					"quartz_block" -> true;
+			default -> blockPath.endsWith("_ore")
+					|| blockPath.endsWith("_terracotta")
+					|| blockPath.endsWith("_concrete")
+					|| blockPath.endsWith("_concrete_powder")
+					|| blockPath.endsWith("_stained_glass")
+					|| blockPath.endsWith("_stained_glass_pane");
+		};
+	}
+
 	/** Pure block classification table (used by FireBallManager and JUnit tests). */
 	public static BlockAction classifyBlock(String blockPath, boolean isFlammable, boolean hasAirAbove) {
 		if (blockPath == null || isIgnoredBlockId(blockPath)) {
@@ -115,7 +188,9 @@ public final class FireBallMath {
 			case "snow" -> BlockAction.MELT_AIR;
 			case "snow_block", "ice", "frosted_ice", "packed_ice" -> BlockAction.MELT_WATER;
 			case "tnt" -> BlockAction.IGNITE_TNT;
-			default -> (isFlammable && hasAirAbove) ? BlockAction.IGNITE_FLAMMABLE : BlockAction.NONE;
+			default -> (!isNonFlammableOrdinaryBlock(blockPath) && isFlammable && hasAirAbove)
+					? BlockAction.IGNITE_FLAMMABLE
+					: BlockAction.NONE;
 		};
 	}
 
@@ -135,6 +210,55 @@ public final class FireBallMath {
 	/** Advances a velocity vector by one tick of gravity. */
 	public static double[] stepVelocity(double vx, double vy, double vz, double gravityPerTick) {
 		return new double[]{vx, vy - Math.max(0.0, gravityPerTick), vz};
+	}
+
+	/** Normalized dot product between a look ray and the vector toward a candidate target ([-1..1]). */
+	public static double crosshairDot(double lookX, double lookY, double lookZ,
+			double toTargetX, double toTargetY, double toTargetZ) {
+		double lookLen = Math.sqrt(lookX * lookX + lookY * lookY + lookZ * lookZ);
+		double tgtLen = Math.sqrt(toTargetX * toTargetX + toTargetY * toTargetY + toTargetZ * toTargetZ);
+		if (lookLen < 1e-9 || tgtLen < 1e-9) {
+			return -1.0;
+		}
+		return (lookX * toTargetX + lookY * toTargetY + lookZ * toTargetZ) / (lookLen * tgtLen);
+	}
+
+	/**
+	 * Gently steers a projectile velocity vector toward a target direction, clamped to
+	 * {@code maxTurnDegrees} per tick, maintaining constant {@code speed}.
+	 */
+	public static double[] steerDirection(double vx, double vy, double vz,
+			double tx, double ty, double tz, double maxTurnDegrees, double speed) {
+		double spd = Math.max(0.0, speed);
+		double vLen = Math.sqrt(vx * vx + vy * vy + vz * vz);
+		double tLen = Math.sqrt(tx * tx + ty * ty + tz * tz);
+		if (tLen < 1e-9 || spd < 1e-9) {
+			return new double[]{vx, vy, vz};
+		}
+		double ndx = tx / tLen;
+		double ndy = ty / tLen;
+		double ndz = tz / tLen;
+		if (vLen < 1e-9) {
+			return new double[]{ndx * spd, ndy * spd, ndz * spd};
+		}
+		double cvx = vx / vLen;
+		double cvy = vy / vLen;
+		double cvz = vz / vLen;
+		double dot = Math.max(-1.0, Math.min(1.0, cvx * ndx + cvy * ndy + cvz * ndz));
+		double angle = Math.acos(dot);
+		double maxRad = Math.toRadians(Math.max(0.0, maxTurnDegrees));
+		if (angle <= maxRad || angle < 1e-6) {
+			return new double[]{ndx * spd, ndy * spd, ndz * spd};
+		}
+		double t = maxRad / angle;
+		double rx = cvx + (ndx - cvx) * t;
+		double ry = cvy + (ndy - cvy) * t;
+		double rz = cvz + (ndz - cvz) * t;
+		double rLen = Math.sqrt(rx * rx + ry * ry + rz * rz);
+		if (rLen < 1e-9) {
+			return new double[]{cvx * spd, cvy * spd, cvz * spd};
+		}
+		return new double[]{rx * spd / rLen, ry * spd / rLen, rz * spd / rLen};
 	}
 
 	/** Returns the per-tick ring trail radius for visual scaling across levels I-III. */

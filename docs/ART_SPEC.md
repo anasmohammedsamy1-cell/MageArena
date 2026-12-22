@@ -53,11 +53,12 @@ Pixels outside `0..33, 0..18` are left transparent.
 | Smoke | `textures/particle/smoke_{0..3}.png` | `16×16` | 4 | Blocky Minecraft fizzle/dark smoke puff |
 | Paper Fleck | `textures/particle/paper_fleck_{0..1}.png` | `16×16` | 2 | Fluttering cream page scrap w/ ink mark |
 | Frost | `textures/particle/frost_{0..1}.png` | `16×16` | 2 | Icy blue crystal flake (Freeze spell palette) |
-| Ember | `textures/particle/ember_{0..3}.png` | `16×16` | 4 | Orange/gold ember speck (Fire Ball spell palette) |
-| Mana Bar | `textures/gui/mana_bar_{bg,fill}.png` | `64×8`, `60×4` | 1 | Framed stone/gold HUD bar & stepped sapphire fill |
-| Mic States | `textures/gui/mic_{off,listening,hearing,heard,muted,unavailable}.png` | `16×16` | 1 | Crisp pixel mic icons (voice behavior unchanged) |
+| Ember | `textures/particle/ember_{0..3}.png` | `32×32` | 4 | Orange/gold ember speck (Fire Ball spell palette) |
+| Fire Ball Core | `textures/particle/fire_ball_core_{0..3}.png` | `32×32` | 4 | Blazing white-hot/orange/crimson Fire Ball orb (resource-pack overrideable; live flight currently renders layered glowing `DustParticleOptions` + `FLAME` synced via `FireBallVisualPayload`) |
+| Mana Bar | `textures/gui/mana_bar_{bg,fill}.png` | `128×16`, `120×8` | 1 | Framed stone/gold HUD bar & stepped sapphire fill |
+| Mic States | `textures/gui/mic_{off,listening,hearing,heard,muted,unavailable}.png` | `32×32` | 1 | Crisp pixel mic icons (voice behavior unchanged) |
 
-*Note on MC 26.4.1 runtime rendering:* All particle PNGs and `particles/*.json` definitions are shipped in the jar so resource packs can override them immediately. Client-side emitters in S03c drive colour-accurate `DustParticleOptions(rgb, scale)` + vanilla `ParticleTypes` (`END_ROD`, `ENCHANT`, `WITCH`, `POOF`, `SMOKE`, `ASH`, `SNOWFLAKE`, `FLAME`) tuned to the spec 04 per-spell palette table without needing unverified MC 26.4.1 custom particle factory hooks. Custom `SimpleParticleType` registration binding those exact PNG sheets directly to the in-world particle engine can be wired once verified via CI `javap` / client smoke testing.
+*Note on MC 26.4.1 runtime rendering:* All particle PNGs and `particles/*.json` definitions are shipped in the jar so resource packs can override them immediately. Client-side emitters in S03c/S04 drive colour-accurate `DustParticleOptions(rgb, scale)` + vanilla `ParticleTypes` (`END_ROD`, `ENCHANT`, `WITCH`, `POOF`, `SMOKE`, `ASH`, `SNOWFLAKE`, `FLAME`) scaled by `fx.particleSize` (`0.5`), while Fire Ball's visible core uses `fx.fireballScale` (`1.0`). Custom `SimpleParticleType` registration or `EntityRenderer`/`Display$ItemDisplay` rendering can be wired once verified via CI `javap` output.
 
 ## 5. Audio Policy (no audio files in S03c)
 Per human decision, **zero `.ogg` audio files are created yet**. All sounds in S03c are layered vanilla `SoundEvents` with pitch and volume variation (see `com.magearena.fx.FxSoundSpec`).

@@ -132,6 +132,12 @@ public final class MageArenaConfig {
 		public double bossDamageMultiplier = 0.5;
 		/** Fraction of direct damage applied as splash at the outer edge of the blast radius. Proposal. */
 		public double splashDamageMultiplier = 0.65;
+		/** Level III slow, straight, homing speed in blocks per tick (~1/3 of level I). Proposal. */
+		public double level3SpeedBlocksPerTick = 0.28;
+		/** Level III crosshair lock-on range in blocks. Proposal. */
+		public double level3LockRange = 32.0;
+		/** Level III maximum steering turn toward the locked target, degrees per tick. Proposal. */
+		public double level3TurnRateDegrees = 18.0;
 	}
 
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */
@@ -160,6 +166,16 @@ public final class MageArenaConfig {
 		public int particleBudgetLevel1 = 300;
 		/** Per-cast particle budget at spell level III (spec 01). */
 		public int particleBudgetLevel3 = 600;
+		/** Global particle size multiplier applied across all spell particles (rings, glow, sparks, smoke, trails). */
+		public double particleSize = 0.5;
+		/** Scale multiplier for the visible Fire Ball core orb (scaled per level). */
+		public double fireballScale = 1.0;
+		/** Dynamic MC light block level emitted by flying Fire Ball projectiles (air only). */
+		public int projectileLightLevel = 12;
+		/** Separate cap on active projectile dynamic light blocks (independent of tempBlockCapPerCast). */
+		public int projectileLightCap = 64;
+		/** Maximum distance (blocks) at which Creeper/TNT explosions triggered by Fire Ball shake the camera. */
+		public double explosionShakeMaxDistance = 48.0;
 		/** Hard cap on temporary blocks placed by one cast. Proposal: spec 01 requires a cap but gives no number. */
 		public int tempBlockCapPerCast = 2000;
 		/** Spell Book placement and motion in first person (spec 04). Blocks unless noted. Proposals, tune in game. */
@@ -167,7 +183,7 @@ public final class MageArenaConfig {
 	}
 
 	public static final class Book {
-		/** Version of the book defaults (S04 centered 2.5x 3P book = 6). Older files trigger a migration on load. */
+		/** Version of the book defaults (S04 fix pass exact defaults = 7). Older files trigger a migration on load. */
 		public int bookDefaultsVersion = 0;
 		/** Distance in front of the eye. */
 		public double forward = 1.0;
@@ -248,13 +264,13 @@ public final class MageArenaConfig {
 		public double castGlowBlend = 0.35;
 
 		/** Third-person floating book position (avatar-local), 3-axis rotation (deg), scale, and bob multiplier. */
-		public double tpX = 0.0;
+		public double tpX = 0.2;
 		public double tpY = 0.33;
-		public double tpZ = -0.41;
+		public double tpZ = -0.5;
 		public double tpRotX = -80.0;
 		public double tpRotY = -90.0;
 		public double tpRotZ = 0.0;
-		public double tpScale = 2.5;
+		public double tpScale = 1.0;
 		public double tpBobMultiplier = 1.0;
 	}
 
@@ -293,6 +309,12 @@ public final class MageArenaConfig {
 			this.phrase = phrase;
 			this.threshold = threshold;
 		}
+
+		public SpellKeyword(String phrase, double threshold, double boost) {
+			this.phrase = phrase;
+			this.threshold = threshold;
+			this.boost = boost;
+		}
 	}
 
 	/** Spell ids and phrases from spec 03. Short words get a stricter threshold (spec 03). */
@@ -300,7 +322,8 @@ public final class MageArenaConfig {
 		Map<String, SpellKeyword> m = new LinkedHashMap<>();
 		double normal = 0.25;
 		double shortWord = 0.35;
-		m.put("fire_ball", new SpellKeyword("fire ball", normal));
+		// Proposal (S04 fix pass): lower threshold and higher boost for fire_ball so compound/spoken hits trigger more reliably.
+		m.put("fire_ball", new SpellKeyword("fire ball", 0.18, 3.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
 		m.put("worm_hole", new SpellKeyword("worm", normal));
 		m.put("worm_hole_exit", new SpellKeyword("hole", shortWord));

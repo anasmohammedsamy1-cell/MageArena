@@ -36,6 +36,14 @@ public final class MageArenaClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FxEventPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
 						com.magearena.client.fx.ClientFxEngine.handle(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.ExplosionShakePayload.TYPE,
+				(payload, context) -> context.client().execute(() ->
+						com.magearena.client.fx.ScreenShakeService.triggerExplosion(
+								context.client().player, payload.power(), payload.x(), payload.y(), payload.z(),
+								com.magearena.config.ConfigManager.get().fx.explosionShakeMaxDistance)));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FireBallVisualPayload.TYPE,
+				(payload, context) -> context.client().execute(() ->
+						com.magearena.client.fx.FireBallVisualClient.handle(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
 
@@ -61,6 +69,7 @@ public final class MageArenaClient implements ClientModInitializer {
 			ClientMana.reset();
 			com.magearena.client.book.BookCastState.clear();
 			com.magearena.client.fx.ClientFxEngine.reset();
+			com.magearena.client.fx.FireBallVisualClient.clear();
 			com.magearena.client.fx.FxPreviewController.stop();
 			com.magearena.client.fx.ScreenShakeService.reset(client.player);
 			VoiceController.get().onDisconnect();
@@ -70,8 +79,12 @@ public final class MageArenaClient implements ClientModInitializer {
 			if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 				com.magearena.client.fx.FxPreviewController.tick(client);
 			}
+			com.magearena.client.fx.FireBallVisualClient.tick(client);
 			if (client.level != null && client.player != null) {
 				long now = System.nanoTime();
+				if (!com.magearena.items.SpellBook.held(client.player)) {
+					com.magearena.client.fx.ScreenShakeService.applyFrame(client.player, now);
+				}
 				boolean reduceMotion = com.magearena.config.ConfigManager.get().accessibility.reduceMotion;
 				for (var other : client.level.players()) {
 					if (other == client.player) {

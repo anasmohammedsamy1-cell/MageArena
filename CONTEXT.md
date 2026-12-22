@@ -590,4 +590,33 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Likely test-plot cause fixed in `S01SpellGameTests.magicMissileHitsZombieInFront`: moved zombie from `z = 8.5` (outside the `8×8×8` empty plot) to `z = 6.5`, added `zombie.setNoGravity(true)`, and set `maxTicks = 200` (matching `S01MissileGameTests`). Magic Missile gameplay code left untouched.
   - Still awaiting in-game human testing (`docs/checklists/S04.md`).
 
-
+## S04 Fix Pass (2026-12-22, human 8-item feedback)
+- **Defaults & config migration (`bookDefaultsVersion = 7`):**
+  - Migrated `< 7 -> 7` in `ConfigValidator` (stamped `7` in `ConfigManager`), setting all 55 exact user defaults verbatim (`tpX = 0.200`, `tpZ = -0.500`, `tpScale = 1.000`, all other params unchanged).
+  - Added FX/Fire Ball config keys: `fx.particleSize = 0.5`, `fx.fireballScale = 1.0`, `fx.projectileLightLevel = 12`, `fx.projectileLightCap = 64`, `fx.explosionShakeMaxDistance = 48.0`, and `spells.fireBall.{level3SpeedBlocksPerTick=0.28, level3LockRange=32.0, level3TurnRateDegrees=18.0}`.
+  - Exposed `FX_PARTICLE_SIZE` and `FIREBALL_SCALE` in `BookTuning` (live tuning panel, Copy values, and Save as defaults).
+- **Smooth 1P book follow:**
+  - Replaced hard sway clamp with `BookMath.softClamp` (`tanh` smooth bound), fixed first-frame `dt`, clamped `smoothTime`, cached `BOOK_POSE` (zero per-frame allocations), and kept the working `Ry(-yawFollow * yaw)` / `pitchCancelDegrees(pitch)` chain untouched.
+- **Ordinary block protection (`"flint it"` = set on fire):**
+  - Hardened `FireBallMath.isNonFlammableOrdinaryBlock` / `classifyBlock` so Fire Ball never ignites or alters stone, cobblestone, dirt, etc.; only sand/red sand → glass, snow → air, snow block/ice/frosted/packed ice → water, TNT instant ignite, and truly flammable blocks (guarded with `canSurvive`).
+- **Shaped 3×3 Spell Book recipe:**
+  - Replaced temporary shapeless recipe with `minecraft:crafting_shaped` (`" A "`, `"PPP"`, `"LLL"` using `amethyst_shard`, `paper`, `leather`).
+- **Voice improvements:**
+  - Added compound phrase `"fireball"` alongside `"fire ball"` in `tools/voice/phrases.tsv` (strictly NO `"fire"`, `"ball"`, or `"fire bowl"`). Updated `KeywordTable` for multi-phrase emission and tuned `fire_ball` voice to `threshold = 0.18`, `boost = 3.0` (`magic_missile` unchanged).
+  - Added global Sensitivity selector (`strict` `1.25×` / `balanced` `1.0×` / `sensitive` `0.75×`) in `VoiceSettings` & `VoiceOptionsScreen`, dev-only last-keyword overlay line in `BookDiagnostics`, and jar exclusions for `docs/voice-samples/` and `assets/mage_arena/voice/samples/`.
+  - CI now fetches voice assets, installs `sentencepiece`, regenerates `keywords.tsv` before tests, asserts 2 `fire_ball` rows, and uploads the `keywords-tsv` artifact. Offline recognition accuracy cannot be verified without user audio recordings.
+- **Particle size, Level III Fire Ball & dynamic light:**
+  - Applied `fx.particleSize` (`0.5`) across all `DustParticleOptions` emitters in `ClientFxEngine` (9 calls) and `SpellBookFx` (5 calls).
+  - Level III Fire Ball flies straight and slower (`0.28` blocks/tick) with gentle crosshair lock-on homing (`32.0` range, `18.0°`/tick turn limit).
+  - Added air-only `ProjectileDynamicLight` (`Blocks.LIGHT`, level `12`, separate cap `64`) with cleanup on move, removal, `ServerChunkEvents.CHUNK_UNLOAD`, and `SERVER_STOPPING`.
+- **Explosion camera shake:**
+  - Added `ExplosionShakePayload`, `ScreenShakeMath.explosionStrength`, and `ScreenShakeService.triggerExplosion` broadcast to players within `fx.explosionShakeMaxDistance` (`48.0`), strictly `0` under `reduceMotion`, deduped against `sendFireBallImpact`, with non-book fallback shake tick in `MageArenaClient`.
+- **Visible Fire Ball projectile core:**
+  - Added `FireBallVisualPayload` + `FireBallVisualClient` layered glowing orb independent of `fx.particleSize = 0.5` (visible in 1P, 3P, to other players, and via `/mage fx fire_ball <level>`).
+  - Generated 4-frame `32×32` `fire_ball_core_{0..3}.png` + `particles/fire_ball_core.json` (`64` 2× PNGs, `11` particle JSONs, `3` contact sheets). *Note:* Magic Missile's projectile core is still particles-only.
+- **Tests, CI & docs:**
+  - Added unit tests for `softClamp`, v7 migration/defaults, ordinary blocks/homing, explosion shake, and multi-phrase voice tokens, plus 4 new `S04FireBallGameTests`.
+  - Expanded CI `javap` probe (`Display$ItemDisplay`, `EntityTypes`, `EntityRenderer`, `WorldRenderEvents`, `RecipeManager`, `ServerChunkEvents`, `KeywordSpotterResult`), updated `docs/checklists/S04.md` and `docs/ART_SPEC.md`.
+- **Verification limits (honest):**
+  - Static checks passed locally (JSON, TSV, unique recipe, zero voice samples in resources, zero unscaled `DustParticleOptions`, 34 Java files delimiter-balanced, art generator exit 0).
+  - **Not verified locally** (no JDK 25, Gradle, `sentencepiece`, display, or `.git` remote): Java compilation, JUnit, GameTests, `keywords.tsv` regeneration, release jar build, and re-running `zombie-flakiness-10x` must run via GitHub Actions after pushing.

@@ -286,4 +286,90 @@ public class S04FireBallGameTests {
 		h.succeedWhen(() -> h.assertTrue(z.getHealth() < before,
 				"Fire Ball projectile must hit the zombie in front (health " + z.getHealth() + ")"));
 	}
+
+	@GameTest(structure = EMPTY)
+	public void ordinaryBlocksAreNotIgnitedOrChanged(GameTestHelper h) {
+		var level = h.getLevel();
+		BlockPos cobble = h.absolutePos(new BlockPos(2, 2, 3));
+		BlockPos stone = h.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos dirt = h.absolutePos(new BlockPos(4, 2, 3));
+		BlockPos planks = h.absolutePos(new BlockPos(3, 2, 4));
+		level.setBlock(cobble, Blocks.COBBLESTONE.defaultBlockState(), 3);
+		level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+		level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
+		level.setBlock(planks, Blocks.OAK_PLANKS.defaultBlockState(), 3);
+
+		FireBallManager.detonate(level, null, Vec3.atCenterOf(stone), 3, null, null);
+
+		h.assertTrue(level.getBlockState(cobble).is(Blocks.COBBLESTONE), "cobblestone must stay cobblestone");
+		h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "stone must stay stone");
+		h.assertTrue(level.getBlockState(dirt).is(Blocks.DIRT), "dirt must stay dirt");
+		h.assertTrue(!level.getBlockState(cobble.above()).is(Blocks.FIRE), "must not place fire on cobblestone");
+		h.assertTrue(!level.getBlockState(stone.above()).is(Blocks.FIRE), "must not place fire on stone");
+		h.assertTrue(!level.getBlockState(dirt.above()).is(Blocks.FIRE), "must not place fire on dirt");
+		h.assertTrue(level.getBlockState(planks.above()).is(Blocks.FIRE), "flammable oak planks with air above must ignite");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY)
+	public void spellBookRecipeIsShapedAndMatches(GameTestHelper h) {
+		try (var in = S04FireBallGameTests.class.getClassLoader()
+				.getResourceAsStream("data/mage_arena/recipe/spell_book.json")) {
+			h.assertTrue(in != null, "spell_book.json recipe must exist on classpath");
+			String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			h.assertTrue(json.contains("\"minecraft:crafting_shaped\""), "recipe must be crafting_shaped");
+			h.assertTrue(json.contains("\" A \""), "row 1 must be ' A '");
+			h.assertTrue(json.contains("\"PPP\""), "row 2 must be 'PPP'");
+			h.assertTrue(json.contains("\"LLL\""), "row 3 must be 'LLL'");
+			h.assertTrue(json.contains("\"minecraft:amethyst_shard\""), "key A must be amethyst_shard");
+			h.assertTrue(json.contains("\"minecraft:paper\""), "key P must be paper");
+			h.assertTrue(json.contains("\"minecraft:leather\""), "key L must be leather");
+			h.assertTrue(json.contains("\"mage_arena:spell_book\""), "result must be mage_arena:spell_book");
+		} catch (java.io.IOException e) {
+			h.fail("failed reading spell_book.json: " + e.getMessage());
+		}
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 180)
+	public void levelThreeFliesStraightAndHomesOnZombie(GameTestHelper h) {
+		FireBallManager.clear(h.getLevel().getServer());
+		ServerPlayer p = caster(h, 3, 2.5, 1.5, 0f);
+		Zombie z = still(h, EntityTypes.ZOMBIE, 3.2, 8.5);
+		float before = z.getHealth();
+		h.assertTrue(CastService.tryCast(p, FB, CastSource.DEV_CHAT) == CastResult.SUCCESS, "L3 cast must succeed");
+		h.assertTrue(FireBallManager.activeCountFor(p.getUUID()) == 1, "must spawn 1 L3 Fire Ball");
+		h.succeedWhen(() -> h.assertTrue(z.getHealth() < before,
+				"L3 straight homing Fire Ball must hit zombie near crosshair (health " + z.getHealth() + ")"));
+	}
+
+	@GameTest(structure = EMPTY)
+	public void projectileDynamicLightLeavesNoOrphanBlocks(GameTestHelper h) {
+		var level = h.getLevel();
+		var server = level.getServer();
+		com.magearena.block.ProjectileDynamicLight.clearAll(server);
+		BlockPos p1 = h.absolutePos(new BlockPos(2, 3, 2));
+		BlockPos p2 = h.absolutePos(new BlockPos(3, 3, 2));
+		BlockPos solid = h.absolutePos(new BlockPos(4, 3, 2));
+		level.setBlock(p1, Blocks.AIR.defaultBlockState(), 3);
+		level.setBlock(p2, Blocks.AIR.defaultBlockState(), 3);
+		level.setBlock(solid, Blocks.STONE.defaultBlockState(), 3);
+
+		com.magearena.block.ProjectileDynamicLight.update(level, 777, p1, 12);
+		h.assertTrue(level.getBlockState(p1).is(Blocks.LIGHT), "light block must be placed in air at p1");
+
+		com.magearena.block.ProjectileDynamicLight.update(level, 777, p2, 12);
+		h.assertTrue(level.getBlockState(p1).isAir(), "p1 must be restored to air after move");
+		h.assertTrue(level.getBlockState(p2).is(Blocks.LIGHT), "light block must move to p2");
+
+		// Air-only guard: solid block must never be replaced by light.
+		com.magearena.block.ProjectileDynamicLight.update(level, 777, solid, 12);
+		h.assertTrue(level.getBlockState(solid).is(Blocks.STONE), "solid stone must never be replaced by light");
+
+		com.magearena.block.ProjectileDynamicLight.remove(server, 777);
+		h.assertTrue(level.getBlockState(p2).isAir(), "p2 must be restored to air after remove");
+		h.assertTrue(com.magearena.block.ProjectileDynamicLight.activeCount() == 0,
+				"zero orphan projectile light entries may remain");
+		h.succeed();
+	}
 }

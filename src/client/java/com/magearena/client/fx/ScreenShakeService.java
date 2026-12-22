@@ -54,6 +54,36 @@ public final class ScreenShakeService {
 		active = true;
 	}
 
+	/** Triggers a camera shake from a Fire Ball-caused Creeper or TNT explosion. Strictly zero under {@code reduceMotion}. */
+	public static void triggerExplosion(LocalPlayer player, float power, double x, double y, double z, double maxRadius) {
+		if (player == null) {
+			return;
+		}
+		boolean reduceMotion = ConfigManager.get().accessibility.reduceMotion;
+		if (reduceMotion) {
+			return;
+		}
+		double dist = Math.sqrt(player.distanceToSqr(x, y, z));
+		double strength = ScreenShakeMath.explosionStrength(power, dist, maxRadius, false);
+		if (strength <= 1e-4) {
+			return;
+		}
+		double duration = Math.min(0.85, 0.30 + power * 0.03);
+		long now = System.nanoTime();
+		if (active) {
+			double elapsed = (now - startNanos) / 1.0e9;
+			double remaining = Math.max(0.0, 1.0 - elapsed / Math.max(1e-4, durationSeconds));
+			double currentPeak = peakStrengthDeg * remaining * remaining;
+			if (strength < currentPeak) {
+				return;
+			}
+		}
+		startNanos = now;
+		durationSeconds = duration;
+		peakStrengthDeg = strength;
+		active = true;
+	}
+
 	/**
 	 * Applies this frame's reversible shake perturbation to the local player's view angles.
 	 * Called once per frame from {@code SpellBookRenderer} (or client render tick); safely reverts on stop.

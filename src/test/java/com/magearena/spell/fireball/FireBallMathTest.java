@@ -94,4 +94,27 @@ class FireBallMathTest {
 		assertTrue(FireBallMath.ringRadiusForLevel(2) > FireBallMath.ringRadiusForLevel(1));
 		assertTrue(FireBallMath.ringRadiusForLevel(3) > FireBallMath.ringRadiusForLevel(2));
 	}
+
+	@Test
+	void ordinaryBlocksAreNeverIgnitedOrModified() {
+		for (String id : new String[]{"stone", "cobblestone", "dirt", "grass_block", "bricks", "stone_bricks", "gravel", "glass", "iron_ore"}) {
+			assertTrue(FireBallMath.isNonFlammableOrdinaryBlock(id), id + " must be classified as ordinary non-flammable");
+			assertEquals(FireBallMath.BlockAction.NONE, FireBallMath.classifyBlock(id, true, true),
+					id + " must never ignite even if isFlammable=true");
+		}
+		assertFalse(FireBallMath.isNonFlammableOrdinaryBlock("oak_planks"));
+		assertEquals(FireBallMath.BlockAction.IGNITE_FLAMMABLE, FireBallMath.classifyBlock("oak_planks", true, true));
+	}
+
+	@Test
+	void crosshairDotAndSteeringMaintainSpeedAndClampTurn() {
+		assertEquals(1.0, FireBallMath.crosshairDot(0, 0, 1, 0, 0, 5), 1e-6);
+		assertEquals(0.0, FireBallMath.crosshairDot(0, 0, 1, 1, 0, 0), 1e-6);
+
+		double[] steered = FireBallMath.steerDirection(0.0, 0.0, 0.28, 1.0, 0.0, 0.0, 18.0, 0.28);
+		double speed = Math.sqrt(steered[0] * steered[0] + steered[1] * steered[1] + steered[2] * steered[2]);
+		assertEquals(0.28, speed, 1e-6);
+		double angleDeg = Math.toDegrees(Math.acos(steered[2] / speed));
+		assertTrue(angleDeg > 10.0 && angleDeg <= 19.0, "turn should be gently clamped near 18 deg, got " + angleDeg);
+	}
 }

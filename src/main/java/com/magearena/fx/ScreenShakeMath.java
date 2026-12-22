@@ -27,6 +27,19 @@ public final class ScreenShakeMath {
 	}
 
 	/**
+	 * Effective screen-shake strength in degrees for a Creeper or TNT explosion of {@code power}
+	 * at {@code distanceBlocks}. Strictly zero when {@code reduceMotion} is true or outside {@code maxRadius}.
+	 */
+	public static double explosionStrength(double power, double distanceBlocks, double maxRadius,
+			boolean reduceMotion) {
+		if (reduceMotion || power <= 0.0) {
+			return 0.0;
+		}
+		double peak = Math.min(8.0, power * 0.45);
+		return peak * distanceFactor(distanceBlocks, maxRadius);
+	}
+
+	/**
 	 * Decaying shake offset in degrees at {@code elapsedSeconds} inside {@code durationSeconds}.
 	 * Returns {@code {yawDeg, pitchDeg, rollDeg}}. Strictly zero under {@code reduceMotion}.
 	 */

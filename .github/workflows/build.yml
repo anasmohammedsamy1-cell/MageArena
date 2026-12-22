@@ -30,6 +30,20 @@ jobs:
         with:
           gradle-version: 9.8.2
 
+      - name: Fetch pinned voice assets & regenerate keywords.tsv (with fire ball + fireball)
+        run: |
+          gradle fetchVoiceAssets --no-daemon
+          python3 -m pip install --quiet "sentencepiece>=0.2.0,<0.3"
+          KWS_DIR="build/voice-cache/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
+          python3 tools/voice/generate_keywords.py "$KWS_DIR"
+          echo "=== Regenerated keywords.tsv ==="
+          cat src/main/resources/assets/mage_arena/voice/keywords.tsv
+          FB_COUNT=$(grep -c '^fire_ball	' src/main/resources/assets/mage_arena/voice/keywords.tsv || true)
+          if [ "$FB_COUNT" -ne 2 ]; then
+            echo "ERROR: expected exactly 2 fire_ball rows in keywords.tsv, got $FB_COUNT"
+            exit 1
+          fi
+
       - name: Run JUnit unit tests
         run: gradle test --no-daemon
 
@@ -72,9 +86,9 @@ jobs:
               exit 1
             fi
 
-            # Ensure no test or gametest classes slipped into any shipped jar.
-            if grep -E '(gametest|junit|org/junit|Test\.class)' "$CONTENTS"; then
-              echo "ERROR: test/gametest classes found in ${variant} jar!"
+            # Ensure no test, gametest, or voice-sample files slipped into any shipped jar.
+            if grep -E '(gametest|junit|org/junit|Test\.class|voice-samples|voice/samples)' "$CONTENTS"; then
+              echo "ERROR: test/gametest/voice-sample files found in ${variant} jar!"
               exit 1
             fi
 
@@ -110,11 +124,14 @@ jobs:
               "assets/mage_arena/textures/particle/paper_fleck_0.png" \
               "assets/mage_arena/textures/particle/frost_0.png" \
               "assets/mage_arena/textures/particle/ember_0.png" \
+              "assets/mage_arena/textures/particle/fire_ball_core_0.png" \
               "assets/mage_arena/textures/gui/mana_bar_bg.png" \
               "assets/mage_arena/textures/gui/mana_bar_fill.png" \
               "assets/mage_arena/textures/gui/mic_listening.png" \
               "assets/mage_arena/particles/magic_missile.json" \
+              "assets/mage_arena/particles/fire_ball_core.json" \
               "assets/mage_arena/voice/variant.properties" \
+              "assets/mage_arena/voice/keywords.tsv" \
               "data/mage_arena/tags/entity_type/bosses.json" \
               "data/mage_arena/tags/entity_type/nether_mobs.json" \
               "data/mage_arena/recipe/spell_book.json"; do
@@ -143,6 +160,7 @@ jobs:
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_spell_pages_8x.png delivery-out/contact_sheet_spell_pages_8x.png 2>/dev/null || true
+          cp src/main/resources/assets/mage_arena/voice/keywords.tsv delivery-out/keywords.tsv 2>/dev/null || true
 
       - name: Upload Universal jar (Windows x64, Linux x64, macOS Intel + ARM)
         if: always()
@@ -198,6 +216,14 @@ jobs:
         with:
           name: junit-reports
           path: build/test-results/test/**
+          if-no-files-found: warn
+
+      - name: Upload regenerated keywords.tsv
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keywords-tsv
+          path: src/main/resources/assets/mage_arena/voice/keywords.tsv
           if-no-files-found: warn
 
   gametest-batches:
@@ -256,10 +282,14 @@ jobs:
               net.minecraft.world.level.gamerules.GameRules \
               net.minecraft.world.entity.monster.Creeper \
               net.minecraft.world.entity.item.PrimedTnt \
+              'net.minecraft.world.entity.Display$ItemDisplay' \
+              net.minecraft.world.entity.EntityTypes \
+              net.minecraft.world.item.crafting.RecipeManager \
               net.minecraft.server.level.ServerLevel \
               net.minecraft.sounds.SoundEvents \
               net.minecraft.client.model.object.book.BookModel \
               'net.minecraft.client.model.object.book.BookModel$State' \
+              net.minecraft.client.renderer.entity.EntityRenderer \
               net.minecraft.client.renderer.entity.player.AvatarRenderer \
               net.minecraft.client.renderer.entity.state.AvatarRenderState \
               net.minecraft.client.renderer.entity.state.HumanoidRenderState \
@@ -270,6 +300,17 @@ jobs:
           else
             echo "Could not locate Minecraft jar in Gradle cache" >> api-probe/signatures.txt
           fi
+          SHERPA_JAR=$(find build/voice-cache -name "sherpa-onnx-jvm-*.jar" 2>/dev/null | head -1 || true)
+          if [ -n "$SHERPA_JAR" ]; then
+            echo "=== com.k2fsa.sherpa.onnx.KeywordSpotterResult ===" >> api-probe/signatures.txt
+            javap -s -cp "$SHERPA_JAR" com.k2fsa.sherpa.onnx.KeywordSpotterResult >> api-probe/signatures.txt 2>&1 || true
+          fi
+          FAPI_JAR=$(find .gradle ~/.gradle -name "fabric-api-*.jar" -o -name "fabric-lifecycle-events-v1-*.jar" -o -name "fabric-rendering-v1-*.jar" 2>/dev/null | head -5 || true)
+          for j in $FAPI_JAR; do
+            echo "=== $j ===" >> api-probe/signatures.txt
+            javap -s -cp "$j" net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents >> api-probe/signatures.txt 2>&1 || true
+            javap -s -cp "$j" net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents >> api-probe/signatures.txt 2>&1 || true
+          done
 
       - name: Upload GameTest batch logs (${{ matrix.batch.name }})
         if: always()

@@ -17,11 +17,11 @@ public final class ConfigValidator {
 	 */
 	public static List<String> migrateBook(MageArenaConfig c) {
 		List<String> warnings = new ArrayList<>();
-		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 6) {
-			warnings.add("fx.book values from an earlier build were reset to the S04 defaults "
-					+ "(centered 2.5x third-person floating book); other sections are unchanged");
+		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 7) {
+			warnings.add("fx.book values from an earlier build were reset to the S04 fix-pass defaults (v7: "
+					+ "tp_x=0.200, tp_z=-0.500, tp_scale=1.000); other sections are unchanged");
 			c.fx.book = new MageArenaConfig.Book();
-			c.fx.book.bookDefaultsVersion = 6;
+			c.fx.book.bookDefaultsVersion = 7;
 		}
 		return warnings;
 	}
@@ -112,12 +112,20 @@ public final class ConfigValidator {
 		fb.selfDamageReduction = clampDouble("spells.fireBall.selfDamageReduction", fb.selfDamageReduction, 0.0, 1.0, warnings);
 		fb.bossDamageMultiplier = clampDouble("spells.fireBall.bossDamageMultiplier", fb.bossDamageMultiplier, 0.0, 1.0, warnings);
 		fb.splashDamageMultiplier = clampDouble("spells.fireBall.splashDamageMultiplier", fb.splashDamageMultiplier, 0.0, 1.0, warnings);
+		fb.level3SpeedBlocksPerTick = clampDouble("spells.fireBall.level3SpeedBlocksPerTick", fb.level3SpeedBlocksPerTick, 0.05, 2.0, warnings);
+		fb.level3LockRange = clampDouble("spells.fireBall.level3LockRange", fb.level3LockRange, 1.0, 64.0, warnings);
+		fb.level3TurnRateDegrees = clampDouble("spells.fireBall.level3TurnRateDegrees", fb.level3TurnRateDegrees, 0.0, 90.0, warnings);
 
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);
 		c.combat.cooldownMultiplierFloor = clampDouble("combat.cooldownMultiplierFloor", c.combat.cooldownMultiplierFloor, 0.5, 1.0, warnings);
 
 		c.fx.particleBudgetLevel1 = clampInt("fx.particleBudgetLevel1", c.fx.particleBudgetLevel1, 0, 5000, warnings);
+		c.fx.particleSize = clampDouble("fx.particleSize", c.fx.particleSize, 0.05, 4.0, warnings);
+		c.fx.fireballScale = clampDouble("fx.fireballScale", c.fx.fireballScale, 0.2, 4.0, warnings);
+		c.fx.projectileLightLevel = clampInt("fx.projectileLightLevel", c.fx.projectileLightLevel, 0, 15, warnings);
+		c.fx.projectileLightCap = clampInt("fx.projectileLightCap", c.fx.projectileLightCap, 0, 512, warnings);
+		c.fx.explosionShakeMaxDistance = clampDouble("fx.explosionShakeMaxDistance", c.fx.explosionShakeMaxDistance, 1.0, 128.0, warnings);
 		c.fx.book.forward = clampDouble("fx.book.forward", c.fx.book.forward, 0.1, 2.5, warnings);
 		c.fx.book.right = clampDouble("fx.book.right", c.fx.book.right, -1.5, 1.5, warnings);
 		c.fx.book.down = clampDouble("fx.book.down", c.fx.book.down, -1.5, 1.5, warnings);

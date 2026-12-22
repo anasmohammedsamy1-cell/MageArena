@@ -20,6 +20,8 @@ public final class VoiceController {
 	private VoiceEngine engine;
 	private volatile boolean windowFocused = true;
 	private volatile long heardUntil;
+	private volatile String lastKeyword = "";
+	private volatile long lastDetectedAtMs;
 
 	private VoiceController() {
 	}
@@ -58,7 +60,7 @@ public final class VoiceController {
 		try {
 			KeywordTable table = KeywordTable.loadBundled();
 			engine = new VoiceEngine(natives.models(), table, VoiceSettings.device(), this::listenAllowed,
-					this::onSpell, this::fail);
+					this::onSpell, this::fail, this::onKeyword);
 			engine.start();
 		} catch (java.io.IOException | RuntimeException e) {
 			MageArena.LOGGER.error("Voice: could not start", e);
@@ -97,6 +99,21 @@ public final class VoiceController {
 	/** Engine state after a short flash on a recognized spell (for the HUD). */
 	public boolean justHeard() {
 		return System.currentTimeMillis() < heardUntil;
+	}
+
+	/** Last recognized keyword id (dev diagnostics only). */
+	public String lastKeyword() {
+		return lastKeyword;
+	}
+
+	/** Epoch millis when the last keyword was recognized (dev diagnostics only). */
+	public long lastDetectedAtMs() {
+		return lastDetectedAtMs;
+	}
+
+	private void onKeyword(String keywordId) {
+		lastKeyword = keywordId == null ? "" : keywordId;
+		lastDetectedAtMs = System.currentTimeMillis();
 	}
 
 	private boolean listenAllowed() {

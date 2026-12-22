@@ -18,6 +18,20 @@ public final class BookMath {
 	}
 
 	/**
+	 * Smooth asymptotic soft limit: nearly linear near zero and smoothly approaches +/-max without snapping.
+	 * Returns 0 when {@code max <= 0}.
+	 */
+	public static double softClamp(double value, double max) {
+		if (max <= 0.0 || !Double.isFinite(max)) {
+			return 0.0;
+		}
+		if (!Double.isFinite(value)) {
+			return 0.0;
+		}
+		return max * Math.tanh(value / max);
+	}
+
+	/**
 	 * World-space offset from the player's eye position to the floating Spell Book, given player yaw in degrees
 	 * (Minecraft convention: yaw 0 looks along +Z, yaw 90 looks along -X) and the tuned fx.book offsets.
 	 * Forward points in front of the player, right points to the player's right, and up is hover - down.

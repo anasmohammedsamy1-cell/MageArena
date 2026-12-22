@@ -164,6 +164,7 @@ public final class BookDiagnostics {
 						+ ", hold marker " + onOff(calibrationMarker) + ", hide hand " + onOff(hideHand),
 				String.format(Locale.ROOT, "follow: yaw %.2f, pitch %.2f (camera-attached basis, see CONTEXT.md)",
 						BookTuning.get(BookTuning.Param.YAW_FOLLOW), BookTuning.get(BookTuning.Param.PITCH_FOLLOW)),
+				voiceDiagLine(),
 		};
 		for (int i = 0; i < lines.length; i++) {
 			graphics.text(mc.font, lines[i], x, y + i * lineH, color, true);
@@ -181,6 +182,17 @@ public final class BookDiagnostics {
 			graphics.fill(bx, graphBottom - barH, bx + 1, graphBottom, barColor);
 		}
 		graphics.text(mc.font, "graph: 120 frames, 33 ms = full height", x, graphBottom + 3, 0xFFB0C8FF, true);
+	}
+
+	private static String voiceDiagLine() {
+		com.magearena.voice.VoiceController vc = com.magearena.voice.VoiceController.get();
+		String last = vc.lastKeyword();
+		String shown = (last == null || last.isEmpty()) ? "none" : last;
+		long at = vc.lastDetectedAtMs();
+		String age = at == 0L ? "" : String.format(Locale.ROOT, " (%.1fs ago)",
+				Math.max(0.0, (System.currentTimeMillis() - at) / 1000.0));
+		return "voice: sens " + com.magearena.voice.VoiceSettings.sensitivity().name().toLowerCase(Locale.ROOT)
+				+ ", last keyword: " + shown + age;
 	}
 
 	private static String onOff(boolean v) {

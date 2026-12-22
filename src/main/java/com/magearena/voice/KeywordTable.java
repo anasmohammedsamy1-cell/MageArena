@@ -24,15 +24,23 @@ import java.util.function.ToDoubleFunction;
 public final class KeywordTable {
 	public static final String RESOURCE = "assets/mage_arena/voice/keywords.tsv";
 
-	private final Map<String, String> tokensById;
+	private final Map<String, List<String>> tokensById;
 
-	private KeywordTable(Map<String, String> tokensById) {
-		this.tokensById = Collections.unmodifiableMap(tokensById);
+	private KeywordTable(Map<String, List<String>> tokensById) {
+		Map<String, List<String>> copy = new LinkedHashMap<>();
+		for (Map.Entry<String, List<String>> e : tokensById.entrySet()) {
+			copy.put(e.getKey(), Collections.unmodifiableList(new ArrayList<>(e.getValue())));
+		}
+		this.tokensById = Collections.unmodifiableMap(copy);
 	}
 
-	/** Parses rows of {@code <id><TAB><pieces>}. Lines starting with '#' and blank lines are skipped. */
+	/**
+	 * Parses rows of {@code <id><TAB><pieces>}. Multiple rows with the same id are supported (e.g.
+	 * {@code fire_ball} matching both {@code "fire ball"} and {@code "fireball"}). Lines starting
+	 * with '#' and blank lines are skipped.
+	 */
 	public static KeywordTable parse(List<String> lines) {
-		Map<String, String> rows = new LinkedHashMap<>();
+		Map<String, List<String>> rows = new LinkedHashMap<>();
 		for (String raw : lines) {
 			String line = raw.strip();
 			if (line.isEmpty() || line.startsWith("#")) {
@@ -50,8 +58,9 @@ public final class KeywordTable {
 			if (pieces.indexOf(':') >= 0 || pieces.indexOf('#') >= 0 || pieces.indexOf('@') >= 0 || pieces.indexOf('/') >= 0) {
 				throw new IllegalArgumentException("keyword pieces must not contain : # @ /: " + id);
 			}
-			if (rows.put(id, pieces) != null) {
-				throw new IllegalArgumentException("duplicate keyword id: " + id);
+			List<String> variants = rows.computeIfAbsent(id, k -> new ArrayList<>());
+			if (!variants.contains(pieces)) {
+				variants.add(pieces);
 			}
 		}
 		if (rows.isEmpty()) {
@@ -75,24 +84,35 @@ public final class KeywordTable {
 	}
 
 	public Optional<String> pieces(String id) {
-		return Optional.ofNullable(tokensById.get(id));
+		List<String> list = tokensById.get(id);
+		return (list == null || list.isEmpty()) ? Optional.empty() : Optional.of(list.get(0));
+	}
+
+	/** Returns all BPE piece variants registered for {@code id}. */
+	public List<String> allPieces(String id) {
+		List<String> list = tokensById.get(id);
+		return list == null ? List.of() : list;
 	}
 
 	/**
-	 * sherpa-onnx keyword string for the given ids, one entry each, joined by '/'. Boost and threshold come from the
-	 * supplied functions (config, times the client sensitivity). The result is passed to {@code createStream}, with an
-	 * empty keywords file in the spotter config (checked in the offline harness: per-stream keywords only work then).
+	 * sherpa-onnx keyword string for the given ids, emitting one entry per phrase variant, joined by '/'.
+	 * Boost and threshold come from the supplied functions (config, times the client sensitivity). The result
+	 * is passed to {@code createStream}, with an empty keywords file in the spotter config (checked in the offline
+	 * harness: per-stream keywords only work then).
 	 */
 	public String keywordString(Collection<String> enabledIds, ToDoubleFunction<String> boostOf,
 			ToDoubleFunction<String> thresholdOf) {
 		List<String> entries = new ArrayList<>();
 		for (String id : enabledIds) {
-			String pieces = tokensById.get(id);
-			if (pieces == null) {
+			List<String> variants = tokensById.get(id);
+			if (variants == null || variants.isEmpty()) {
 				continue;
 			}
-			entries.add(String.format(Locale.ROOT, "%s :%.2f #%.3f @%s", pieces, boostOf.applyAsDouble(id),
-					thresholdOf.applyAsDouble(id), id));
+			double boost = boostOf.applyAsDouble(id);
+			double threshold = thresholdOf.applyAsDouble(id);
+			for (String pieces : variants) {
+				entries.add(String.format(Locale.ROOT, "%s :%.2f #%.3f @%s", pieces, boost, threshold, id));
+			}
 		}
 		return String.join("/", entries);
 	}

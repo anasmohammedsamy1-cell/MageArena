@@ -45,6 +45,8 @@ public final class SpellBookRenderer {
 
 	/** This frame's attachment (book frame). Reset every frame by submitFirstPerson. */
 	private static final PoseStack ATTACH = new PoseStack();
+	/** Cached book pose stack (reused every frame to avoid allocation). */
+	private static final PoseStack BOOK_POSE = new PoseStack();
 	/** This frame's book matrix, copied for the pivot check. */
 	private static final Matrix4f BOOK_MAT = new Matrix4f();
 	private static final Vector3f PIVOT_TMP = new Vector3f();
@@ -76,6 +78,7 @@ public final class SpellBookRenderer {
 			}
 			com.magearena.client.fx.ScreenShakeService.applyFrame(player, start);
 			springInit = false;
+			lastNanos = 0L;
 			lastLevel = null;
 			attachReady = false;
 			return;
@@ -83,6 +86,7 @@ public final class SpellBookRenderer {
 		BookCastState.setHeld(player.getId(), true, start);
 		if (mc.level != lastLevel) {
 			springInit = false;
+			lastNanos = 0L;
 			lastLevel = mc.level;
 			com.magearena.client.fx.ScreenShakeService.reset(player);
 		}
@@ -113,19 +117,24 @@ public final class SpellBookRenderer {
 		float z = (float) -BookTuning.get(BookTuning.Param.FORWARD);
 
 		// Camera turn: the camera's own yaw and pitch for this frame, through a critically damped spring.
+		// Steady-state follow (yaw_follow / pitch_follow) stays separate from spring smoothing (sway_smooth_time).
 		float yaw = player.getYRot();
 		float pitch = player.getXRot();
-		double smoothTime = BookTuning.get(BookTuning.Param.SWAY_SMOOTH_TIME);
+		double smoothTime = Math.max(0.01, BookTuning.get(BookTuning.Param.SWAY_SMOOTH_TIME));
 		double maxSway = BookTuning.get(BookTuning.Param.SWAY_MAX_DEGREES);
-		if (!springInit) {
+		double dt;
+		if (!springInit || lastNanos == 0L) {
 			yawPos = yaw;
 			yawVel = 0.0;
 			pitchPos = pitch;
 			pitchVel = 0.0;
+			lastNanos = start;
 			springInit = true;
+			dt = 0.0;
+		} else {
+			dt = Math.min(MAX_STEP_SECONDS, Math.max(0.0, (start - lastNanos) / 1.0e9));
+			lastNanos = start;
 		}
-		double dt = Math.min(MAX_STEP_SECONDS, Math.max(0.0, (start - lastNanos) / 1.0e9));
-		lastNanos = start;
 		double yawTarget = yawPos + Mth.wrapDegrees(yaw - yawPos);
 		smoothDamp(yawPos, yawTarget, yawVel, smoothTime, dt);
 		yawPos = outPos;
@@ -133,9 +142,10 @@ public final class SpellBookRenderer {
 		smoothDamp(pitchPos, pitch, pitchVel, smoothTime, dt);
 		pitchPos = outPos;
 		pitchVel = outVel;
-		float factor = (float) BookTuning.get(BookTuning.Param.SWAY);
-		float swayYaw = clampSway(-Mth.wrapDegrees((float) (yaw - yawPos)) * factor, maxSway);
-		float swayPitch = clampSway(-(float) (pitch - pitchPos) * factor, maxSway);
+		double factor = BookTuning.get(BookTuning.Param.SWAY);
+		// Soft asymptotic limit replaces hard clamp so turning fast never snaps at +/-sway_max_degrees.
+		float swayYaw = (float) BookMath.softClamp(-Mth.wrapDegrees((float) (yaw - yawPos)) * factor, maxSway);
+		float swayPitch = (float) BookMath.softClamp(-(pitch - pitchPos) * factor, maxSway);
 
 		// The one attachment matrix of this frame (hand and book share it rigidly; hand NEVER dips or translates).
 		ATTACH.setIdentity();
@@ -155,7 +165,8 @@ public final class SpellBookRenderer {
 		}
 
 		// The book: the attachment, slide-up + 45deg Z-axis entry rotation, then 3-axis rotation (X tilt + cast recoil, Y, Z) and scale.
-		PoseStack bookPose = new PoseStack();
+		BOOK_POSE.setIdentity();
+		PoseStack bookPose = BOOK_POSE;
 		bookPose.last().set(ATTACH.last());
 		float entryY = (float) com.magearena.fx.BookVisualMath.entrySlideY(holdOpen, reduceMotion);
 		float entryZDeg = (float) com.magearena.fx.BookVisualMath.entryTiltZDegrees(holdOpen, reduceMotion);
@@ -290,9 +301,5 @@ public final class SpellBookRenderer {
 		double temp = (velocity + omega * change) * dt;
 		outVel = (velocity - omega * temp) * decay;
 		outPos = target + (change + temp) * decay;
-	}
-
-	private static float clampSway(float degrees, double max) {
-		return (float) Math.max(-max, Math.min(max, degrees));
 	}
 }

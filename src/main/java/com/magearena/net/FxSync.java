@@ -20,6 +20,8 @@ public final class FxSync {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(FxEventPayload.TYPE, FxEventPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxPreviewPayload.TYPE, FxPreviewPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ExplosionShakePayload.TYPE, ExplosionShakePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FireBallVisualPayload.TYPE, FireBallVisualPayload.CODEC);
 	}
 
 	public static void sendCastBook(ServerPlayer caster, String spellId, int level, Vec3 bookPos, Vec3 dir, boolean helix) {
@@ -73,6 +75,49 @@ public final class FxSync {
 				bookPos.x, bookPos.y, bookPos.z,
 				0.0, 0.0, 0.0,
 				caster.getId(), FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	/** Sends a single explosion shake event to every player within {@code maxRadius} blocks. */
+	public static void sendExplosionShake(ServerLevel world, Vec3 pos, float power, double maxRadius) {
+		if (world == null || power <= 0.0F || maxRadius <= 0.0) {
+			return;
+		}
+		ExplosionShakePayload payload = new ExplosionShakePayload(pos.x, pos.y, pos.z, power);
+		try {
+			double maxSq = maxRadius * maxRadius;
+			for (ServerPlayer player : world.players()) {
+				if (player.connection == null || !ServerPlayNetworking.canSend(player, ExplosionShakePayload.TYPE)) {
+					continue;
+				}
+				if (player.position().distanceToSqr(pos) <= maxSq) {
+					ServerPlayNetworking.send(player, payload);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
+	}
+
+	/** Broadcasts a Fire Ball projectile visual spawn/update/remove packet to nearby players. */
+	public static void sendFireBallVisual(ServerLevel world, int id, int spellLevel, Vec3 pos, Vec3 vel, boolean alive) {
+		if (world == null) {
+			return;
+		}
+		FireBallVisualPayload payload = new FireBallVisualPayload(
+				id, spellLevel, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, alive);
+		try {
+			double maxSq = BROADCAST_RADIUS * BROADCAST_RADIUS;
+			for (ServerPlayer player : world.players()) {
+				if (player.connection == null || !ServerPlayNetworking.canSend(player, FireBallVisualPayload.TYPE)) {
+					continue;
+				}
+				if (!alive || player.position().distanceToSqr(pos) <= maxSq) {
+					ServerPlayNetworking.send(player, payload);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
 	}
 
 	public static void broadcastAround(ServerLevel world, Vec3 pos, FxEventPayload payload) {

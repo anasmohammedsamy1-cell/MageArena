@@ -81,7 +81,7 @@ public final class ClientFxEngine {
 		}
 		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(spellId);
 		SpellBookVfxSpec.Entry spec = SpellBookVfxSpec.forSpell(spellId);
-		DustParticleOptions dust = new DustParticleOptions(palette.secondaryRgb(), 0.22F);
+		DustParticleOptions dust = new DustParticleOptions(palette.secondaryRgb(), particleScale(0.22));
 		level.addParticle(dust, pos.x + jitter(level, 0.24), pos.y + jitter(level, 0.16),
 				pos.z + jitter(level, 0.24), 0.0, Math.max(0.004, spec.riseSpeed() * 0.25), 0.0);
 		if (allowed >= 2) {
@@ -105,8 +105,8 @@ public final class ClientFxEngine {
 		long now = System.nanoTime();
 		double phase = (now / 1.0e9) * 3.8;
 
-		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.36 * tier.glowScale()));
-		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.30 * tier.glowScale()));
+		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), particleScale(0.36 * tier.glowScale()));
+		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), particleScale(0.30 * tier.glowScale()));
 		ParticleOptions accentA = resolveAccent(spec.primaryAccent());
 		ParticleOptions accentB = resolveAccent(spec.secondaryAccent());
 
@@ -220,9 +220,9 @@ public final class ClientFxEngine {
 		long now = System.nanoTime();
 		double phase = (now / 1.0e9) * 3.2;
 
-		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.38 * tier.glowScale()));
-		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.30 * tier.glowScale()));
-		DustParticleOptions coreWhite = new DustParticleOptions(0xF5E6FF, (float) (0.24 * tier.glowScale()));
+		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), particleScale(0.38 * tier.glowScale()));
+		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), particleScale(0.30 * tier.glowScale()));
+		DustParticleOptions coreWhite = new DustParticleOptions(0xF5E6FF, particleScale(0.24 * tier.glowScale()));
 
 		switch (kind) {
 			case CAST_BOOK -> {
@@ -249,7 +249,7 @@ public final class ClientFxEngine {
 					if (allowed <= 0) {
 						return;
 					}
-					DustParticleOptions ember = new DustParticleOptions(0xFF4500, (float) (0.34 * tier.glowScale()));
+					DustParticleOptions ember = new DustParticleOptions(0xFF4500, particleScale(0.34 * tier.glowScale()));
 					level.addParticle(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 0, 0.01, 0);
 					if (allowed >= 2) {
 						level.addParticle(ParticleTypes.SMOKE, pos.x, pos.y + 0.05, pos.z, 0, 0.02, 0);
@@ -342,8 +342,8 @@ public final class ClientFxEngine {
 			}
 			case FIREBALL_IMPACT -> {
 				// S04 Fire Ball impact: explosion puff, flame shards, smoke, orange/red glowing rings, and level-scaled shake.
-				DustParticleOptions redCore = new DustParticleOptions(0xD92B04, (float) (0.48 * tier.glowScale()));
-				DustParticleOptions orangeRing = new DustParticleOptions(0xFF7B00, (float) (0.42 * tier.glowScale()));
+				DustParticleOptions redCore = new DustParticleOptions(0xD92B04, particleScale(0.48 * tier.glowScale()));
+				DustParticleOptions orangeRing = new DustParticleOptions(0xFF7B00, particleScale(0.42 * tier.glowScale()));
 				int rings = com.magearena.spell.fireball.FireBallMath.ringCountForLevel(spellLevel);
 				if (!reduceMotion) {
 					double baseRadius = 0.85 + (tier.level() - 1) * 0.55;
@@ -439,6 +439,12 @@ public final class ClientFxEngine {
 			case ASH -> ParticleTypes.ASH;
 			case POOF -> ParticleTypes.POOF;
 		};
+	}
+
+	/** Scales a dust particle size by the global tunable {@code fx.particleSize} (default 0.5). */
+	public static float particleScale(double baseSize) {
+		double mul = ConfigManager.get().fx.particleSize;
+		return (float) Math.max(0.05, Math.min(4.0, baseSize * mul));
 	}
 
 	private static int reserve(int requested, int budget, double dist, long now) {

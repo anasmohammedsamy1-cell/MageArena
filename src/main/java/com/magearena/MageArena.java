@@ -1,6 +1,7 @@
 package com.magearena;
 
 import com.magearena.block.BookDynamicLight;
+import com.magearena.block.ProjectileDynamicLight;
 import com.magearena.block.TempBlocks;
 import com.magearena.config.ConfigManager;
 import com.magearena.core.LocalizedMessages;
@@ -19,6 +20,7 @@ import com.magearena.items.SpellBook;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -59,10 +61,13 @@ public final class MageArena implements ModInitializer {
 			CastService.forget(handler.getPlayer());
 			VoiceNetworking.forget(handler.getPlayer());
 		});
+		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
+				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos().toLong()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			BookDynamicLight.clearAll(server);
+			ProjectileDynamicLight.clearAll(server);
 			MissileManager.clear();
-			FireBallManager.clear();
+			FireBallManager.clear(server);
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
 				ConfigManager.tunables().size(), SpellRegistry.all().size());

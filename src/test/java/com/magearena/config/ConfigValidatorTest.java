@@ -42,10 +42,22 @@ class ConfigValidatorTest {
 	}
 
 	@Test
-	void fireBallAndCenteredThirdPersonBookDefaultsMatchS04() {
+	void fireBallAndThirdPersonBookDefaultsMatchS04FixPassV7() {
 		MageArenaConfig c = new MageArenaConfig();
-		assertEquals(0.0, c.fx.book.tpX, 1e-6, "3P book must be centered in front of the player");
-		assertEquals(2.5, c.fx.book.tpScale, 1e-6, "3P book scale must be 2.5x");
+		assertEquals(7, c.fx.book.bookDefaultsVersion);
+		assertEquals(0.2, c.fx.book.tpX, 1e-6, "v7 3P book tpX must be 0.200");
+		assertEquals(0.33, c.fx.book.tpY, 1e-6, "v7 3P book tpY must be 0.330");
+		assertEquals(-0.5, c.fx.book.tpZ, 1e-6, "v7 3P book tpZ must be -0.500");
+		assertEquals(-80.0, c.fx.book.tpRotX, 1e-6, "v7 3P book tpRotX must be -80.000");
+		assertEquals(-90.0, c.fx.book.tpRotY, 1e-6, "v7 3P book tpRotY must be -90.000");
+		assertEquals(1.0, c.fx.book.tpScale, 1e-6, "v7 3P book tpScale must be 1.000");
+
+		assertEquals(0.5, c.fx.particleSize, 1e-6);
+		assertEquals(1.0, c.fx.fireballScale, 1e-6);
+		assertEquals(12, c.fx.projectileLightLevel);
+		assertEquals(64, c.fx.projectileLightCap);
+		assertEquals(48.0, c.fx.explosionShakeMaxDistance, 1e-6);
+
 		assertEquals(20, c.spells.fireBall.manaCost);
 		assertEquals(5.0, c.spells.fireBall.cooldownSeconds, 1e-6);
 		assertEquals(16.0, c.spells.fireBall.directDamage, 1e-6);
@@ -56,13 +68,23 @@ class ConfigValidatorTest {
 		assertEquals(8.0, c.spells.fireBall.creeperPowerLevel1, 1e-6);
 		assertEquals(10.0, c.spells.fireBall.creeperPowerLevel2, 1e-6);
 		assertEquals(12.0, c.spells.fireBall.creeperPowerLevel3, 1e-6);
+		assertEquals(0.28, c.spells.fireBall.level3SpeedBlocksPerTick, 1e-6);
+		assertEquals(32.0, c.spells.fireBall.level3LockRange, 1e-6);
+		assertEquals(18.0, c.spells.fireBall.level3TurnRateDegrees, 1e-6);
 
-		c.fx.book.bookDefaultsVersion = 5;
-		c.fx.book.tpX = 0.55;
-		c.fx.book.tpScale = 0.62;
+		assertEquals(0.18, c.voice.spells.get("fire_ball").threshold, 1e-6);
+		assertEquals(3.0, c.voice.spells.get("fire_ball").boost, 1e-6);
+		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6);
+		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6);
+
+		c.fx.book.bookDefaultsVersion = 6;
+		c.fx.book.tpX = 0.0;
+		c.fx.book.tpZ = -0.41;
+		c.fx.book.tpScale = 2.5;
 		ConfigValidator.migrateBook(c);
-		assertEquals(6, c.fx.book.bookDefaultsVersion);
-		assertEquals(0.0, c.fx.book.tpX, 1e-6);
-		assertEquals(2.5, c.fx.book.tpScale, 1e-6);
+		assertEquals(7, c.fx.book.bookDefaultsVersion);
+		assertEquals(0.2, c.fx.book.tpX, 1e-6);
+		assertEquals(-0.5, c.fx.book.tpZ, 1e-6);
+		assertEquals(1.0, c.fx.book.tpScale, 1e-6);
 	}
 }

@@ -103,7 +103,7 @@ public final class ConfigManager {
 	}
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
-		config.fx.book.bookDefaultsVersion = 6;
+		config.fx.book.bookDefaultsVersion = 7;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
@@ -212,6 +212,12 @@ public final class ConfigManager {
 				defaults.spells.fireBall.bossDamageMultiplier, () -> get().spells.fireBall.bossDamageMultiplier);
 		TUNABLES.register("spells.fireBall.splashDamageMultiplier", "Splash damage fraction relative to direct damage",
 				defaults.spells.fireBall.splashDamageMultiplier, () -> get().spells.fireBall.splashDamageMultiplier);
+		TUNABLES.register("spells.fireBall.level3SpeedBlocksPerTick", "Fire Ball level III slow straight speed (blocks/tick)",
+				defaults.spells.fireBall.level3SpeedBlocksPerTick, () -> get().spells.fireBall.level3SpeedBlocksPerTick);
+		TUNABLES.register("spells.fireBall.level3LockRange", "Fire Ball level III crosshair lock-on range (blocks)",
+				defaults.spells.fireBall.level3LockRange, () -> get().spells.fireBall.level3LockRange);
+		TUNABLES.register("spells.fireBall.level3TurnRateDegrees", "Fire Ball level III max turn rate (deg/tick)",
+				defaults.spells.fireBall.level3TurnRateDegrees, () -> get().spells.fireBall.level3TurnRateDegrees);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",
@@ -238,6 +244,16 @@ public final class ConfigManager {
 				defaults.fx.particleBudgetLevel1, () -> get().fx.particleBudgetLevel1);
 		TUNABLES.register("fx.particleBudgetLevel3", "Particle budget per cast at spell level III",
 				defaults.fx.particleBudgetLevel3, () -> get().fx.particleBudgetLevel3);
+		TUNABLES.register("fx.particleSize", "Global spell particle size multiplier",
+				defaults.fx.particleSize, () -> get().fx.particleSize);
+		TUNABLES.register("fx.fireballScale", "Visible Fire Ball core orb scale multiplier",
+				defaults.fx.fireballScale, () -> get().fx.fireballScale);
+		TUNABLES.register("fx.projectileLightLevel", "Flying Fire Ball dynamic light level (0..15, air only)",
+				defaults.fx.projectileLightLevel, () -> get().fx.projectileLightLevel);
+		TUNABLES.register("fx.projectileLightCap", "Max active projectile dynamic light blocks",
+				defaults.fx.projectileLightCap, () -> get().fx.projectileLightCap);
+		TUNABLES.register("fx.explosionShakeMaxDistance", "Max distance (blocks) for explosion screen shake",
+				defaults.fx.explosionShakeMaxDistance, () -> get().fx.explosionShakeMaxDistance);
 		TUNABLES.register("fx.book.forward", "Spell Book distance in front of the eye (blocks)",
 				defaults.fx.book.forward, () -> get().fx.book.forward);
 		TUNABLES.register("fx.book.right", "Spell Book offset to the right (blocks)",

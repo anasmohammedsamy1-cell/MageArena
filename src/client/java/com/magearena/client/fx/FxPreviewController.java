@@ -49,8 +49,11 @@ public final class FxPreviewController {
 		fireCastNow();
 	}
 
+	private static final int PREVIEW_FIREBALL_ID = -999;
+
 	public static void stop() {
 		active = false;
+		FireBallVisualClient.updateSynthetic(PREVIEW_FIREBALL_ID, level, Vec3.ZERO, Vec3.ZERO, false);
 	}
 
 	public static void tick(Minecraft mc) {
@@ -59,6 +62,15 @@ public final class FxPreviewController {
 		}
 		double cycleSec = slowMotion ? (BASE_CYCLE_SECONDS / SLOW_MO_FACTOR) : BASE_CYCLE_SECONDS;
 		double elapsed = (System.nanoTime() - cycleStartNanos) / 1.0e9;
+
+		if ("fire_ball".equals(spellId) && elapsed < cycleSec * 0.65) {
+			Vec3[] originAndDir = previewOriginAndDir(mc.player);
+			double progress = Math.max(0.0, Math.min(1.0, elapsed / (cycleSec * 0.62)));
+			Vec3 orbPos = originAndDir[0].add(originAndDir[1].scale(progress * 4.5));
+			FireBallVisualClient.updateSynthetic(PREVIEW_FIREBALL_ID, level, orbPos, originAndDir[1].scale(0.35), true);
+		} else {
+			FireBallVisualClient.updateSynthetic(PREVIEW_FIREBALL_ID, level, Vec3.ZERO, Vec3.ZERO, false);
+		}
 
 		if (!trailSentThisCycle && elapsed >= cycleSec * 0.32) {
 			trailSentThisCycle = true;
@@ -71,8 +83,9 @@ public final class FxPreviewController {
 			hitSentThisCycle = true;
 			Vec3[] originAndDir = previewOriginAndDir(mc.player);
 			Vec3 hitPos = originAndDir[0].add(originAndDir[1].scale(3.6));
-			ClientFxEngine.play(mc.level, mc.player, FxKind.MISSILE_HIT, spellId, level,
-					hitPos, originAndDir[1], level >= 3, true, false);
+			ClientFxEngine.play(mc.level, mc.player,
+					"fire_ball".equals(spellId) ? FxKind.FIREBALL_IMPACT : FxKind.MISSILE_HIT,
+					spellId, level, hitPos, originAndDir[1], level >= 3, true, false);
 		}
 		if (elapsed >= cycleSec) {
 			if (loop) {
@@ -82,6 +95,7 @@ public final class FxPreviewController {
 				fireCastNow();
 			} else {
 				active = false;
+				FireBallVisualClient.updateSynthetic(PREVIEW_FIREBALL_ID, level, Vec3.ZERO, Vec3.ZERO, false);
 			}
 		}
 	}
