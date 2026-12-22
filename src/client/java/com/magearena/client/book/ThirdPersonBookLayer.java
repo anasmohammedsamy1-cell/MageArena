@@ -63,17 +63,21 @@ public final class ThirdPersonBookLayer extends RenderLayer<AvatarRenderState, P
 		float offsetZ = (float) BookTuning.get(BookTuning.Param.TP_Z);
 		float scale = (float) BookTuning.get(BookTuning.Param.TP_SCALE);
 
+		double sprintBlend = BookCastState.sprintBlend(entityId);
+		double entryY = com.magearena.fx.BookVisualMath.entrySlideY(holdOpen, reduceMotion);
+		double entryZDeg = com.magearena.fx.BookVisualMath.entryTiltZDegrees(holdOpen, reduceMotion);
+
 		poseStack.pushPose();
-		poseStack.translate(offsetX, offsetY, offsetZ);
+		poseStack.translate(offsetX, (float) (offsetY - entryY), offsetZ);
 		poseStack.rotateDegrees(Axis.YP, (float) BookTuning.get(BookTuning.Param.TP_ROT_Y));
 		poseStack.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TP_ROT_X) + cast.bookRecoilDegrees()));
-		float tpRotZ = (float) BookTuning.get(BookTuning.Param.TP_ROT_Z);
+		float tpRotZ = (float) (BookTuning.get(BookTuning.Param.TP_ROT_Z) + entryZDeg);
 		if (tpRotZ != 0.0F) {
 			poseStack.rotateDegrees(Axis.ZP, tpRotZ);
 		}
 		poseStack.scale(scale, scale, scale);
 		SpellBookModelRenderer.submit(this.bookModel, poseStack, collector, cast, cooldownDim,
-				palette, keepOpen, holdOpen, displayedSpellId);
+				palette, keepOpen, holdOpen, displayedSpellId, seconds, sprintBlend, reduceMotion);
 		poseStack.popPose();
 	}
 }

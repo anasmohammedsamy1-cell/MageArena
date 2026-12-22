@@ -123,10 +123,10 @@ public final class MageArenaConfig {
 	}
 
 	public static final class Book {
-		/** Version of the book defaults (round 11 = 2). 0 in older files, which triggers a migration on load. */
+		/** Version of the book defaults (S03d user-tuned = 4). Older files trigger a migration on load. */
 		public int bookDefaultsVersion = 0;
 		/** Distance in front of the eye. */
-		public double forward = 0.75;
+		public double forward = 1.0;
 		/** Offset to the right of the eye (negative = left). */
 		public double right = 0.3;
 		/** Offset below the eye (about chest height). */
@@ -140,19 +140,19 @@ public final class MageArenaConfig {
 		/** Seconds for one full bob cycle. */
 		public double bobPeriodSeconds = 6.5;
 		/** Model scale. */
-		public double scale = 0.65;
+		public double scale = 1.0;
 		/** Seconds for the turn spring to settle (critically damped). Dev tunable, 0.02..0.6. */
 		public double swaySmoothSeconds = 0.12;
 		/** Largest turn-with-camera angle, degrees. Dev tunable, 0..45. */
 		public double swayMaxDegrees = 12.0;
 		/** How much the book turns when the camera turns (0 = none). Dev tunable. */
-		public double swayFactor = 2.2;
+		public double swayFactor = 1.0;
 		/** First-person hand scale (0.5 = 50% smaller). Dev tunable. */
 		public double handScale = 0.5;
 		/** Hand offset from the book's position, blocks. Dev tunable. */
 		public double handX = 0.16;
 		public double handY = 0.38;
-		public double handZ = 0.2;
+		public double handZ = 0.4;
 		/** Vanilla first-person hold point in arm coordinates (estimate, calibrate with the marker). */
 		public double handHoldX = 0.64;
 		public double handHoldY = -0.1;
@@ -170,7 +170,7 @@ public final class MageArenaConfig {
 		/** 0 = oscillate back and forth (HAND_SPIN_DEGREES), 1 = continuous full turn. Proposal. */
 		public double handSpinMode = 0.0;
 		/** Oscillation amplitude, degrees (mode 0). Proposal. */
-		public double handSpinDegrees = 15.0;
+		public double handSpinDegrees = 4.0;
 		/** Seconds per cycle. Proposal (the old wave period). */
 		public double handSpinPeriodSeconds = 4.5;
 		/** Spin axis in the book's local space: 0 = X, 1 = Y (perpendicular to the cover, default), 2 = Z. Proposal. */
@@ -179,7 +179,7 @@ public final class MageArenaConfig {
 		public double handSpinEase = 0.0;
 
 		/** Additional first-person book rotation (degrees) applied after tiltDegrees (X). */
-		public double bookRotY = 0.0;
+		public double bookRotY = -90.0;
 		public double bookRotZ = 0.0;
 		/** 1 = keep the 3D book open after finishing a cast/attack; 0 = close back to idleOpenness. */
 		public double bookStayOpen = 1.0;
@@ -194,11 +194,11 @@ public final class MageArenaConfig {
 		public double castFlipSeconds = 0.35;
 		public double castChargeSeconds = 0.20;
 		public double castReleaseSeconds = 0.10;
-		public double castRecoilSeconds = 0.25;
+		public double castRecoilSeconds = 0.10;
 		public double castFizzleSeconds = 0.45;
 		public double castFlipPages = 4.5;
 		public double castSpinMultiplier = 4.0;
-		public double castKickDegrees = 2.2;
+		public double castKickDegrees = 9.0;
 		public double castRecoilDegrees = 14.0;
 		public double castCooldownDim = 0.65;
 		public double castGlowBlend = 0.35;

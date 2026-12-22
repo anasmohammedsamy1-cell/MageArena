@@ -24,6 +24,10 @@ public final class BookCastState {
 		long holdStartNanos;
 		long startNanos;
 		long lastAmbientNanos;
+		long lastSprintWindNanos;
+		boolean sprinting;
+		double sprintBlend;
+		long lastSprintUpdateNanos;
 		CastSequence.Phase lastPhase = CastSequence.Phase.IDLE;
 		long cooldownEndNanos;
 		double cooldownTotalSeconds;
@@ -76,6 +80,45 @@ public final class BookCastState {
 			return false;
 		}
 		e.lastAmbientNanos = nowNanos;
+		return true;
+	}
+
+	/** Updates whether this entity is sprinting and smoothly blends sprint paper flutter (0..1). */
+	public static double updateSprintBlend(int entityId, boolean isSprinting, long nowNanos) {
+		if (entityId < 0) {
+			return 0.0;
+		}
+		Entry e = ENTRIES.get(entityId);
+		if (e == null) {
+			return 0.0;
+		}
+		double dt = e.lastSprintUpdateNanos == 0L ? 0.0 : Math.min(0.1, Math.max(0.0, (nowNanos - e.lastSprintUpdateNanos) / 1.0e9));
+		e.lastSprintUpdateNanos = nowNanos;
+		e.sprinting = isSprinting;
+		double target = isSprinting ? 1.0 : 0.0;
+		double rate = isSprinting ? 7.5 : 4.5;
+		e.sprintBlend += (target - e.sprintBlend) * Math.min(1.0, dt * rate);
+		if (Math.abs(e.sprintBlend - target) < 0.002) {
+			e.sprintBlend = target;
+		}
+		return e.sprintBlend;
+	}
+
+	public static double sprintBlend(int entityId) {
+		Entry e = ENTRIES.get(entityId);
+		return e == null ? 0.0 : e.sprintBlend;
+	}
+
+	/** Returns true and updates timestamp if this entity is due for a tiny sprint-wind paper fleck. */
+	public static boolean claimSprintWindTick(int entityId, long nowNanos, long intervalNanos) {
+		Entry e = ENTRIES.get(entityId);
+		if (e == null || !e.held || e.sprintBlend < 0.25) {
+			return false;
+		}
+		if (nowNanos - e.lastSprintWindNanos < intervalNanos) {
+			return false;
+		}
+		e.lastSprintWindNanos = nowNanos;
 		return true;
 	}
 

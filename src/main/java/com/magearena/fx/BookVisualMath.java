@@ -8,8 +8,14 @@ public final class BookVisualMath {
 	/** Vanilla BookModel openness ceiling used by the enchanting table book. */
 	public static final double MAX_OPENNESS = 1.2;
 
-	/** Duration of the smooth closed-to-open animation when equipping/holding the Spell Book, in seconds. */
-	public static final double DEFAULT_HOLD_OPEN_SECONDS = 0.42;
+	/** Duration of the smooth closed-to-open & slide-up animation when equipping the Spell Book, in seconds. */
+	public static final double DEFAULT_HOLD_OPEN_SECONDS = 0.52;
+
+	/** Vertical starting offset (blocks) below resting view when equipping the Spell Book. */
+	public static final double ENTRY_START_Y_OFFSET = -0.58;
+
+	/** Starting Z-axis roll (degrees) when equipping the Spell Book (turns back to 0 as it opens). */
+	public static final double ENTRY_START_Z_DEGREES = 45.0;
 
 	private BookVisualMath() {
 	}
@@ -39,6 +45,124 @@ public final class BookVisualMath {
 		}
 		int l = (int) Math.round(BookMath.clamp(level * 15.0, 4.0, 15.0));
 		return (l << 20) | (l << 4);
+	}
+
+	/**
+	 * Boosts a player hand's packed Minecraft lightmap coordinate with the floating Spell Book's glow.
+	 * Preserves higher sky/ambient light while ensuring dark caves illuminate the hand cleanly.
+	 */
+	public static int boostHandLight(int vanillaLight, CastSequence.Sample cast, double cooldownDim, boolean held) {
+		if (!held) {
+			return vanillaLight;
+		}
+		int sky = (vanillaLight >>> 20) & 0xF;
+		int block = (vanillaLight >>> 4) & 0xF;
+		int bookBlock = Math.round((float) BookMath.clamp(bookBlockLightLevel(cast, cooldownDim), 0.0, 15.0));
+		int boostedBlock = Math.max(block, bookBlock);
+		return (sky << 20) | (boostedBlock << 4);
+	}
+
+	/**
+	 * Desired real-world Minecraft block light level (0..15) emitted by the floating Spell Book onto
+	 * surrounding cave walls, floors, entities, and hands.
+	 */
+	public static int bookBlockLightLevel(CastSequence.Sample cast, double cooldownDim) {
+		if (cast != null && cast.phase() == CastSequence.Phase.FIZZLE) {
+			return (int) Math.round(Math.max(4.0, 9.0 - 5.0 * BookMath.clamp(cast.fizzleBurn(), 0.0, 1.0)));
+		}
+		double dim = BookMath.clamp(cooldownDim, 0.0, 1.0);
+		double base = lerp(11.0, 7.0, dim);
+		double burst = (cast != null) ? 4.0 * BookMath.clamp(cast.glowIntensity(), 0.0, 1.0) : 0.0;
+		return (int) Math.round(BookMath.clamp(base + burst, 4.0, 15.0));
+	}
+
+	/** Ease-out cubic curve (fast start, smooth gentle arrival) for equip/entry motion. */
+	private static double easeOutCubic(double progress) {
+		double p = BookMath.clamp(progress, 0.0, 1.0);
+		double inv = 1.0 - p;
+		return 1.0 - inv * inv * inv;
+	}
+
+	/**
+	 * Vertical slide offset (blocks) for the book's equip/opening animation.
+	 * Starts at {@value #ENTRY_START_Y_OFFSET} below view and settles cleanly at {@code 0.0}.
+	 */
+	public static double entrySlideY(double holdOpenProgress, boolean reduceMotion) {
+		if (reduceMotion) {
+			return 0.0;
+		}
+		double e = easeOutCubic(holdOpenProgress);
+		return ENTRY_START_Y_OFFSET * (1.0 - e);
+	}
+
+	/**
+	 * Z-axis rotation (degrees) for the book's equip/opening animation.
+	 * Starts turned {@value #ENTRY_START_Z_DEGREES} degrees in Z and turns back to {@code 0.0}.
+	 */
+	public static double entryTiltZDegrees(double holdOpenProgress, boolean reduceMotion) {
+		if (reduceMotion) {
+			return 0.0;
+		}
+		double e = easeOutCubic(holdOpenProgress);
+		return ENTRY_START_Z_DEGREES * (1.0 - e);
+	}
+
+	/**
+	 * Hand opening flourish offsets {@code [dy, rotXDeg, rotYDeg, rotZDeg]} synced with {@code holdOpenProgress}.
+	 * Gives the hand a crisp upward arcane flourish and subtle wrist settle as the book unfolds.
+	 */
+	public static double[] handOpenFlourish(double holdOpenProgress, boolean reduceMotion) {
+		if (reduceMotion) {
+			return new double[]{0.0, 0.0, 0.0, 0.0};
+		}
+		double p = BookMath.clamp(holdOpenProgress, 0.0, 1.0);
+		double rem = 1.0 - easeOutCubic(p);
+		// Gentle mid-flight arc peak right around p = 0.45 so the wrist feels alive, settling cleanly to 0.
+		double arc = Math.sin(p * Math.PI) * (1.0 - p * 0.45);
+		double dy = -0.22 * rem + 0.045 * arc;
+		double rotX = -26.0 * rem + 8.0 * arc;
+		double rotY = -14.0 * rem - 6.0 * arc;
+		double rotZ = 38.0 * rem + 5.0 * arc;
+		return new double[]{dy, rotX, rotY, rotZ};
+	}
+
+	/**
+	 * Organic, non-repeating random-feeling hand sway {@code [rotXDeg, rotYDeg, rotZDeg]} using layered
+	 * incommensurate harmonic waves so the hand feels naturally alive beneath the levitating book.
+	 */
+	public static double[] organicHandAngles(double seconds, boolean reduceMotion) {
+		if (reduceMotion) {
+			return new double[]{0.0, 0.0, 0.0};
+		}
+		double rx = 1.35 * Math.sin(seconds * 0.73 + 0.4)
+				+ 0.75 * Math.sin(seconds * 1.91 + 1.7)
+				+ 0.35 * Math.sin(seconds * 3.37 + 0.9);
+		double ry = 1.70 * Math.sin(seconds * 0.61 + 2.1)
+				+ 0.95 * Math.sin(seconds * 1.63 + 0.5)
+				+ 0.45 * Math.sin(seconds * 2.93 + 3.2);
+		double rz = 1.05 * Math.sin(seconds * 0.89 + 1.2)
+				+ 0.60 * Math.sin(seconds * 2.17 + 2.6)
+				+ 0.28 * Math.sin(seconds * 3.83 + 0.3);
+		return new double[]{rx, ry, rz};
+	}
+
+	/**
+	 * Wind-tickle page flutter offsets {@code [flipDelta1, flipDelta2, opennessJitter]} while sprinting.
+	 * Uses brisk layered waves so pages ruffle naturally like rushing air without snapping.
+	 */
+	public static float[] sprintPageFlutter(double seconds, double sprintBlend, boolean reduceMotion) {
+		if (reduceMotion || sprintBlend <= 0.001) {
+			return new float[]{0.0F, 0.0F, 0.0F};
+		}
+		double b = BookMath.clamp(sprintBlend, 0.0, 1.0);
+		double gust = 0.55 + 0.45 * Math.sin(seconds * 2.7 + 0.8);
+		double wave1 = Math.abs(Math.sin(seconds * 11.4 + 0.3 * Math.sin(seconds * 4.3)));
+		double wave2 = Math.abs(Math.sin(seconds * 9.8 + 1.4 + 0.4 * Math.sin(seconds * 3.7)));
+		double openWave = Math.sin(seconds * 7.6 + 0.5) * 0.045;
+		float d1 = (float) (b * gust * 0.16 * wave1);
+		float d2 = (float) (b * gust * 0.14 * wave2);
+		float dOpen = (float) (b * gust * openWave);
+		return new float[]{d1, d2, dOpen};
 	}
 
 	/**
@@ -170,11 +294,20 @@ public final class BookVisualMath {
 
 	/** Resting page flips for an open book held without an active cast. */
 	public static float[] modelPageFlips(CastSequence.Sample cast, boolean bookOpen) {
+		return modelPageFlips(cast, bookOpen, 0.0, 0.0, false);
+	}
+
+	/** Resting page flips with optional sprint wind-tickle flutter blended smoothly in. */
+	public static float[] modelPageFlips(CastSequence.Sample cast, boolean bookOpen,
+			double seconds, double sprintBlend, boolean reduceMotion) {
 		if (cast.phase() == CastSequence.Phase.PAGE_FLIP) {
 			return modelPageFlips(cast);
 		}
 		if (bookOpen || cast.openAmount() > 0.25) {
-			return new float[]{0.05F, 0.95F};
+			float[] flutter = sprintPageFlutter(seconds, sprintBlend, reduceMotion);
+			float f1 = (float) BookMath.clamp(0.05 + flutter[0], 0.01, 0.98);
+			float f2 = (float) BookMath.clamp(0.95 - flutter[1], 0.02, 0.99);
+			return new float[]{f1, f2};
 		}
 		return new float[]{0.0F, 0.0F};
 	}

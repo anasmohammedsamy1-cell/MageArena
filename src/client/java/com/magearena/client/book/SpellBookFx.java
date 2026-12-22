@@ -26,8 +26,12 @@ import net.minecraft.world.phys.Vec3;
 public final class SpellBookFx {
 	/** Interval between ambient book motes when idle and held (~7 motes/sec max per player). */
 	private static final long AMBIENT_INTERVAL_NANOS = 140_000_000L;
+	/** Interval between sprint-wind parchment flecks while running with an open book. */
+	private static final long SPRINT_WIND_INTERVAL_NANOS = 115_000_000L;
 	/** Cream parchment colour matching spell_book_3d.png pages for paper-flip particles. */
 	private static final int PARCHMENT_RGB = 0xEFE2C2;
+	/** Soft pale wind-wisp colour for sprint page-tickle flecks. */
+	private static final int WIND_RGB = 0xE6F2FF;
 
 	private SpellBookFx() {
 	}
@@ -42,6 +46,33 @@ public final class SpellBookFx {
 			return;
 		}
 		ClientFxEngine.spawnAmbientMotes(mc.level, mc.player, spellId, bookPos, reduceMotion);
+	}
+
+	/** Emits tiny cream parchment and air-wisp flecks drifting backward as wind tickles the open pages while sprinting. */
+	public static void tickSprintWind(int entityId, Vec3 bookPos, Vec3 lookDir, long nowNanos, boolean reduceMotion) {
+		if (reduceMotion) {
+			return;
+		}
+		if (!BookCastState.claimSprintWindTick(entityId, nowNanos, SPRINT_WIND_INTERVAL_NANOS)) {
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		Level level = mc.level;
+		if (level == null) {
+			return;
+		}
+		Vec3 back = lookDir.lengthSqr() > 1e-6 ? lookDir.normalize().scale(-0.08) : new Vec3(0, 0, -0.05);
+		DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, 0.24F);
+		DustParticleOptions wind = new DustParticleOptions(WIND_RGB, 0.20F);
+		double ox = (level.getRandom().nextDouble() - 0.5) * 0.26;
+		double oy = (level.getRandom().nextDouble() - 0.5) * 0.10 + 0.04;
+		double oz = (level.getRandom().nextDouble() - 0.5) * 0.26;
+		level.addParticle(parchment, bookPos.x + ox, bookPos.y + oy, bookPos.z + oz,
+				back.x, 0.025, back.z);
+		if (level.getRandom().nextBoolean()) {
+			level.addParticle(wind, bookPos.x - ox * 0.7, bookPos.y + oy + 0.02, bookPos.z - oz * 0.7,
+					back.x * 1.25, 0.015, back.z * 1.25);
+		}
 	}
 
 	public static void onEnterPhase(int entityId, CastSequence.Phase phase, String spellId, int spellLevel) {
@@ -62,20 +93,20 @@ public final class SpellBookFx {
 		switch (phase) {
 			case FLASH -> {
 				// Recognition flash in the target spell's colour + brief chime sparkle.
-				int count = reduceMotion ? 3 : 6 + spellLevel * 2;
-				DustParticleOptions flashDust = new DustParticleOptions(palette.secondaryRgb(), 0.72F);
-				spawnBurst(level, bookPos, flashDust, count, 0.14, 0.03);
-				spawnBurst(level, bookPos, ParticleTypes.END_ROD, Math.max(2, count / 2), 0.10, 0.03);
+				int count = reduceMotion ? 2 : 5 + spellLevel;
+				DustParticleOptions flashDust = new DustParticleOptions(palette.secondaryRgb(), 0.36F);
+				spawnBurst(level, bookPos, flashDust, count, 0.13, 0.025);
+				spawnBurst(level, bookPos, ParticleTypes.END_ROD, Math.max(1, count / 2), 0.09, 0.025);
 			}
 			case PAGE_FLIP -> {
-				// Rapid page flip: paper flutter sound + fluttering parchment flecks + arcane ink motes.
+				// Rapid page flip: paper flutter sound + tiny fluttering parchment flecks + arcane ink motes.
 				level.playLocalSound(bookPos.x, bookPos.y, bookPos.z, SoundEvents.BOOK_PAGE_TURN.value(),
 						SoundSource.PLAYERS, 0.85F, 1.15F + 0.1F * spellLevel, false);
-				DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, 0.55F);
-				DustParticleOptions inkDust = new DustParticleOptions(palette.primaryRgb(), 0.50F);
-				spawnBurst(level, bookPos, parchment, reduceMotion ? 4 : 8 + spellLevel * 2, 0.18, 0.035);
-				spawnBurst(level, bookPos, inkDust, reduceMotion ? 2 : 5 + spellLevel, 0.14, 0.025);
-				spawnBurst(level, bookPos, ParticleTypes.ENCHANT, 6 + spellLevel * 2, 0.16, 0.05);
+				DustParticleOptions parchment = new DustParticleOptions(PARCHMENT_RGB, 0.28F);
+				DustParticleOptions inkDust = new DustParticleOptions(palette.primaryRgb(), 0.26F);
+				spawnBurst(level, bookPos, parchment, reduceMotion ? 3 : 6 + spellLevel * 2, 0.16, 0.03);
+				spawnBurst(level, bookPos, inkDust, reduceMotion ? 2 : 4 + spellLevel, 0.12, 0.022);
+				spawnBurst(level, bookPos, ParticleTypes.ENCHANT, 4 + spellLevel * 2, 0.14, 0.04);
 			}
 			case CHARGE -> ClientFxEngine.spawnBookPattern(level, mc.player, spellId, spellLevel, bookPos, dir, false);
 			case RELEASE -> ClientFxEngine.spawnBookPattern(level, mc.player, spellId, spellLevel, bookPos, dir, true);

@@ -15,6 +15,7 @@ public final class BookCastSync {
 	}
 
 	public static void sendCast(ServerPlayer caster, String spellId, int level, int cooldownTicks) {
+		com.magearena.block.BookDynamicLight.pulseCast(caster);
 		send(caster, new BookCastPayload(caster.getId(), spellId, level, false, Math.max(0, cooldownTicks)));
 	}
 

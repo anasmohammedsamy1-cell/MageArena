@@ -81,6 +81,16 @@ public abstract class FirstPersonHandsMixin {
 		return magearena$bookInHand ? 0.0F : value;
 	}
 
+	/** Boosts the hand's lightmap so the glowing Spell Book visibly illuminates the player's hand in dark caves. */
+	@ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true)
+	private int magearena$boostBookHandLight(int light) {
+		if (!magearena$bookInHand || !SpellBookRenderer.attachReady()) {
+			return light;
+		}
+		return com.magearena.fx.BookVisualMath.boostHandLight(
+				light, SpellBookRenderer.currentCast(), SpellBookRenderer.currentCooldownDim(), true);
+	}
+
 	/** Places the book hand from the attachment; hides it when asked (dev only). */
 	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void magearena$placeBookHand(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
@@ -103,19 +113,29 @@ public abstract class FirstPersonHandsMixin {
 		float s = (float) BookTuning.get(BookTuning.Param.HAND_SCALE);
 
 		// Discard the provided pose for this arm: the top of the stack becomes this frame's attachment.
+		boolean reduceMotion = SpellBookRenderer.reduceMotion();
+		double holdOpen = SpellBookRenderer.holdOpenProgress();
+		double[] flourish = com.magearena.fx.BookVisualMath.handOpenFlourish(holdOpen, reduceMotion);
+		double[] organic = com.magearena.fx.BookVisualMath.organicHandAngles(SpellBookRenderer.frameSeconds(), reduceMotion);
+		float entryY = (float) com.magearena.fx.BookVisualMath.entrySlideY(holdOpen, reduceMotion);
+		float entryZDeg = (float) com.magearena.fx.BookVisualMath.entryTiltZDegrees(holdOpen, reduceMotion);
+
 		pose.last().set(SpellBookRenderer.attachment().last());
 		pose.translate((float) BookTuning.get(BookTuning.Param.HAND_X),
-				(float) BookTuning.get(BookTuning.Param.HAND_Y),
+				(float) (BookTuning.get(BookTuning.Param.HAND_Y) + entryY + flourish[0]),
 				(float) BookTuning.get(BookTuning.Param.HAND_Z));
+		if (entryZDeg != 0.0F) {
+			pose.rotateDegrees(Axis.ZP, entryZDeg);
+		}
 		pose.rotateDegrees(Axis.XP, (float) BookTuning.get(BookTuning.Param.TILT));
 		float spin = SpellBookRenderer.spinDegrees();
 		if (spin != 0.0F) {
 			int axis = (int) Math.round(BookTuning.get(BookTuning.Param.HAND_SPIN_AXIS));
 			pose.rotateDegrees(axis == 0 ? Axis.XP : axis == 2 ? Axis.ZP : Axis.YP, spin);
 		}
-		pose.rotateDegrees(Axis.XP, (float) BookTuning.get(BookTuning.Param.HAND_ROT_X));
-		pose.rotateDegrees(Axis.YP, (float) BookTuning.get(BookTuning.Param.HAND_ROT_Y));
-		pose.rotateDegrees(Axis.ZP, (float) BookTuning.get(BookTuning.Param.HAND_ROT_Z));
+		pose.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.HAND_ROT_X) + flourish[1] + organic[0]));
+		pose.rotateDegrees(Axis.YP, (float) (BookTuning.get(BookTuning.Param.HAND_ROT_Y) + flourish[2] + organic[1]));
+		pose.rotateDegrees(Axis.ZP, (float) (BookTuning.get(BookTuning.Param.HAND_ROT_Z) + flourish[3] + organic[2]));
 		pose.translate((float) (-s * hx), (float) (-s * hy), (float) (-s * hz));
 		pose.scale(s, s, s);
 

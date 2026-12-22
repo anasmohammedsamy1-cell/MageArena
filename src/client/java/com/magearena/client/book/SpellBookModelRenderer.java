@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * Shared vanilla 3D {@link BookModel} submission helper for both first-person and third-person Spell Book
- * rendering (spec 04, S03). Uses {@code textures/entity/spell_book_page_<spell_id>.png} (64x32 vanilla
+ * rendering (spec 04, S03). Uses {@code textures/entity/spell_book_page_<spell_id>.png} (128x64 2x vanilla
  * {@link BookModel} UV layout) so every spell renders its own pixel-art rune/magic drawing on the open pages,
  * falling back to {@code textures/entity/spell_book_3d.png} for unknown ids.
  */
@@ -89,6 +89,20 @@ public final class SpellBookModelRenderer {
 	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
 			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
 			boolean keepOpenNow, double holdOpenProgress, String displayedSpellId) {
+		return submit(model, pose, collector, cast, cooldownDim, palette, keepOpenNow, holdOpenProgress,
+				displayedSpellId, 0.0, 0.0, false);
+	}
+
+	/**
+	 * Submits the 3D {@link BookModel} using the supplied {@code model} (or lazily baked default),
+	 * smoothly unfolding via {@code holdOpenProgress}, displaying {@code displayedSpellId}'s illustrated page,
+	 * and ruffling the pages naturally when {@code sprintBlend > 0}.
+	 * Returns {@code true} if submitted, or {@code false} if the caller should fall back to the flat item.
+	 */
+	public static boolean submit(BookModel model, PoseStack pose, SubmitNodeCollector collector,
+			CastSequence.Sample cast, double cooldownDim, SpellBookPalette.Entry palette,
+			boolean keepOpenNow, double holdOpenProgress, String displayedSpellId,
+			double seconds, double sprintBlend, boolean reduceMotion) {
 		BookModel target = model != null ? model : getOrBake(Minecraft.getInstance().getEntityModels());
 		if (target == null) {
 			return false;
@@ -99,7 +113,11 @@ public final class SpellBookModelRenderer {
 		boolean openOnHold = BookTuning.get(BookTuning.Param.BOOK_STAY_OPEN) >= 0.5;
 		float openness = BookVisualMath.modelOpenness(cast, idleOpen, castOpen, keepOpenNow, holdOpenProgress, openOnHold);
 		boolean visuallyOpen = openness > 0.25F;
-		float[] flips = BookVisualMath.modelPageFlips(cast, visuallyOpen);
+		if (visuallyOpen && sprintBlend > 0.001 && !reduceMotion && cast.phase() != CastSequence.Phase.PAGE_FLIP) {
+			float[] flutter = BookVisualMath.sprintPageFlutter(seconds, sprintBlend, false);
+			openness = (float) com.magearena.fx.BookMath.clamp(openness + flutter[2], 0.0, BookVisualMath.MAX_OPENNESS);
+		}
+		float[] flips = BookVisualMath.modelPageFlips(cast, visuallyOpen, seconds, sprintBlend, reduceMotion);
 		BookModel.State bookState = new BookModel.State(openness, flips[0], flips[1]);
 		int light = BookVisualMath.packedBookLight(cast, cooldownDim);
 		int tintArgb = BookVisualMath.bookTintArgb(cast, cooldownDim, palette, glowBlend);

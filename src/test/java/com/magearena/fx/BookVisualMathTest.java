@@ -108,4 +108,62 @@ class BookVisualMathTest {
 		assertEquals(0.05F, settled[0], 0.02F);
 		assertEquals(0.95F, settled[1], 0.02F);
 	}
+
+	@Test
+	void entrySlideAndZTiltEaseFromLoweredFortyFiveDegreesToRest() {
+		assertEquals(BookVisualMath.ENTRY_START_Y_OFFSET, BookVisualMath.entrySlideY(0.0, false), 1e-6);
+		assertEquals(45.0, BookVisualMath.entryTiltZDegrees(0.0, false), 1e-6);
+		assertEquals(0.0, BookVisualMath.entrySlideY(1.0, false), 1e-6);
+		assertEquals(0.0, BookVisualMath.entryTiltZDegrees(1.0, false), 1e-6);
+		assertEquals(0.0, BookVisualMath.entrySlideY(0.0, true), 1e-6);
+		assertEquals(0.0, BookVisualMath.entryTiltZDegrees(0.0, true), 1e-6);
+	}
+
+	@Test
+	void handFlourishSettlesAndOrganicDriftStaysSubtle() {
+		double[] start = BookVisualMath.handOpenFlourish(0.0, false);
+		double[] end = BookVisualMath.handOpenFlourish(1.0, false);
+		assertTrue(start[0] < -0.1 && start[3] > 20.0);
+		for (double v : end) {
+			assertEquals(0.0, v, 1e-5);
+		}
+		double[] o1 = BookVisualMath.organicHandAngles(1.3, false);
+		double[] o2 = BookVisualMath.organicHandAngles(2.7, false);
+		assertTrue(Math.abs(o1[0] - o2[0]) > 0.01 || Math.abs(o1[1] - o2[1]) > 0.01);
+		double[] reduced = BookVisualMath.organicHandAngles(1.3, true);
+		assertEquals(0.0, reduced[0], 1e-6);
+		assertEquals(0.0, reduced[1], 1e-6);
+		assertEquals(0.0, reduced[2], 1e-6);
+	}
+
+	@Test
+	void sprintPageFlutterRipplesOpenPagesWithoutOverridingCastFlip() {
+		float[] idle = BookVisualMath.modelPageFlips(CastSequence.Sample.IDLE, true, 1.0, 0.0, false);
+		float[] sprint = BookVisualMath.modelPageFlips(CastSequence.Sample.IDLE, true, 1.25, 1.0, false);
+		assertEquals(0.05F, idle[0], 1e-4F);
+		assertEquals(0.95F, idle[1], 1e-4F);
+		assertTrue(sprint[0] >= 0.05F && sprint[0] < 0.99F);
+		assertTrue(sprint[1] <= 0.95F && sprint[1] > 0.01F);
+		assertTrue(sprint[0] > idle[0] || sprint[1] < idle[1]);
+
+		float[] reduced = BookVisualMath.sprintPageFlutter(1.25, 1.0, true);
+		assertEquals(0.0F, reduced[0], 1e-6F);
+		assertEquals(0.0F, reduced[1], 1e-6F);
+		assertEquals(0.0F, reduced[2], 1e-6F);
+	}
+
+	@Test
+	void handAndWorldBookGlowLightBrightenDarkAreasWithoutDimmingDaylight() {
+		int darkCave = (0 << 20) | (0 << 4);
+		int boosted = BookVisualMath.boostHandLight(darkCave, CastSequence.Sample.IDLE, 0.0, true);
+		assertTrue(((boosted >>> 4) & 0xF) >= 11);
+
+		int brightDay = (15 << 20) | (14 << 4);
+		int keptDay = BookVisualMath.boostHandLight(brightDay, CastSequence.Sample.IDLE, 0.5, true);
+		assertEquals(15, (keptDay >>> 20) & 0xF);
+		assertEquals(14, (keptDay >>> 4) & 0xF);
+
+		CastSequence.Sample peak = CastSequence.sampleCast(0.69, 3, 3, false);
+		assertEquals(15, BookVisualMath.bookBlockLightLevel(peak, 0.0));
+	}
 }

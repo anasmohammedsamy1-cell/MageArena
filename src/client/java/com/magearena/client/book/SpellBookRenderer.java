@@ -56,6 +56,12 @@ public final class SpellBookRenderer {
 	private static double spinPhaseSeconds;
 	/** Reversible camera pitch kick currently applied (degrees, always 0 under reduceMotion). */
 	private static float appliedKickDegrees;
+	/** Per-frame animation snapshot shared rigidly with FirstPersonHandsMixin. */
+	private static double frameHoldOpen = 1.0;
+	private static double frameSeconds;
+	private static boolean frameReduceMotion;
+	private static com.magearena.fx.CastSequence.Sample frameCast = com.magearena.fx.CastSequence.Sample.IDLE;
+	private static double frameCooldownDim;
 	private static int pivotLogCounter;
 
 	private SpellBookRenderer() {
@@ -96,6 +102,13 @@ public final class SpellBookRenderer {
 		com.magearena.fx.CastSequence.Sample cast = BookCastState.sample(
 				player.getId(), start, reduceMotion, SpellBookFx::onEnterPhase);
 		double cooldownDim = BookCastState.cooldownDim(player.getId(), start);
+		double holdOpen = BookCastState.holdOpenProgress(player.getId(), start);
+		double sprintBlend = BookCastState.updateSprintBlend(player.getId(), player.isSprinting(), start);
+		frameHoldOpen = holdOpen;
+		frameSeconds = seconds;
+		frameReduceMotion = reduceMotion;
+		frameCast = cast;
+		frameCooldownDim = cooldownDim;
 
 		// Apply reversible camera kick scaled by spell power (always 0 when reduceMotion is true).
 		float targetKick = reduceMotion ? 0.0F : (float) cast.cameraKickDegrees();
@@ -154,9 +167,17 @@ public final class SpellBookRenderer {
 			spinDegrees = 0.0F;
 		}
 
-		// The book: the attachment, then its 3-axis rotation (X tilt + cast recoil, Y, Z) and scale.
+		// The book: the attachment, slide-up + 45deg Z-axis entry rotation, then 3-axis rotation (X tilt + cast recoil, Y, Z) and scale.
 		PoseStack bookPose = new PoseStack();
 		bookPose.last().set(ATTACH.last());
+		float entryY = (float) com.magearena.fx.BookVisualMath.entrySlideY(holdOpen, reduceMotion);
+		float entryZDeg = (float) com.magearena.fx.BookVisualMath.entryTiltZDegrees(holdOpen, reduceMotion);
+		if (entryY != 0.0F) {
+			bookPose.translate(0.0F, entryY, 0.0F);
+		}
+		if (entryZDeg != 0.0F) {
+			bookPose.rotateDegrees(Axis.ZP, entryZDeg);
+		}
 		bookPose.rotateDegrees(Axis.XP, (float) (BookTuning.get(BookTuning.Param.TILT) + cast.bookRecoilDegrees()));
 		float bookRotY = (float) BookTuning.get(BookTuning.Param.BOOK_ROT_Y);
 		if (bookRotY != 0.0F) {
@@ -172,14 +193,17 @@ public final class SpellBookRenderer {
 			BookGizmos.triad(bookPose, collector, player);
 		}
 		BOOK_MAT.set(bookPose.last().pose());
-		double holdOpen = BookCastState.holdOpenProgress(player.getId(), start);
 		String displayedSpellId = BookCastState.displayedSpellId(player.getId(), cast);
 		com.magearena.fx.SpellBookPalette.Entry palette = com.magearena.fx.SpellBookPalette.forSpell(displayedSpellId);
 		boolean keepOpen = BookCastState.isKeptOpen(player.getId());
-		SpellBookFx.tickAmbient(player.getId(), SpellBookFx.bookWorldPos(player), displayedSpellId, start, reduceMotion);
+		net.minecraft.world.phys.Vec3 worldPos = SpellBookFx.bookWorldPos(player);
+		SpellBookFx.tickAmbient(player.getId(), worldPos, displayedSpellId, start, reduceMotion);
+		if (sprintBlend > 0.25) {
+			SpellBookFx.tickSprintWind(player.getId(), worldPos, player.getLookAngle(), start, reduceMotion);
+		}
 		// Render the 3D enchanting-table BookModel with the active spell's illustrated page texture; fall back to flat item only if baking failed.
 		if (!SpellBookModelRenderer.submit(null, bookPose, collector, cast, cooldownDim, palette,
-				keepOpen, holdOpen, displayedSpellId)) {
+				keepOpen, holdOpen, displayedSpellId, seconds, sprintBlend, reduceMotion)) {
 			int bookLight = com.magearena.fx.BookVisualMath.packedBookLight(cast, cooldownDim);
 			state.submit(bookPose, collector, bookLight, OverlayTexture.NO_OVERLAY, 0);
 		}
@@ -201,6 +225,31 @@ public final class SpellBookRenderer {
 	/** This frame's spin angle, degrees. */
 	public static float spinDegrees() {
 		return spinDegrees;
+	}
+
+	/** This frame's hold-to-open animation progress (0..1). */
+	public static double holdOpenProgress() {
+		return frameHoldOpen;
+	}
+
+	/** This frame's monotonic time in seconds. */
+	public static double frameSeconds() {
+		return frameSeconds;
+	}
+
+	/** Whether reduceMotion is active for this frame. */
+	public static boolean reduceMotion() {
+		return frameReduceMotion;
+	}
+
+	/** This frame's cast sample for boosting the player hand light. */
+	public static com.magearena.fx.CastSequence.Sample currentCast() {
+		return frameCast;
+	}
+
+	/** This frame's cooldown dim factor for boosting the player hand light. */
+	public static double currentCooldownDim() {
+		return frameCooldownDim;
 	}
 
 	/**

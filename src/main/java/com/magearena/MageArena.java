@@ -1,5 +1,6 @@
 package com.magearena;
 
+import com.magearena.block.BookDynamicLight;
 import com.magearena.block.TempBlocks;
 import com.magearena.config.ConfigManager;
 import com.magearena.core.LocalizedMessages;
@@ -50,17 +51,24 @@ public final class MageArena implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				ManaSync.send(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			BookDynamicLight.remove(handler.getPlayer());
 			LocalizedMessages.forget(handler.getPlayer());
 			CastService.forget(handler.getPlayer());
 			VoiceNetworking.forget(handler.getPlayer());
 		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> MissileManager.clear());
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			BookDynamicLight.clearAll(server);
+			MissileManager.clear();
+		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
 				ConfigManager.tunables().size(), SpellRegistry.all().size());
 	}
 
 	private static void onServerTick(MinecraftServer server) {
 		MissileManager.tick(server);
+		if (server.getTickCount() % 2 == 0) {
+			BookDynamicLight.tick(server);
+		}
 		if (server.getTickCount() % SECOND_TICKS != 0) {
 			return;
 		}

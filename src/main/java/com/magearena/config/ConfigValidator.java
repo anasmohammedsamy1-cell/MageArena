@@ -17,11 +17,11 @@ public final class ConfigValidator {
 	 */
 	public static List<String> migrateBook(MageArenaConfig c) {
 		List<String> warnings = new ArrayList<>();
-		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 3) {
-			warnings.add("fx.book values from an earlier build were reset to the Final defaults (round 12); "
+		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 4) {
+			warnings.add("fx.book values from an earlier build were reset to the S03d user-tuned defaults; "
 					+ "other sections are unchanged");
 			c.fx.book = new MageArenaConfig.Book();
-			c.fx.book.bookDefaultsVersion = 3;
+			c.fx.book.bookDefaultsVersion = 4;
 		}
 		return warnings;
 	}

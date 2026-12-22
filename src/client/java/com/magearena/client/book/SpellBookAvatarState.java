@@ -13,4 +13,8 @@ public interface SpellBookAvatarState {
 	int magearena$spellBookEntityId();
 
 	void magearena$setSpellBookEntityId(int entityId);
+
+	boolean magearena$isSprinting();
+
+	void magearena$setSprinting(boolean sprinting);
 }

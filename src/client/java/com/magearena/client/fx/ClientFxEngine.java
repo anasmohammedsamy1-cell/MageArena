@@ -81,7 +81,7 @@ public final class ClientFxEngine {
 		}
 		SpellBookPalette.Entry palette = SpellBookPalette.forSpell(spellId);
 		SpellBookVfxSpec.Entry spec = SpellBookVfxSpec.forSpell(spellId);
-		DustParticleOptions dust = new DustParticleOptions(palette.secondaryRgb(), 0.42F);
+		DustParticleOptions dust = new DustParticleOptions(palette.secondaryRgb(), 0.22F);
 		level.addParticle(dust, pos.x + jitter(level, 0.24), pos.y + jitter(level, 0.16),
 				pos.z + jitter(level, 0.24), 0.0, Math.max(0.004, spec.riseSpeed() * 0.25), 0.0);
 		if (allowed >= 2) {
@@ -105,8 +105,8 @@ public final class ClientFxEngine {
 		long now = System.nanoTime();
 		double phase = (now / 1.0e9) * 3.8;
 
-		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.72 * tier.glowScale()));
-		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.58 * tier.glowScale()));
+		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.36 * tier.glowScale()));
+		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.30 * tier.glowScale()));
 		ParticleOptions accentA = resolveAccent(spec.primaryAccent());
 		ParticleOptions accentB = resolveAccent(spec.secondaryAccent());
 
@@ -220,9 +220,9 @@ public final class ClientFxEngine {
 		long now = System.nanoTime();
 		double phase = (now / 1.0e9) * 3.2;
 
-		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.75 * tier.glowScale()));
-		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.60 * tier.glowScale()));
-		DustParticleOptions coreWhite = new DustParticleOptions(0xF5E6FF, (float) (0.45 * tier.glowScale()));
+		DustParticleOptions primary = new DustParticleOptions(palette.primaryRgb(), (float) (0.38 * tier.glowScale()));
+		DustParticleOptions secondary = new DustParticleOptions(palette.secondaryRgb(), (float) (0.30 * tier.glowScale()));
+		DustParticleOptions coreWhite = new DustParticleOptions(0xF5E6FF, (float) (0.24 * tier.glowScale()));
 
 		switch (kind) {
 			case CAST_BOOK -> {

@@ -38,10 +38,14 @@ public abstract class AvatarRendererMixin {
 		boolean held = mainHeld || offHeld;
 		int entityId = avatar != null ? avatar.getId() : -1;
 
+		boolean sprinting = avatar instanceof Player player && player.isSprinting();
 		bookState.magearena$setHasSpellBook(held);
 		bookState.magearena$setSpellBookEntityId(entityId);
+		bookState.magearena$setSprinting(sprinting);
 		if (entityId >= 0) {
-			BookCastState.setHeld(entityId, held, System.nanoTime());
+			long now = System.nanoTime();
+			BookCastState.setHeld(entityId, held, now);
+			BookCastState.updateSprintBlend(entityId, held && sprinting, now);
 		}
 
 		// In third-person, clear ONLY the hand(s) holding the Spell Book and return the arm pose to normal.

@@ -1552,20 +1552,184 @@ SPELL_PAGE_DEFS: dict[str, dict] = {
 }
 
 
+def _epx_2x(grid: list[str]) -> list[str]:
+    """Scale2x (EPX) hard-pixel 2x upscaler using strictly existing palette chars (zero AA)."""
+    h = len(grid)
+    w = len(grid[0]) if h else 0
+    out = [["." for _ in range(w * 2)] for _ in range(h * 2)]
+    def at(x: int, y: int) -> str:
+        if 0 <= x < w and 0 <= y < h:
+            return grid[y][x]
+        return "."
+    for y in range(h):
+        for x in range(w):
+            p = grid[y][x]
+            a = at(x, y - 1)
+            b = at(x + 1, y)
+            c = at(x - 1, y)
+            d = at(x, y + 1)
+            p1 = a if (c == a and c != d and a != b) else p
+            p2 = b if (a == b and a != c and b != d) else p
+            p3 = c if (d == c and d != b and c != a) else p
+            p4 = d if (b == d and b != a and d != c) else p
+            out[y * 2][x * 2] = p1
+            out[y * 2][x * 2 + 1] = p2
+            out[y * 2 + 1][x * 2] = p3
+            out[y * 2 + 1][x * 2 + 1] = p4
+    return ["".join(r) for r in out]
+
+
+def _nearest_2x(grid: list[str]) -> list[str]:
+    out: list[str] = []
+    for row in grid:
+        doubled = "".join(ch * 2 for ch in row)
+        out.append(doubled)
+        out.append(doubled)
+    return out
+
+
+def _shrink_centered(grid: list[str], factor: float = 0.78) -> list[str]:
+    """Shrinks artwork slightly inside the same canvas size so particles look crisp and less obstructive."""
+    h = len(grid)
+    w = len(grid[0]) if h else 0
+    cx = (w - 1) / 2.0
+    cy = (h - 1) / 2.0
+    out = [["." for _ in range(w)] for _ in range(h)]
+    for y in range(h):
+        sy = round(cy + (y - cy) / factor)
+        if not (0 <= sy < h):
+            continue
+        for x in range(w):
+            sx = round(cx + (x - cx) / factor)
+            if 0 <= sx < w:
+                out[y][x] = grid[sy][sx]
+    return ["".join(r) for r in out]
+
+
+def _add_leather_and_parchment_detail(canvas: list[list[str]], is_book_uv: bool = False) -> None:
+    """Adds subtle classic Minecraft pixel-art grain/bevels using only existing BOOK_PALETTE chars."""
+    h = len(canvas)
+    w = len(canvas[0]) if h else 0
+    for y in range(h):
+        for x in range(w):
+            ch = canvas[y][x]
+            # Subtle leather texture dithering inside solid leather spans
+            if ch == "p" and ((x * 3 + y * 7) % 11 == 0):
+                if 0 < x < w - 1 and 0 < y < h - 1:
+                    if canvas[y - 1][x] == "p" and canvas[y + 1][x] == "p" and canvas[y][x - 1] == "p" and canvas[y][x + 1] == "p":
+                        canvas[y][x] = "P"
+            elif ch == "P" and ((x * 5 + y * 3) % 13 == 0):
+                if 0 < x < w - 1 and 0 < y < h - 1:
+                    if canvas[y - 1][x] == "P" and canvas[y + 1][x] == "P" and canvas[y][x - 1] == "P" and canvas[y][x + 1] == "P":
+                        canvas[y][x] = "l"
+            # Subtle cream parchment grain & crisp inner bevel on pages
+            elif ch == "C" and ((x * 7 + y * 5) % 17 == 0):
+                if 0 < x < w - 1 and 0 < y < h - 1:
+                    if canvas[y][x - 1] in ("C", "W") and canvas[y][x + 1] in ("C", "W"):
+                        canvas[y][x] = "c"
+            # Top-left gold bevel glint
+            elif ch == "G" and ((x + y) % 5 == 0):
+                if y > 0 and canvas[y - 1][x] in ("k", "d", "g"):
+                    canvas[y][x] = "y"
+            # BookModel UV gem crisp specular pixel
+            elif is_book_uv and ch == "M":
+                if y > 0 and x > 0 and canvas[y - 1][x] == "m" and canvas[y][x - 1] == "m":
+                    canvas[y][x] = "w"
+
+
+def _detail_book_2x(grid: list[str]) -> list[str]:
+    """2x crisp BookModel UV texture (128x64) with leather grain, gold glints, and parchment texture."""
+    # Keep exact straight UV boundaries for covers/pages while smoothing organic gems
+    doubled = [list(r) for r in _nearest_2x(grid)]
+    _add_leather_and_parchment_detail(doubled, is_book_uv=True)
+    # Sharpen spine stitching lines (UV x=24..27 in 128x64 space corresponds to 12..13 in 64x32)
+    return ["".join(r) for r in doubled]
+
+
+def _detail_spell_rune_2x(art: list[str]) -> list[str]:
+    """Upscale a 5x8 spell glyph to 10x16 with crisp EPX corners and inner highlight nuance."""
+    up = [list(r) for r in _epx_2x(art)]
+    h = len(up)
+    w = len(up[0]) if h else 0
+    for y in range(h):
+        for x in range(w):
+            # Subtle bright pixel on upper-left edges of core strokes for faceted pixel sheen
+            if up[y][x] == "2" and y > 0 and x > 0 and up[y - 1][x] == "." and up[y][x - 1] == "." and (x + y) % 2 == 0:
+                up[y][x] = "3"
+            elif up[y][x] == "1" and y < h - 1 and x < w - 1 and up[y + 1][x] == "." and up[y][x + 1] == "." and (x + y) % 3 == 0:
+                up[y][x] = "4"
+    return ["".join(r) for r in up]
+
+
+def _detail_item_2x(grid: list[str]) -> list[str]:
+    up = [list(r) for r in _epx_2x(grid)]
+    _add_leather_and_parchment_detail(up, is_book_uv=False)
+    return ["".join(r) for r in up]
+
+
+def _detail_particle_2x(grid: list[str], shrink: float = 0.78) -> list[str]:
+    up = _epx_2x(grid)
+    return _shrink_centered(up, shrink)
+
+
+def _detail_mana_bg_2x(grid: list[str]) -> list[str]:
+    up = [list(r) for r in _nearest_2x(grid)]
+    h = len(up)
+    w = len(up[0]) if h else 0
+    # Crisp 1px gold inner corner glints + bevelled trough edge
+    for x in (2, w - 3):
+        if 0 < x < w:
+            up[1][x] = "G"
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            if up[y][x] == "t" and y == 3:
+                up[y][x] = "T"
+            elif up[y][x] == "k" and ((x + y) % 9 == 0) and y == 0:
+                up[y][x] = "s"
+    return ["".join(r) for r in up]
+
+
+def _detail_mana_fill_2x(grid: list[str]) -> list[str]:
+    up = [list(r) for r in _nearest_2x(grid)]
+    h = len(up)
+    w = len(up[0]) if h else 0
+    for y in range(h):
+        for x in range(w):
+            ch = up[y][x]
+            if ch == "c" and y == 0 and (x % 6 == 1):
+                up[y][x] = "C"
+            elif ch == "b" and y == h - 1 and (x % 8 == 3):
+                up[y][x] = "B"
+    return ["".join(r) for r in up]
+
+
+def _detail_mic_2x(grid: list[str]) -> list[str]:
+    up = [list(r) for r in _epx_2x(grid)]
+    h = len(up)
+    w = len(up[0]) if h else 0
+    for y in range(h):
+        for x in range(w):
+            # Subtle specular highlight dot on left side of mic capsule
+            if up[y][x] == "l" and y > 0 and up[y - 1][x] == "k" and x < w // 2:
+                up[y][x] = "w"
+    return ["".join(r) for r in up]
+
+
 def build_spell_book_page(spell_id: str) -> tuple[list[str], dict[str, str]]:
-    """Build a 64x32 BookModel texture with spell-specific pixel art drawn on both pages + tinted cover gem."""
+    """Build a 128x64 BookModel texture with detailed 2x spell-specific pixel art on both pages + tinted gem."""
     spec = SPELL_PAGE_DEFS[spell_id]
     pal = dict(BOOK_PALETTE)
     pal["1"] = spec["c1"]
     pal["2"] = spec["c2"]
     pal["3"] = spec["c3"]
     pal["4"] = spec["c4"]
-    # Subtle cover gem tint to echo the active spell even from behind in third-person.
     pal["m"] = spec["c1"]
     pal["M"] = spec["c2"]
     pal["w"] = spec["c3"]
 
-    canvas = [list(row) for row in build_spell_book_3d()]
+    canvas = [list(row) for row in _detail_book_2x(build_spell_book_3d())]
+    right_art = _detail_spell_rune_2x(spec["right"])
+    left_art = _detail_spell_rune_2x(spec["left"])
 
     def overlay_page(x0: int, y0: int, art: list[str]) -> None:
         for dy, row in enumerate(art):
@@ -1573,22 +1737,22 @@ def build_spell_book_page(spell_id: str) -> tuple[list[str], dict[str, str]]:
                 if ch != ".":
                     canvas[y0 + dy][x0 + dx] = ch
 
-    # Vanilla BookModel open book visible inner page faces:
-    #   right_pages front [1..5, 11..18]  (back [7..11, 11..18])
-    #   left_pages  front [13..17, 11..18] (back [19..23, 11..18])
-    #   flip_page1/2      [24..28, 10..17] and [29..33, 10..17]
-    overlay_page(1, 11, spec["right"])
-    overlay_page(7, 11, spec["right"])
-    overlay_page(13, 11, spec["left"])
-    overlay_page(19, 11, spec["left"])
-    overlay_page(24, 10, spec["right"])
-    overlay_page(29, 10, spec["left"])
+    # Exact 2x vanilla BookModel open book visible inner page faces (128x64):
+    #   right_pages front [2..11, 22..37]  (back [14..23, 22..37])
+    #   left_pages  front [26..35, 22..37] (back [38..47, 22..37])
+    #   flip_page1/2      [48..57, 20..35] and [58..67, 20..35]
+    overlay_page(2, 22, right_art)
+    overlay_page(14, 22, right_art)
+    overlay_page(26, 22, left_art)
+    overlay_page(38, 22, left_art)
+    overlay_page(48, 20, right_art)
+    overlay_page(58, 20, left_art)
 
     return ["".join(row) for row in canvas], pal
 
 
 def all_sprites() -> list[dict]:
-    """Ordered manifest of every sprite written by tools/art/generate_art.py."""
+    """Ordered manifest of every 2x sprite written by tools/art/generate_art.py."""
     entries: list[dict] = []
 
     def add(name: str, rel_path: str, width: int, height: int, grid: list[str],
@@ -1605,71 +1769,73 @@ def all_sprites() -> list[dict]:
             "group": group,
         })
 
-    # Book textures
-    add("spell_book_item", "textures/item/spell_book.png", 16, 16,
-        ITEM_SPELL_BOOK, BOOK_PALETTE,
-        "Spell Book inventory icon (purple leather, gold trim, glowing gem, cream pages).", "Book")
-    add("spell_book_3d", "textures/entity/spell_book_3d.png", 64, 32,
-        build_spell_book_3d(), BOOK_PALETTE,
-        "Open 3D Spell Book entity texture (exact vanilla BookModel 64x32 UV layout).", "Book")
+    # Book textures (2x resolution)
+    add("spell_book_item", "textures/item/spell_book.png", 32, 32,
+        _detail_item_2x(ITEM_SPELL_BOOK), BOOK_PALETTE,
+        "Spell Book inventory icon (32x32 2x MC pixel art, purple leather, gold trim, gem, cream pages).", "Book")
+    add("spell_book_3d", "textures/entity/spell_book_3d.png", 128, 64,
+        _detail_book_2x(build_spell_book_3d()), BOOK_PALETTE,
+        "Open 3D Spell Book entity texture (128x64 2x vanilla BookModel UV layout).", "Book")
     for sid in SPELL_PAGE_DEFS:
         grid, pal = build_spell_book_page(sid)
-        add(f"spell_book_page_{sid}", f"textures/entity/spell_book_page_{sid}.png", 64, 32,
+        add(f"spell_book_page_{sid}", f"textures/entity/spell_book_page_{sid}.png", 128, 64,
             grid, pal,
-            f"Illustrated open Spell Book pages for {sid} (64x32 BookModel UV, custom rune + tinted gem).",
+            f"Illustrated open Spell Book pages for {sid} (128x64 2x BookModel UV, custom rune + tinted gem).",
             "Spell Pages")
 
-    # Particle sequences (16x16 individual frames)
-    for group_name, base_name, frames, palette, desc in [
+    # Particle sequences (32x32 individual frames with tighter footprint for clearer visibility)
+    for group_name, base_name, frames, palette, desc, shrink in [
         ("Magic Missile", "magic_missile", MAGIC_MISSILE_FRAMES, MISSILE_PALETTE,
-         "Magic Missile projectile core (dark purple outer aura, bright pulsing white core)."),
+         "Magic Missile projectile core (32x32, dark purple outer aura, bright pulsing white core).", 0.78),
         ("Magic Missile", "magic_missile_trail", MAGIC_MISSILE_TRAIL_FRAMES, MISSILE_PALETTE,
-         "Magic Missile trailing wisp fading into dark purple flecks."),
+         "Magic Missile trailing wisp fading into dark purple flecks (32x32).", 0.72),
         ("Particles", "ring", RING_FRAMES, RING_PALETTE,
-         "Expanding arcane ring emitter sprite (solid rim breaking into sparkles)."),
+         "Expanding arcane ring emitter sprite (32x32, crisp thin rim).", 0.86),
         ("Particles", "glow", GLOW_FRAMES, GLOW_PALETTE,
-         "Stepped-palette book/cast bloom glow sprite (2 pulsing frames)."),
+         "Stepped-palette book/cast bloom glow sprite (32x32, 2 pulsing frames).", 0.74),
         ("Particles", "spark", SPARK_FRAMES, SPARK_PALETTE,
-         "Crisp cross/diamond arcane spark twinkling to a single pixel."),
+         "Crisp cross/diamond arcane spark twinkling to a pinpoint (32x32).", 0.76),
         ("Particles", "smoke", SMOKE_FRAMES, SMOKE_PALETTE,
-         "Classic blocky Minecraft smoke puff dissipating (fizzle / dark cast)."),
+         "Classic blocky Minecraft smoke puff dissipating (32x32, compact).", 0.72),
         ("Particles", "paper_fleck", PAPER_FLECK_FRAMES, PAPER_PALETTE,
-         "Fluttering parchment page scrap with faint ink dash."),
+         "Fluttering parchment page scrap with faint ink dash (32x32).", 0.76),
         ("Particles", "frost", FROST_FRAMES, FROST_PALETTE,
-         "Icy blue pixel frost crystal (Freeze palette preview)."),
+         "Icy blue pixel frost crystal (32x32, Freeze palette preview).", 0.76),
         ("Particles", "ember", EMBER_FRAMES, EMBER_PALETTE,
-         "Glowing orange/gold ember speck flickering upward (Fire palette preview)."),
+         "Glowing orange/gold ember speck flickering upward (32x32, Fire palette preview).", 0.74),
         ("Magic Missile", "hit_puff", HIT_PUFF_FRAMES, HIT_PUFF_PALETTE,
-         "Small non-damaging violet/white starburst hit puff (no blast)."),
+         "Small non-damaging violet/white starburst hit puff (32x32, no blast).", 0.74),
     ]:
         for idx, frame in enumerate(frames):
             add(f"{base_name}_{idx}", f"textures/particle/{base_name}_{idx}.png",
-                16, 16, frame, palette, f"{desc} [frame {idx + 1}/{len(frames)}]", group_name)
+                32, 32, _detail_particle_2x(frame, shrink), palette,
+                f"{desc} [frame {idx + 1}/{len(frames)}]", group_name)
 
-    # HUD sprites
-    add("mana_bar_bg", "textures/gui/mana_bar_bg.png", 64, 8,
-        MANA_BAR_BG, MANA_PALETTE,
-        "Mana bar ornate stone & gold-corner frame (64x8, draws behind 60x4 fill).", "HUD")
-    add("mana_bar_fill", "textures/gui/mana_bar_fill.png", 60, 4,
-        MANA_BAR_FILL, MANA_PALETTE,
-        "Mana bar sapphire-to-cyan stepped pixel fill with shimmer notches (60x4).", "HUD")
+    # HUD sprites (2x resolution)
+    add("mana_bar_bg", "textures/gui/mana_bar_bg.png", 128, 16,
+        _detail_mana_bg_2x(MANA_BAR_BG), MANA_PALETTE,
+        "Mana bar ornate stone & gold-corner frame (128x16, draws behind 120x8 fill).", "HUD")
+    add("mana_bar_fill", "textures/gui/mana_bar_fill.png", 120, 8,
+        _detail_mana_fill_2x(MANA_BAR_FILL), MANA_PALETTE,
+        "Mana bar sapphire-to-cyan stepped pixel fill with shimmer notches (120x8).", "HUD")
 
     for state_name, pal, overlay, desc in [
-        ("off", MIC_OFF, None, "Mic HUD icon: voice off (slate grey)."),
-        ("listening", MIC_LISTENING, MIC_WAVES_LISTEN, "Mic HUD icon: listening (emerald green + quiet wave ticks)."),
-        ("hearing", MIC_HEARING, MIC_WAVES_HEAR, "Mic HUD icon: hearing speech (gold + active waves)."),
-        ("heard", MIC_HEARD, MIC_SPARKLES_HEARD, "Mic HUD icon: just heard spell (white/cyan flash + sparkles)."),
-        ("muted", MIC_MUTED, MIC_SLASH_MUTED, "Mic HUD icon: muted (grey with red diagonal slash)."),
-        ("unavailable", MIC_UNAVAILABLE, MIC_X_UNAVAILABLE, "Mic HUD icon: unavailable (dark grey with red X badge)."),
+        ("off", MIC_OFF, None, "Mic HUD icon (32x32): voice off (slate grey)."),
+        ("listening", MIC_LISTENING, MIC_WAVES_LISTEN, "Mic HUD icon (32x32): listening (emerald green + quiet wave ticks)."),
+        ("hearing", MIC_HEARING, MIC_WAVES_HEAR, "Mic HUD icon (32x32): hearing speech (gold + active waves)."),
+        ("heard", MIC_HEARD, MIC_SPARKLES_HEARD, "Mic HUD icon (32x32): just heard spell (white/cyan flash + sparkles)."),
+        ("muted", MIC_MUTED, MIC_SLASH_MUTED, "Mic HUD icon (32x32): muted (grey with red diagonal slash)."),
+        ("unavailable", MIC_UNAVAILABLE, MIC_X_UNAVAILABLE, "Mic HUD icon (32x32): unavailable (dark grey with red X badge)."),
     ]:
         grid = _overlay_grid(MIC_BASE, overlay) if overlay else MIC_BASE
-        add(f"mic_{state_name}", f"textures/gui/mic_{state_name}.png", 16, 16, grid, pal, desc, "HUD")
+        add(f"mic_{state_name}", f"textures/gui/mic_{state_name}.png", 32, 32,
+            _detail_mic_2x(grid), pal, desc, "HUD")
 
     return entries
 
 
 def particle_definitions() -> dict[str, list[str]]:
-    """Particle JSON texture lists matching the generated 16x16 particle frame PNGs."""
+    """Particle JSON texture lists matching the generated 32x32 particle frame PNGs."""
     return {
         "magic_missile": [f"mage_arena:magic_missile_{i}" for i in range(len(MAGIC_MISSILE_FRAMES))],
         "magic_missile_trail": [f"mage_arena:magic_missile_trail_{i}" for i in range(len(MAGIC_MISSILE_TRAIL_FRAMES))],

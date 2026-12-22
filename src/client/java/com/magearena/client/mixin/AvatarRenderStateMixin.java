@@ -14,6 +14,9 @@ public abstract class AvatarRenderStateMixin implements SpellBookAvatarState {
 	@Unique
 	private int magearena$spellBookEntityId;
 
+	@Unique
+	private boolean magearena$sprinting;
+
 	@Override
 	public boolean magearena$hasSpellBook() {
 		return this.magearena$hasSpellBook;
@@ -32,5 +35,15 @@ public abstract class AvatarRenderStateMixin implements SpellBookAvatarState {
 	@Override
 	public void magearena$setSpellBookEntityId(int entityId) {
 		this.magearena$spellBookEntityId = entityId;
+	}
+
+	@Override
+	public boolean magearena$isSprinting() {
+		return this.magearena$sprinting;
+	}
+
+	@Override
+	public void magearena$setSprinting(boolean sprinting) {
+		this.magearena$sprinting = sprinting;
 	}
 }

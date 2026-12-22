@@ -397,15 +397,15 @@ function renderHtml() {
   <main>
     <section id="panel-sheets" class="panel active">
       <div class="sheet-card">
-        <h2>16 Spell Book Pages (8&times; scale, UV 34&times;19)</h2>
+        <h2>16 Spell Book Pages (2&times; detail, UV 68&times;38 at 4&times; scale)</h2>
         <img class="sheet-img" src="/sheets/spell-pages" alt="16 spell book pages contact sheet">
       </div>
       <div class="sheet-card">
-        <h2>All Sprites — Dark Background (8&times; scale)</h2>
+        <h2>All Sprites — Dark Background (2&times; detail at 4&times; scale)</h2>
         <img class="sheet-img" src="/sheets/dark" alt="Dark background contact sheet">
       </div>
       <div class="sheet-card">
-        <h2>All Sprites — Neutral Background (8&times; scale)</h2>
+        <h2>All Sprites — Neutral Background (2&times; detail at 4&times; scale)</h2>
         <img class="sheet-img" src="/sheets/neutral" alt="Neutral background contact sheet">
       </div>
     </section>
