@@ -44,7 +44,7 @@ class ConfigValidatorTest {
 	@Test
 	void fireBallAndThirdPersonBookDefaultsMatchS04FixPassV7() {
 		MageArenaConfig c = new MageArenaConfig();
-		assertEquals(7, c.fx.book.bookDefaultsVersion);
+		assertEquals(0, c.fx.book.bookDefaultsVersion, "fresh config stays 0 so missing file keys trigger migration");
 		assertEquals(0.2, c.fx.book.tpX, 1e-6, "v7 3P book tpX must be 0.200");
 		assertEquals(0.33, c.fx.book.tpY, 1e-6, "v7 3P book tpY must be 0.330");
 		assertEquals(-0.5, c.fx.book.tpZ, 1e-6, "v7 3P book tpZ must be -0.500");

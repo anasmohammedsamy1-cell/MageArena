@@ -335,7 +335,7 @@ public class S04FireBallGameTests {
 	public void levelThreeFliesStraightAndHomesOnZombie(GameTestHelper h) {
 		FireBallManager.clear(h.getLevel().getServer());
 		ServerPlayer p = caster(h, 3, 2.5, 1.5, 0f);
-		Zombie z = still(h, EntityTypes.ZOMBIE, 3.2, 8.5);
+		Zombie z = still(h, EntityTypes.ZOMBIE, 3.2, 6.5);
 		float before = z.getHealth();
 		h.assertTrue(CastService.tryCast(p, FB, CastSource.DEV_CHAT) == CastResult.SUCCESS, "L3 cast must succeed");
 		h.assertTrue(FireBallManager.activeCountFor(p.getUUID()) == 1, "must spawn 1 L3 Fire Ball");

@@ -28,14 +28,14 @@ public final class ProjectileDynamicLight {
 	private static final class Entry {
 		final ResourceKey<Level> dimension;
 		final BlockPos pos;
-		final long chunkKey;
+		final ChunkPos chunkPos;
 		final BlockState original;
 		int level;
 
-		Entry(ResourceKey<Level> dimension, BlockPos pos, long chunkKey, BlockState original, int level) {
+		Entry(ResourceKey<Level> dimension, BlockPos pos, ChunkPos chunkPos, BlockState original, int level) {
 			this.dimension = dimension;
 			this.pos = pos;
-			this.chunkKey = chunkKey;
+			this.chunkPos = chunkPos;
 			this.original = original;
 			this.level = level;
 		}
@@ -107,8 +107,7 @@ public final class ProjectileDynamicLight {
 			return;
 		}
 		level.setBlock(pos, lightState(lightLevel), Block.UPDATE_CLIENTS);
-		long chunkKey = new ChunkPos(pos).toLong();
-		ACTIVE.put(projectileId, new Entry(level.dimension(), pos, chunkKey, current, lightLevel));
+		ACTIVE.put(projectileId, new Entry(level.dimension(), pos, new ChunkPos(pos), current, lightLevel));
 	}
 
 	/** Restores and removes the dynamic light owned by {@code projectileId}. */
@@ -120,15 +119,15 @@ public final class ProjectileDynamicLight {
 	}
 
 	/** Restores and removes any projectile lights located in an unloading chunk. */
-	public static synchronized void onChunkUnload(ServerLevel level, long chunkKey) {
-		if (level == null) {
+	public static synchronized void onChunkUnload(ServerLevel level, ChunkPos chunkPos) {
+		if (level == null || chunkPos == null) {
 			return;
 		}
 		ResourceKey<Level> dim = level.dimension();
 		Iterator<Map.Entry<Integer, Entry>> it = ACTIVE.entrySet().iterator();
 		while (it.hasNext()) {
 			Entry e = it.next().getValue();
-			if (e.dimension.equals(dim) && e.chunkKey == chunkKey) {
+			if (e.dimension.equals(dim) && e.chunkPos.equals(chunkPos)) {
 				if (level.getBlockState(e.pos).is(Blocks.LIGHT)) {
 					level.setBlock(e.pos, e.original, Block.UPDATE_CLIENTS);
 				}

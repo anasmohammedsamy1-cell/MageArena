@@ -62,7 +62,7 @@ public final class MageArena implements ModInitializer {
 			VoiceNetworking.forget(handler.getPlayer());
 		});
 		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
-				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos().toLong()));
+				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			BookDynamicLight.clearAll(server);
 			ProjectileDynamicLight.clearAll(server);
