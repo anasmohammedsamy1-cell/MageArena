@@ -322,6 +322,9 @@ jobs:
               PASS=$((PASS + 1))
             else
               echo "Run $i: FAIL"
+              echo "--- Last 40 lines of zombie-10x-logs/run-${i}.log ---"
+              tail -n 40 "zombie-10x-logs/run-${i}.log" || true
+              echo "--- End log tail ---"
               echo "| $i | FAIL |" >> "$GITHUB_STEP_SUMMARY"
               FAIL=$((FAIL + 1))
             fi

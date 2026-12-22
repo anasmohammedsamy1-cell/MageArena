@@ -124,15 +124,16 @@ public class S01SpellGameTests {
 	}
 
 	/** Magic Missile auto-targets a zombie in front of the caster and damages it (no aiming needed). */
-	@GameTest(structure = EMPTY)
+	@GameTest(structure = EMPTY, maxTicks = 200)
 	public void magicMissileHitsZombieInFront(GameTestHelper helper) {
 		ServerPlayer p = learnedPlayer(helper, 1);
 		p.setPos(helper.absoluteVec(new Vec3(2.5, 2, 2.5)));
 		p.setYRot(0); // yaw 0 looks along +Z
 		p.setXRot(0);
 		PlayerMana.setMana(p, 100);
-		Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new Vec3(2.5, 2, 8.5));
+		Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new Vec3(2.5, 2, 6.5));
 		zombie.setNoAi(true);
+		zombie.setNoGravity(true);
 		float before = zombie.getHealth();
 		helper.assertTrue(CastService.tryCast(p, MM, CastSource.DEV_CHAT) == CastResult.SUCCESS, "cast must succeed");
 		// Separate the two ways this can fail: no missile was launched at all, or launched but never hit.

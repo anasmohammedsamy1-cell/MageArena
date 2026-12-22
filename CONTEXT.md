@@ -583,8 +583,11 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - Split `gametest-batches` into a per-class matrix (`S00BootstrapGameTests`, `S01SpellGameTests`, `S01MissileGameTests`, `S03BookGameTests`, `S04FireBallGameTests`) with full `mage_arena_gametest:<prefix>*` filters and expanded `javap` probe (`Item`, `GameRules`, `Creeper`, `PrimedTnt`, `ServerLevel`, `SoundEvents`).
   - Added separate `zombie-flakiness-10x` job running `mage_arena_gametest:s01spell_game_tests_magic_missile_hits_zombie_in_front` 10 consecutive times and writing a pass/fail table to `$GITHUB_STEP_SUMMARY`.
   - Added `data/mage_arena/recipe/spell_book.json` to jar verification checks and included `docs/checklists/S04.md`.
-- **Honestly NOT yet verified locally:**
-  - No JDK 25, no display, and no `.git` remote in this container: Gradle compile, JUnit, batched GameTests, 10× zombie flakiness verdict, `javap` verification (especially `Item.onCraftedBy`, `GameRules.MOB_GRIEFING`, `SoundEvents.GENERIC_EXPLODE`, `ServerLevel.explode`), release compile check, 5 variant jars, checksums, and GitHub Actions run link cannot be executed or produced here.
-  - Note on user's earlier CI screenshot showing `SoundEvents.GLASS_BREAK`: already removed in code (`ClientFxEngine.java:412` maps `"glass_break"` to `AMETHYST_BLOCK_CHIME`); re-running CI on latest commit will pick up that fix.
+- **GitHub Actions CI result (reported via screenshot, 2026-12-22):**
+  - `package-universal`: **PASS** (JUnit, release compile check, all 5 variant jars, checksums).
+  - `gametest-batches`: **ALL 5/5 PASS** (`S00BootstrapGameTests`, `S01SpellGameTests`, `S01MissileGameTests`, `S03BookGameTests`, `S04FireBallGameTests`).
+  - `zombie-flakiness-10x`: **8/10 passed, 2/10 failed** (Runs 1–2 `FAIL`, Runs 3–10 `PASS`). Exact failure lines are in the uploaded `zombie-flakiness-10x-logs` artifact (`run-1.log`, `run-2.log`); workflow updated to print log tails inline on failure.
+  - Likely test-plot cause fixed in `S01SpellGameTests.magicMissileHitsZombieInFront`: moved zombie from `z = 8.5` (outside the `8×8×8` empty plot) to `z = 6.5`, added `zombie.setNoGravity(true)`, and set `maxTicks = 200` (matching `S01MissileGameTests`). Magic Missile gameplay code left untouched.
+  - Still awaiting in-game human testing (`docs/checklists/S04.md`).
 
 
