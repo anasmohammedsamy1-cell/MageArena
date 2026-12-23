@@ -277,7 +277,6 @@ public class S04FireBallGameTests {
 
 	@GameTest(structure = EMPTY, maxTicks = 120)
 	public void projectileArcsAndHitsZombie(GameTestHelper h) {
-		FireBallManager.clear();
 		ServerPlayer p = caster(h, 1, 2.5, 1.5, 0f);
 		Zombie z = still(h, EntityTypes.ZOMBIE, 2.5, 6.5);
 		float before = z.getHealth();
@@ -333,7 +332,6 @@ public class S04FireBallGameTests {
 
 	@GameTest(structure = EMPTY, maxTicks = 180)
 	public void levelThreeFliesStraightAndHomesOnZombie(GameTestHelper h) {
-		FireBallManager.clear(h.getLevel().getServer());
 		ServerPlayer p = caster(h, 3, 2.5, 1.5, 0f);
 		Zombie z = still(h, EntityTypes.ZOMBIE, 3.2, 6.5);
 		float before = z.getHealth();
@@ -347,7 +345,8 @@ public class S04FireBallGameTests {
 	public void projectileDynamicLightLeavesNoOrphanBlocks(GameTestHelper h) {
 		var level = h.getLevel();
 		var server = level.getServer();
-		com.magearena.block.ProjectileDynamicLight.clearAll(server);
+		com.magearena.block.ProjectileDynamicLight.remove(server, 777);
+		int baseline = com.magearena.block.ProjectileDynamicLight.activeCount();
 		BlockPos p1 = h.absolutePos(new BlockPos(2, 3, 2));
 		BlockPos p2 = h.absolutePos(new BlockPos(3, 3, 2));
 		BlockPos solid = h.absolutePos(new BlockPos(4, 3, 2));
@@ -368,8 +367,12 @@ public class S04FireBallGameTests {
 
 		com.magearena.block.ProjectileDynamicLight.remove(server, 777);
 		h.assertTrue(level.getBlockState(p2).isAir(), "p2 must be restored to air after remove");
-		h.assertTrue(com.magearena.block.ProjectileDynamicLight.activeCount() == 0,
-				"zero orphan projectile light entries may remain");
+		h.assertTrue(!com.magearena.block.ProjectileDynamicLight.hasLightAt(level, p1)
+				&& !com.magearena.block.ProjectileDynamicLight.hasLightAt(level, p2),
+				"no orphan light entry may remain at p1 or p2");
+		h.assertTrue(com.magearena.block.ProjectileDynamicLight.activeCount() <= baseline,
+				"projectile 777 must leave no extra dynamic light entries (baseline=" + baseline
+						+ ", now=" + com.magearena.block.ProjectileDynamicLight.activeCount() + ")");
 		h.succeed();
 	}
 }

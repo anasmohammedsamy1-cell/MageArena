@@ -285,7 +285,21 @@ jobs:
           JAVA_TOOL_OPTIONS: "-Dfabric-api.gametest.filter=${{ matrix.batch.filter }}"
         run: |
           echo "Running batch ${{ matrix.batch.name }} with filter ${{ matrix.batch.filter }}"
-          gradle runGameTest --no-daemon
+          mkdir -p api-probe
+          LOG="api-probe/gametest-${{ matrix.batch.name }}.log"
+          if ! gradle runGameTest --no-daemon > "$LOG" 2>&1; then
+            echo "=== Failure lines (${{ matrix.batch.name }}) ==="
+            {
+              echo "## GameTest Failure: ${{ matrix.batch.name }}"
+              echo '```'
+              grep -inE 'failed|failure|exception|assertionerror|error:|timeout|required' "$LOG" | tail -n 50 || true
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "=== Last 60 lines of $LOG ==="
+            tail -n 60 "$LOG" || true
+            exit 1
+          fi
+          tail -n 30 "$LOG" || true
 
       - name: Probe 26.4.1 BookModel, AvatarRenderer, and S04 Fire Ball signatures via javap
         if: always() && matrix.batch.name == 'S04FireBallGameTests'
