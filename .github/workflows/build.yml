@@ -52,6 +52,17 @@ jobs:
             exit 1
           }
 
+      - name: Report the Fire Ball recording test (fails if it was skipped)
+        if: always()
+        run: |
+          XML=build/test-results/test/TEST-com.magearena.voice.FireBallRecordingTest.xml
+          RESULT=$(grep -o 'VOICE-RECORDING.*' "$XML" || true)
+          if [ -z "$RESULT" ]; then
+            echo "::error title=Fire Ball recording test::No result: the test was skipped or stopped early"
+            exit 1
+          fi
+          echo "::notice title=Fire Ball recording test::${RESULT#VOICE-RECORDING }"
+
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true
 
@@ -92,7 +103,7 @@ jobs:
             fi
 
             # Ensure no test, gametest, or voice-sample files slipped into any shipped jar.
-            if grep -E '(gametest|junit|org/junit|Test\.class|voice-samples|voice/samples)' "$CONTENTS"; then
+            if grep -E '(gametest|junit|org/junit|Test\.class|voice-samples|voice/samples|\.wav$|\.mp3$)' "$CONTENTS"; then
               echo "ERROR: test/gametest/voice-sample files found in ${variant} jar!"
               exit 1
             fi
@@ -154,11 +165,12 @@ jobs:
           echo ""
           echo "--- SHA256SUMS.txt ---"
           cat delivery-out/SHA256SUMS.txt
+          while read -r SUM NAME; do echo "::notice title=SHA-256 of ${NAME}::${SUM}"; done < delivery-out/SHA256SUMS.txt
 
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
-          cp outputs/deliveries/S03c/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
+          cp outputs/deliveries/S04/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true

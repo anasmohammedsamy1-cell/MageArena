@@ -46,8 +46,8 @@ class FireBallKeywordTokenTest {
 		MageArenaConfig.SpellKeyword kw = MageArenaConfig.defaultSpells().get("fire_ball");
 		assertNotNull(kw, "defaultSpells must include fire_ball");
 		assertEquals("fire ball", kw.phrase, "config default phrase for fire_ball must be 'fire ball'");
-		assertEquals(0.18, kw.threshold, 1e-6);
-		assertEquals(3.0, kw.boost, 1e-6);
+		assertEquals(0.15, kw.threshold, 1e-6);
+		assertEquals(1.0, kw.boost, 1e-6);
 
 		Map<String, List<String>> keywords = loadMultiTsv(KEYWORDS_TSV);
 		List<String> fbTokens = keywords.getOrDefault("fire_ball", List.of());

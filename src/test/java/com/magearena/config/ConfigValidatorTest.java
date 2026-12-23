@@ -72,8 +72,9 @@ class ConfigValidatorTest {
 		assertEquals(32.0, c.spells.fireBall.level3LockRange, 1e-6);
 		assertEquals(18.0, c.spells.fireBall.level3TurnRateDegrees, 1e-6);
 
-		assertEquals(0.18, c.voice.spells.get("fire_ball").threshold, 1e-6);
-		assertEquals(3.0, c.voice.spells.get("fire_ball").boost, 1e-6);
+		assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
+		assertEquals(500, c.voice.vadPreRollMillis);
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6);
 		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6);
 
@@ -86,5 +87,38 @@ class ConfigValidatorTest {
 		assertEquals(0.2, c.fx.book.tpX, 1e-6);
 		assertEquals(-0.5, c.fx.book.tpZ, 1e-6);
 		assertEquals(1.0, c.fx.book.tpScale, 1e-6);
+	}
+
+	@Test
+	void oldFireBallVoiceDefaultsMoveToTheTunedValues() {
+		for (double[] old : new double[][] {{0.25, 2.0}, {0.18, 3.0}}) {
+			MageArenaConfig c = withFireBallVoice(old[0], old[1]);
+			assertEquals(1, ConfigValidator.migrateVoice(c).size(), "the change must be logged");
+			assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
+			assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
+			assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "other spells stay as they are");
+			assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6, "other spells stay as they are");
+		}
+	}
+
+	@Test
+	void fireBallVoiceValuesSetByThePlayerAreKept() {
+		MageArenaConfig changed = withFireBallVoice(0.30, 2.0);
+		assertTrue(ConfigValidator.migrateVoice(changed).isEmpty());
+		assertEquals(0.30, changed.voice.spells.get("fire_ball").threshold, 1e-6);
+		assertEquals(2.0, changed.voice.spells.get("fire_ball").boost, 1e-6);
+
+		// A file written by this build is never migrated, even if the player goes back to the old numbers.
+		MageArenaConfig current = withFireBallVoice(0.18, 3.0);
+		current.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
+		assertTrue(ConfigValidator.migrateVoice(current).isEmpty());
+		assertEquals(3.0, current.voice.spells.get("fire_ball").boost, 1e-6);
+	}
+
+	private static MageArenaConfig withFireBallVoice(double threshold, double boost) {
+		MageArenaConfig c = new MageArenaConfig();
+		c.voice.spells.get("fire_ball").threshold = threshold;
+		c.voice.spells.get("fire_ball").boost = boost;
+		return c;
 	}
 }

@@ -42,7 +42,7 @@ public class WavHarness {
 	/** Runs samples through a fresh pipeline; returns every keyword id heard. */
 	static List<String> run(VoiceModelFiles m, String keywords, float[] samples) {
 		List<String> hits = new ArrayList<>();
-		try (SpeechPipeline p = SpeechPipeline.create(m, keywords, 0.25f, 600)) {
+		try (SpeechPipeline p = SpeechPipeline.create(m, keywords, 0.25f, 600, Integer.getInteger("preroll", 500))) {
 			long now = 0;
 			for (int off = 0; off < samples.length; off += CHUNK) {
 				int len = Math.min(CHUNK, samples.length - off);
@@ -75,7 +75,7 @@ public class WavHarness {
 				models.resolve("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),
 				models.resolve("tokens.txt"), models.resolve("empty-keywords.txt"));
 
-		// Defaults match MageArenaConfig.VoiceSettings (boost 2.0). Override with -Dboost / -Dthresh (sweep).
+		// Defaults match MageArenaConfig.VoiceSettings (boost 2.0). Override with -Dboost / -Dthresh / -Dpreroll in ms (sweep).
 		double boost = Double.parseDouble(System.getProperty("boost", "2.0"));
 		double thresh = Double.parseDouble(System.getProperty("thresh", "0.25"));
 		KeywordTable table = KeywordTable.parse(Files.readAllLines(tsv));

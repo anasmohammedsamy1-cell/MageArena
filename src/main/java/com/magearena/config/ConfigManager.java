@@ -2,6 +2,7 @@ package com.magearena.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonParseException;
 import com.magearena.MageArena;
 import net.fabricmc.loader.api.FabricLoader;
@@ -42,19 +43,26 @@ public final class ConfigManager {
 		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
 	}
 
-	/** Loads the config at startup. Writes the defaults file if none exists. */
 	/** Writes the current config (including values saved from the dev panel) to config/mage_arena.json. */
 	public static void save() {
+		save(path());
+	}
+
+	private static void save(Path path) {
 		try {
-			write(path(), get());
-		} catch (IOException e) {
-			com.magearena.MageArena.LOGGER.error("Could not save config/{}", FILE_NAME, e);
+			write(path, get());
+		} catch (IOException | JsonIOException e) {
+			MageArena.LOGGER.error("Could not save config/{}", FILE_NAME, e);
 		}
 	}
 
+	/** Loads the config at startup. Writes the file if none exists or if older defaults in it were replaced. */
 	public static void load() {
+		load(path());
+	}
+
+	static void load(Path path) {
 		registerTunablesOnce();
-		Path path = path();
 		try {
 			if (!Files.exists(path)) {
 				MageArenaConfig defaults = new MageArenaConfig();
@@ -63,8 +71,12 @@ public final class ConfigManager {
 				MageArena.LOGGER.info("Wrote default config to {}", path);
 				return;
 			}
-			current = read(path).config();
+			Loaded loaded = read(path);
+			current = loaded.config();
 			MageArena.LOGGER.info("Loaded config from {}", path);
+			if (loaded.migrated()) {
+				save(path); // so the file shows the values in use
+			}
 		} catch (IOException | JsonParseException e) {
 			MageArena.LOGGER.error("Could not load {}; using defaults for this session", path, e);
 			current = new MageArenaConfig();
@@ -86,7 +98,8 @@ public final class ConfigManager {
 		}
 	}
 
-	private record Loaded(MageArenaConfig config, List<String> warnings) {
+	/** {@code migrated}: defaults of an earlier build were replaced. */
+	private record Loaded(MageArenaConfig config, List<String> warnings, boolean migrated) {
 	}
 
 	private static Loaded read(Path path) throws IOException {
@@ -96,14 +109,17 @@ public final class ConfigManager {
 				throw new JsonParseException("file is empty");
 			}
 			List<String> warnings = new java.util.ArrayList<>(ConfigValidator.migrateBook(parsed));
+			warnings.addAll(ConfigValidator.migrateVoice(parsed));
+			boolean migrated = !warnings.isEmpty();
 			warnings.addAll(ConfigValidator.sanitize(parsed));
 			warnings.forEach(w -> MageArena.LOGGER.warn("Config: {}", w));
-			return new Loaded(parsed, warnings);
+			return new Loaded(parsed, warnings, migrated);
 		}
 	}
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
 		config.fx.book.bookDefaultsVersion = 7;
+		config.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
@@ -322,6 +338,8 @@ public final class ConfigManager {
 				defaults.voice.vadThreshold, () -> get().voice.vadThreshold);
 		TUNABLES.register("voice.vadHangoverMillis", "Listen this long after the last speech frame, ms (proposal)",
 				defaults.voice.vadHangoverMillis, () -> get().voice.vadHangoverMillis);
+		TUNABLES.register("voice.vadPreRollMillis", "Audio kept from before speech was detected, ms",
+				defaults.voice.vadPreRollMillis, () -> get().voice.vadPreRollMillis);
 		TUNABLES.register("voice.serverMinIntervalMillis", "Server: min ms between voice packets per player (proposal)",
 				defaults.voice.serverMinIntervalMillis, () -> get().voice.serverMinIntervalMillis);
 		TUNABLES.register("voice.holeWindowSeconds", "Seconds after 'worm' in which 'hole' must follow",
