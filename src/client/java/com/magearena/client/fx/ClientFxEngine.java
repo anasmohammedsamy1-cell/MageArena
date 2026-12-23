@@ -234,8 +234,39 @@ public final class ClientFxEngine {
 						spawnHelixBurst(level, primary, coreWhite, pos, dir, 0.28, 1.4, 1.6, 12, tier, dist, now, phase);
 					}
 				}
-				if (withShake && tier.shakeStrengthDeg() > 0.0) {
-					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+				if (withShake) {
+					if ("fire_ball".equals(spellId)) {
+						// Unmistakable meteor-launch camera shake when firing Fire Ball (strictly 0 under reduceMotion).
+						double peak = switch (tier.level()) {
+							case 1 -> 0.45;
+							case 2 -> 1.25;
+							default -> 3.2;
+						};
+						double dur = switch (tier.level()) {
+							case 1 -> 0.15;
+							case 2 -> 0.24;
+							default -> 0.42;
+						};
+						double rad = switch (tier.level()) {
+							case 1 -> 16.0;
+							case 2 -> 24.0;
+							default -> 36.0;
+						};
+						ScreenShakeService.triggerCustom(viewer, peak, dur, pos.x, pos.y, pos.z, rad);
+					} else if (tier.shakeStrengthDeg() > 0.0) {
+						ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+					}
+				}
+				if ("fire_ball".equals(spellId) && tier.level() >= 3 && !reduceMotion) {
+					// Extra volcanic eruption on Level III meteor cast.
+					Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0.0, 0.0, 1.0);
+					level.addParticle(ParticleTypes.EXPLOSION, pos.x + fwd.x * 0.6, pos.y + fwd.y * 0.6,
+							pos.z + fwd.z * 0.6, 0.0, 0.0, 0.0);
+					for (int i = 0; i < 8; i++) {
+						level.addParticle(ParticleTypes.LAVA, pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.25),
+								pos.z + jitter(level, 0.35), fwd.x * 0.18 + jitter(level, 0.08),
+								0.06 + jitter(level, 0.05), fwd.z * 0.18 + jitter(level, 0.08));
+					}
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.CAST, spellLevel));
@@ -244,21 +275,37 @@ public final class ClientFxEngine {
 			case MISSILE_TRAIL -> {
 				if ("fire_ball".equals(spellId)) {
 					double ringRadius = com.magearena.spell.fireball.FireBallMath.ringRadiusForLevel(spellLevel);
-					int req = (reduceMotion ? 3 : 6 + tier.level() * 3);
+					boolean meteor = tier.level() >= 3;
+					int req = reduceMotion ? 3 : (meteor ? 22 : 6 + tier.level() * 3);
 					int allowed = reserve(req, tier.particleBudget(), dist, now);
 					if (allowed <= 0) {
 						return;
 					}
-					DustParticleOptions ember = new DustParticleOptions(0xFF4500, particleScale(0.34 * tier.glowScale()));
+					DustParticleOptions ember = new DustParticleOptions(0xFF4500,
+							meteor ? 2.4F : particleScale(0.34 * tier.glowScale()));
+					DustParticleOptions goldRing = new DustParticleOptions(0xFFB000,
+							meteor ? 1.8F : particleScale(0.28 * tier.glowScale()));
 					level.addParticle(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 0, 0.01, 0);
 					if (allowed >= 2) {
-						level.addParticle(ParticleTypes.SMOKE, pos.x, pos.y + 0.05, pos.z, 0, 0.02, 0);
+						level.addParticle(meteor ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE,
+								pos.x, pos.y + 0.05, pos.z, 0, meteor ? 0.04 : 0.02, 0);
 					}
-					int ringPts = Math.max(0, allowed - 2);
+					if (meteor && allowed >= 3 && !reduceMotion) {
+						level.addParticle(ParticleTypes.LAVA, pos.x, pos.y, pos.z,
+								jitter(level, 0.08), 0.08, jitter(level, 0.08));
+					}
+					int ringPts = Math.max(0, allowed - (meteor ? 3 : 2));
 					if (ringPts > 0) {
 						Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
-						for (double[] off : FxEmitters.ring(ringRadius, ringPts, fwd.x, fwd.y, fwd.z, phase)) {
+						for (double[] off : FxEmitters.ring(meteor ? ringRadius * 1.35 : ringRadius, ringPts,
+								fwd.x, fwd.y, fwd.z, phase)) {
 							level.addParticle(ember, pos.x + off[0], pos.y + off[1], pos.z + off[2], 0, 0, 0);
+						}
+						if (meteor && !reduceMotion) {
+							for (double[] off : FxEmitters.ring(ringRadius * 0.85, Math.max(6, ringPts / 2),
+									fwd.x, fwd.y, fwd.z, -phase * 1.4)) {
+								level.addParticle(goldRing, pos.x + off[0], pos.y + off[1], pos.z + off[2], 0, 0.01, 0);
+							}
 						}
 					}
 					if (withSound) {
@@ -341,36 +388,95 @@ public final class ClientFxEngine {
 				}
 			}
 			case FIREBALL_IMPACT -> {
-				// S04 Fire Ball impact: explosion puff, flame shards, smoke, orange/red glowing rings, and level-scaled shake.
-				DustParticleOptions redCore = new DustParticleOptions(0xD92B04, particleScale(0.48 * tier.glowScale()));
-				DustParticleOptions orangeRing = new DustParticleOptions(0xFF7B00, particleScale(0.42 * tier.glowScale()));
-				int rings = com.magearena.spell.fireball.FireBallMath.ringCountForLevel(spellLevel);
+				// S04 Fire Ball impact: Level III delivers a full TNT-style meteor explosion (emitter, shockwave rings,
+				// rising mushroom plume, lava droplets, and heavy explosion shake).
+				boolean meteor = tier.level() >= 3;
+				DustParticleOptions whiteCore = new DustParticleOptions(0xFFF6C2,
+						meteor ? 3.0F : particleScale(0.36 * tier.glowScale()));
+				DustParticleOptions goldRing = new DustParticleOptions(0xFFB000,
+						meteor ? 2.8F : particleScale(0.40 * tier.glowScale()));
+				DustParticleOptions orangeRing = new DustParticleOptions(0xFF5E00,
+						meteor ? 3.2F : particleScale(0.44 * tier.glowScale()));
+				DustParticleOptions redCore = new DustParticleOptions(0xC81D00,
+						meteor ? 3.6F : particleScale(0.48 * tier.glowScale()));
+
+				if (meteor) {
+					level.addParticle(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y + 0.2, pos.z, 0.0, 0.0, 0.0);
+					if (!reduceMotion) {
+						for (double[] off : FxEmitters.ring(2.0, 8, 0.0, 1.0, 0.0, phase)) {
+							level.addParticle(ParticleTypes.EXPLOSION,
+									pos.x + off[0], pos.y + 0.4 + jitter(level, 0.5), pos.z + off[2], 0.0, 0.0, 0.0);
+						}
+					}
+				} else if (tier.level() >= 2) {
+					level.addParticle(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.15, pos.z, 0.0, 0.0, 0.0);
+				}
+
+				int rings = meteor ? 4 : com.magearena.spell.fireball.FireBallMath.ringCountForLevel(spellLevel);
 				if (!reduceMotion) {
-					double baseRadius = 0.85 + (tier.level() - 1) * 0.55;
+					double baseRadius = meteor ? 1.25 : 0.85 + (tier.level() - 1) * 0.55;
 					for (int r = 0; r < rings; r++) {
-						int pts = reserve(12 + tier.level() * 5 + r * 3, tier.particleBudget(), dist, now);
+						int pts = reserve(meteor ? 22 + r * 6 : 12 + tier.level() * 5 + r * 3,
+								tier.particleBudget(), dist, now);
 						if (pts <= 0) {
 							break;
 						}
-						double radius = baseRadius + r * 0.7;
-						DustParticleOptions opt = (r % 2 == 0) ? orangeRing : redCore;
+						double radius = baseRadius + r * (meteor ? 1.15 : 0.7);
+						DustParticleOptions opt = switch (r % 4) {
+							case 0 -> whiteCore;
+							case 1 -> goldRing;
+							case 2 -> orangeRing;
+							default -> redCore;
+						};
 						for (double[] off : FxEmitters.ring(radius, pts, 0.0, 1.0, 0.0, phase + r * 0.6)) {
-							level.addParticle(opt, pos.x + off[0], pos.y + 0.1 + off[1], pos.z + off[2],
-									off[0] * 0.08, 0.02, off[2] * 0.08);
+							level.addParticle(opt, pos.x + off[0], pos.y + 0.15 + off[1], pos.z + off[2],
+									off[0] * (meteor ? 0.18 : 0.08), meteor ? 0.05 : 0.02, off[2] * (meteor ? 0.18 : 0.08));
+						}
+					}
+					if (meteor) {
+						// Rising vertical shockwave ring for a dramatic TNT meteor blast silhouette.
+						int domePts = reserve(20, tier.particleBudget(), dist, now);
+						if (domePts > 0) {
+							for (double[] off : FxEmitters.ring(2.8, domePts, 1.0, 0.0, 0.0, phase)) {
+								level.addParticle(goldRing, pos.x + off[0], pos.y + 0.6 + Math.abs(off[1]), pos.z + off[2],
+										off[0] * 0.12, 0.18, off[2] * 0.12);
+							}
 						}
 					}
 				}
-				int burst = reserve(reduceMotion ? 8 : 16 + tier.level() * 12, tier.particleBudget(), dist, now);
+
+				int burst = reserve(reduceMotion ? 10 : (meteor ? 72 : 16 + tier.level() * 12),
+						tier.particleBudget(), dist, now);
 				for (int i = 0; i < burst; i++) {
-					ParticleOptions p = (i % 4 == 0) ? ParticleTypes.LARGE_SMOKE
-							: (i % 3 == 0 ? ParticleTypes.FLAME : (i % 2 == 0 ? ParticleTypes.SMOKE : redCore));
-					double spd = 0.16 + tier.level() * 0.06;
-					level.addParticle(p, pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.25),
-							pos.z + jitter(level, 0.35), jitter(level, spd), 0.06 + jitter(level, spd * 0.5),
-							jitter(level, spd));
+					ParticleOptions p;
+					if (meteor) {
+						p = switch (i % 6) {
+							case 0 -> ParticleTypes.LARGE_SMOKE;
+							case 1 -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+							case 2 -> ParticleTypes.FLAME;
+							case 3 -> ParticleTypes.LAVA;
+							case 4 -> orangeRing;
+							default -> ParticleTypes.ASH;
+						};
+					} else {
+						p = (i % 4 == 0) ? ParticleTypes.LARGE_SMOKE
+								: (i % 3 == 0 ? ParticleTypes.FLAME : (i % 2 == 0 ? ParticleTypes.SMOKE : redCore));
+					}
+					double spd = meteor ? 0.42 : 0.16 + tier.level() * 0.06;
+					double vy = meteor ? 0.18 + level.getRandom().nextDouble() * 0.34 : 0.06 + jitter(level, spd * 0.5);
+					level.addParticle(p,
+							pos.x + jitter(level, meteor ? 0.95 : 0.35),
+							pos.y + jitter(level, meteor ? 0.55 : 0.25),
+							pos.z + jitter(level, meteor ? 0.95 : 0.35),
+							jitter(level, spd), vy, jitter(level, spd));
 				}
 				if (withShake && tier.level() >= 2 && !reduceMotion) {
-					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+					if (meteor) {
+						ScreenShakeService.triggerExplosion(viewer, 6.5F, pos.x, pos.y, pos.z,
+								cfg.fx.explosionShakeMaxDistance);
+					} else {
+						ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+					}
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.IMPACT, spellLevel));

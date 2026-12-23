@@ -61,21 +61,38 @@ public final class FxSoundSpec {
 		// Preview/fallback layered vanilla recipes for other spells listed in spec 04.
 		return switch (spellId == null ? "" : spellId) {
 			case "fire_ball" -> switch (phase) {
-				case CAST -> List.of(
-						// Deep whoosh + page turn + faint ember crackle.
-						new Layer("blaze_shoot", 0.55F + volLift, 0.78F + pitchLift * 0.5F),
-						new Layer("wind_charge_burst", 0.28F + volLift * 0.6F, 0.62F),
-						new Layer("page_turn", 0.62F, 1.05F + pitchLift * 0.4F)
-				);
-				case TRAVEL -> List.of(
-						new Layer("fire_ambient", 0.22F + volLift * 0.4F, 1.15F + pitchLift * 0.3F)
-				);
-				case IMPACT -> List.of(
-						// Deep boom + fire crackle + hiss composed from vanilla sounds.
-						new Layer("generic_explode", 0.65F + volLift, 0.85F - (level - 1) * 0.07F),
-						new Layer("blaze_shoot", 0.45F + volLift * 0.6F, 0.58F),
-						new Layer("fire_extinguish", 0.35F, 0.78F)
-				);
+				case CAST -> level >= 3
+						? List.of(
+								// Level III meteor launch: booming punch + roaring blaze + low thunder crack.
+								new Layer("generic_explode", 0.72F, 0.62F),
+								new Layer("blaze_shoot", 0.92F, 0.68F),
+								new Layer("wind_charge_burst", 0.55F, 0.50F),
+								new Layer("lightning_thunder", 0.28F, 0.92F),
+								new Layer("page_turn", 0.65F, 0.95F))
+						: List.of(
+								// Deep whoosh + page turn + faint ember crackle.
+								new Layer("blaze_shoot", 0.55F + volLift, 0.78F + pitchLift * 0.5F),
+								new Layer("wind_charge_burst", 0.28F + volLift * 0.6F, 0.62F),
+								new Layer("page_turn", 0.62F, 1.05F + pitchLift * 0.4F));
+				case TRAVEL -> level >= 3
+						? List.of(
+								new Layer("fire_ambient", 0.42F, 0.85F),
+								new Layer("blaze_shoot", 0.18F, 0.52F))
+						: List.of(
+								new Layer("fire_ambient", 0.22F + volLift * 0.4F, 1.15F + pitchLift * 0.3F));
+				case IMPACT -> level >= 3
+						? List.of(
+								// TNT-style meteor strike: double deep boom + thunder rumble + roaring fire + hiss.
+								new Layer("generic_explode", 1.15F, 0.60F),
+								new Layer("generic_explode", 0.85F, 0.95F),
+								new Layer("lightning_thunder", 0.65F, 0.72F),
+								new Layer("blaze_shoot", 0.78F, 0.52F),
+								new Layer("fire_extinguish", 0.48F, 0.68F))
+						: List.of(
+								// Deep boom + fire crackle + hiss composed from vanilla sounds.
+								new Layer("generic_explode", 0.65F + volLift, 0.85F - (level - 1) * 0.07F),
+								new Layer("blaze_shoot", 0.45F + volLift * 0.6F, 0.58F),
+								new Layer("fire_extinguish", 0.35F, 0.78F));
 				default -> List.of(new Layer("blaze_shoot", 0.25F, 1.0F));
 			};
 			case "freeze" -> switch (phase) {

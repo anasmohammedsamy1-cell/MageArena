@@ -8,6 +8,8 @@ import java.util.List;
  * Returns human-readable warnings for the log; nothing here is player-facing.
  */
 public final class ConfigValidator {
+	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
+	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
 	static final int VOICE_DEFAULTS_VERSION = 1;
 
@@ -15,16 +17,26 @@ public final class ConfigValidator {
 	}
 
 	/**
-	 * Book values written before round 11 (no bookDefaultsVersion in the file) are replaced by the round 11
-	 * defaults (preset B). Only for a config read from a file, never for a fresh default object.
+	 * Book values written before v7 are replaced by the current defaults (with pitchFollow = 1.0).
+	 * Files written at v7 only have the old default pitchFollow (0.3) updated to 1.0 so other tuned
+	 * values are preserved. Only for a config read from a file, never for a fresh default object.
 	 */
 	public static List<String> migrateBook(MageArenaConfig c) {
 		List<String> warnings = new ArrayList<>();
-		if (c.fx != null && c.fx.book != null && c.fx.book.bookDefaultsVersion < 7) {
-			warnings.add("fx.book values from an earlier build were reset to the S04 fix-pass defaults (v7: "
-					+ "tp_x=0.200, tp_z=-0.500, tp_scale=1.000); other sections are unchanged");
+		if (c.fx == null || c.fx.book == null) {
+			return warnings;
+		}
+		if (c.fx.book.bookDefaultsVersion < 7) {
+			warnings.add("fx.book values from an earlier build were reset to the current defaults (v8: "
+					+ "tp_x=0.200, tp_z=-0.500, tp_scale=1.000, pitch_follow=1.000); other sections are unchanged");
 			c.fx.book = new MageArenaConfig.Book();
-			c.fx.book.bookDefaultsVersion = 7;
+			c.fx.book.bookDefaultsVersion = BOOK_DEFAULTS_VERSION;
+		} else if (c.fx.book.bookDefaultsVersion < BOOK_DEFAULTS_VERSION) {
+			if (Math.abs(c.fx.book.pitchFollow - 0.3) < 1e-6) {
+				warnings.add("fx.book.pitchFollow updated from 0.3 to 1.0 so the first-person book follows the camera up/down");
+				c.fx.book.pitchFollow = 1.0;
+			}
+			c.fx.book.bookDefaultsVersion = BOOK_DEFAULTS_VERSION;
 		}
 		return warnings;
 	}

@@ -69,6 +69,28 @@ public final class ScreenShakeService {
 			return;
 		}
 		double duration = Math.min(0.85, 0.30 + power * 0.03);
+		activate(strength, duration);
+	}
+
+	/** Triggers a custom spell camera shake burst (e.g., Fire Ball meteor launch). Strictly zero under {@code reduceMotion}. */
+	public static void triggerCustom(LocalPlayer player, double peakDeg, double durationSec,
+			double x, double y, double z, double maxRadius) {
+		if (player == null || durationSec <= 0.0) {
+			return;
+		}
+		boolean reduceMotion = ConfigManager.get().accessibility.reduceMotion;
+		if (reduceMotion) {
+			return;
+		}
+		double dist = Math.sqrt(player.distanceToSqr(x, y, z));
+		double strength = ScreenShakeMath.effectiveStrength(peakDeg, dist, maxRadius, false);
+		if (strength <= 1e-4) {
+			return;
+		}
+		activate(strength, durationSec);
+	}
+
+	private static void activate(double strength, double duration) {
 		long now = System.nanoTime();
 		if (active) {
 			double elapsed = (now - startNanos) / 1.0e9;

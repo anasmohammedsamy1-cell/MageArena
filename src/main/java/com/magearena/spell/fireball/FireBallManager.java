@@ -88,8 +88,9 @@ public final class FireBallManager {
 		ACTIVE.add(fireBall);
 		MageArenaConfig rootCfg = ConfigManager.get();
 		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.pos, fireBall.velocity, true);
-		ProjectileDynamicLight.update(fireBall.level, fireBall.id, BlockPos.containing(fireBall.pos),
-				rootCfg.fx.projectileLightLevel);
+		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
+				: (fireBall.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
+		ProjectileDynamicLight.update(fireBall.level, fireBall.id, BlockPos.containing(fireBall.pos), lightLevel);
 		return true;
 	}
 
@@ -195,7 +196,9 @@ public final class FireBallManager {
 		}
 
 		fb.pos = nextPos;
-		ProjectileDynamicLight.update(level, fb.id, nextBlock, rootCfg.fx.projectileLightLevel);
+		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
+				: (fb.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
+		ProjectileDynamicLight.update(level, fb.id, nextBlock, lightLevel);
 		FxSync.sendFireBallVisual(level, fb.id, fb.spellLevel, fb.pos, fb.velocity, true);
 		if (fb.particleBudget.spend(1)) {
 			Vec3 dir = fb.velocity.lengthSqr() > 1e-6 ? fb.velocity.normalize() : new Vec3(0, 0, 1);
@@ -316,7 +319,12 @@ public final class FireBallManager {
 			explosionShakeSent = true;
 		}
 
-		// 4. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + shake (skipped if an explosion already shook).
+		// 4. Broadcast TNT-grade camera shake for Level III meteor impact (deduped against Creeper/TNT shake).
+		if (spellLevel >= 3 && !explosionShakeSent) {
+			FxSync.sendExplosionShake(level, pos, 6.5F, rootCfg.fx.explosionShakeMaxDistance);
+			explosionShakeSent = true;
+		}
+		// 5. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + shake (skipped if an explosion already shook).
 		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent);
 		long elapsed = System.nanoTime() - startNanos;
 		lastDetonationNanos = elapsed;

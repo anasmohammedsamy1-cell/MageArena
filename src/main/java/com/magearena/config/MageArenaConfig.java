@@ -219,8 +219,8 @@ public final class MageArenaConfig {
 		public double handHoldZ = -0.73;
 		/** Camera follow: 1 = the book and hand turn with the camera's left/right (yaw); 0 = world-fixed yaw. */
 		public double yawFollow = 1.0;
-		/** Camera follow: 0 = up/down (pitch) does not carry the book or hand; 1 = it does. */
-		public double pitchFollow = 0.3;
+		/** Camera follow: 1 = the book and hand follow the camera's up/down (pitch); 0 = pitch not followed. */
+		public double pitchFollow = 1.0;
 		/** Hand rotation about the hold point, degrees, applied X then Y then Z in the arm's axes. */
 		public double handRotX = 58.0;
 		public double handRotY = 29.0;

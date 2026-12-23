@@ -118,7 +118,7 @@ public final class ConfigManager {
 	}
 
 	private static void write(Path path, MageArenaConfig config) throws IOException {
-		config.fx.book.bookDefaultsVersion = 7;
+		config.fx.book.bookDefaultsVersion = ConfigValidator.BOOK_DEFAULTS_VERSION;
 		config.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {

@@ -78,15 +78,29 @@ class ConfigValidatorTest {
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6);
 		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6);
 
+		assertEquals(1.0, c.fx.book.yawFollow, 1e-6, "yawFollow must default to 1.0");
+		assertEquals(1.0, c.fx.book.pitchFollow, 1e-6, "pitchFollow must default to 1.0 so the book follows up/down");
 		c.fx.book.bookDefaultsVersion = 6;
 		c.fx.book.tpX = 0.0;
 		c.fx.book.tpZ = -0.41;
 		c.fx.book.tpScale = 2.5;
+		c.fx.book.pitchFollow = 0.3;
 		ConfigValidator.migrateBook(c);
-		assertEquals(7, c.fx.book.bookDefaultsVersion);
+		assertEquals(ConfigValidator.BOOK_DEFAULTS_VERSION, c.fx.book.bookDefaultsVersion);
 		assertEquals(0.2, c.fx.book.tpX, 1e-6);
 		assertEquals(-0.5, c.fx.book.tpZ, 1e-6);
 		assertEquals(1.0, c.fx.book.tpScale, 1e-6);
+		assertEquals(1.0, c.fx.book.pitchFollow, 1e-6);
+
+		// A v7 config with old default pitchFollow=0.3 updates pitchFollow to 1.0 while preserving custom tpX.
+		MageArenaConfig v7 = new MageArenaConfig();
+		v7.fx.book.bookDefaultsVersion = 7;
+		v7.fx.book.pitchFollow = 0.3;
+		v7.fx.book.tpX = 0.42;
+		ConfigValidator.migrateBook(v7);
+		assertEquals(ConfigValidator.BOOK_DEFAULTS_VERSION, v7.fx.book.bookDefaultsVersion);
+		assertEquals(1.0, v7.fx.book.pitchFollow, 1e-6);
+		assertEquals(0.42, v7.fx.book.tpX, 1e-6);
 	}
 
 	@Test

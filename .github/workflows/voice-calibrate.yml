@@ -1,0 +1,108 @@
+name: Voice calibration sweep
+
+on:
+  push:
+    paths:
+      - "docs/voice-samples/**"
+  workflow_dispatch:
+    inputs:
+      sample_path:
+        description: "Path to the user's audio recording (mp3/wav/m4a/ogg) relative to repo root"
+        required: true
+        default: "docs/voice-samples/fireball.mp3"
+      target_id:
+        description: "Spell keyword id to calibrate"
+        required: true
+        default: "fire_ball"
+      expected_count:
+        description: "Number of spoken utterances expected in the recording"
+        required: true
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
+
+      - name: Install ffmpeg and sentencepiece
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip
+          python3 -m pip install --quiet "sentencepiece>=0.2.0,<0.3"
+
+      - name: Fetch pinned voice assets & regenerate keywords.tsv
+        run: |
+          gradle fetchVoiceAssets --no-daemon
+          KWS_DIR="build/voice-cache/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
+          python3 tools/voice/generate_keywords.py "$KWS_DIR"
+          echo "=== keywords.tsv ==="
+          cat src/main/resources/assets/mage_arena/voice/keywords.tsv
+
+      - name: Locate & convert audio sample to 16 kHz mono WAV
+        id: sample
+        run: |
+          mkdir -p build/voice-cal
+          INPUT="${{ github.event.inputs.sample_path }}"
+          if [ -z "$INPUT" ]; then
+            INPUT=$(find docs/voice-samples -type f \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.ogg' -o -iname '*.flac' \) | head -1)
+          fi
+          if [ -z "$INPUT" ] || [ ! -f "$INPUT" ]; then
+            echo "ERROR: No voice sample found (looked for '${INPUT:-docs/voice-samples/*}')."
+            exit 1
+          fi
+          echo "Converting $INPUT -> build/voice-cal/sample.wav (16 kHz mono PCM)"
+          ffmpeg -y -i "$INPUT" -ac 1 -ar 16000 -sample_fmt s16 build/voice-cal/sample.wav
+          echo "input=$INPUT" >> "$GITHUB_OUTPUT"
+          echo "target=${{ github.event.inputs.target_id || 'fire_ball' }}" >> "$GITHUB_OUTPUT"
+          echo "expected=${{ github.event.inputs.expected_count || '5' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract linux-x64 sherpa-onnx natives & compile SweepHarness
+        run: |
+          mkdir -p build/voice-cal/natives build/voice-cal/classes
+          unzip -o -j build/voice-cache/sherpa-onnx-native-lib-linux-x64-2.0.4.jar \
+            '*.so' -d build/voice-cal/natives
+          ls -la build/voice-cal/natives
+          javac -cp build/voice-cache/sherpa-onnx-jvm-2.0.4.jar \
+            -d build/voice-cal/classes \
+            src/main/java/com/magearena/voice/KeywordTable.java \
+            src/main/java/com/magearena/voice/VoiceModelFiles.java \
+            src/main/java/com/magearena/voice/SpeechPipeline.java \
+            tools/voice/harness/SweepHarness.java
+
+      - name: Run voice calibration sweep
+        run: |
+          java -cp "build/voice-cal/classes:build/voice-cache/sherpa-onnx-jvm-2.0.4.jar" \
+            SweepHarness \
+            build/voice-cal/natives \
+            build/generated/voice/resources/assets/mage_arena/voice/models \
+            src/main/resources/assets/mage_arena/voice/keywords.tsv \
+            build/voice-cal/sample.wav \
+            "${{ steps.sample.outputs.target }}" \
+            "${{ steps.sample.outputs.expected }}" \
+            | tee build/voice-cal/voice-calibration-report.md
+          cat build/voice-cal/voice-calibration-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload calibration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-calibration-report
+          path: build/voice-cal/voice-calibration-report.md
+          if-no-files-found: warn

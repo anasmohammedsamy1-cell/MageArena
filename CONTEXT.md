@@ -657,3 +657,19 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - Take 1 is overdriven (peak 11 dB over full scale, 15% of its samples clip) and stays weak. Take 5 also stays weak; cause not found.
 - Some short words are still rarely heard in synthetic voices: "hole" 1%, "wisp" 6%, "rock" 15%, "doom" 25%. "hole" is needed to finish Worm Hole, so check it in that spell's session.
 - The clip is a copy of the user's voice. To remove it, delete it together with `Untitled.mp3` and `FireBallRecordingTest`; git history keeps both.
+
+## S04 Level III meteor & book camera follow pass (2026-12-23)
+- **Voice files untouched:** All synced voice fixes (`PreRollBuffer`, `VoiceEngine`, `SpeechPipeline`, `voice.voiceDefaultsVersion = 1`, `voice.vadPreRollMillis = 500`, `fire_ball` `boost = 1.0` / `threshold = 0.15`, `FireBallRecordingTest`, `keywords.tsv`, `phrases.tsv`) left completely untouched.
+- **First-person book camera follow (`bookDefaultsVersion = 8`):**
+  - Root cause: `fx.book.pitchFollow` defaulted to `0.3`, leaving 70% of camera pitch uncancelled so looking up/down moved the book off-screen.
+  - Default `pitchFollow` is now `1.0` (with `yawFollow = 1.0`, matching all 4 directions). `ConfigValidator.migrateBook` bumps `BOOK_DEFAULTS_VERSION` to `8`: files `< 7` reset to v8 defaults; files at `7` only update default `pitchFollow` `0.3 -> 1.0` while preserving other tuned values. `ConfigManager.write` stamps `ConfigValidator.BOOK_DEFAULTS_VERSION`.
+- **Level III Fire Ball = "walking meteor":**
+  - `FireBallVisualClient`: Level III now renders a volumetric molten sphere core cluster (`0xFFF6C2`/`0xFFB000`/`0xFF5E00`/`0xC81D00`), dual spinning orbital fire rings (`FxEmitters.ring`), roaring `FLAME` corona, bouncing `LAVA` droplets, multi-station `LARGE_SMOKE`/`CAMPFIRE_COSY_SMOKE`/`ASH` comet tail, and periodic `EXPLOSION` puffs (all scaled via `fx.fireballScale`, independent of `fx.particleSize`). Levels I–II stay crisp.
+  - `FireBallManager`: Level III dynamic light boosted to `15` (respecting `projectileLightLevel <= 0` off switch).
+  - `ClientFxEngine`: Level III trail adds `LARGE_SMOKE`, `LAVA`, and dual shockwave rings.
+- **TNT-style impact & cast screen shake:**
+  - `ScreenShakeService.triggerCustom(...)` (strictly `0` under `reduceMotion`) gives unmistakable Fire Ball launch shake on `CAST_BOOK` (Level I `0.45° / 0.15s`, II `1.25° / 0.24s`, III `3.2° / 0.42s`) plus volcanic cast `EXPLOSION` + `LAVA` burst at Level III. Magic Missile shake untouched.
+  - Level III `FIREBALL_IMPACT` triggers `ParticleTypes.EXPLOSION_EMITTER`, radial `EXPLOSION` bursts, 4 expanding layered shockwave rings + vertical dome ring, billowing mushroom plume (`LARGE_SMOKE`/`CAMPFIRE_COSY_SMOKE`/`FLAME`/`LAVA`/`ASH`), and TNT-grade shake (`power = 6.5F`, deduped in `FireBallManager`). Ordinary-block protection (`cobblestone`/`stone`/`dirt`/`obsidian`/`deepslate`/`bedrock`) and `mobGriefing=false` stay intact.
+  - `FxSoundSpec`: enriched Level III `fire_ball` `CAST` / `TRAVEL` / `IMPACT` recipes with double low-pitched `generic_explode`, `lightning_thunder`, `blaze_shoot`, and `wind_charge_burst`.
+- **Verification limits:** Static checks run locally; Java compilation, JUnit, and GameTests must run on GitHub Actions after pushing.
+
