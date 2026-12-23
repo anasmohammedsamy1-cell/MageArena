@@ -24,6 +24,7 @@
 		"fabric-api": "*"
 	},
 	"mixins": [
+		"mage_arena.mixins.json",
 		{
 			"config": "mage_arena.client.mixins.json",
 			"environment": "client"

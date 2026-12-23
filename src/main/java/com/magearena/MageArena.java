@@ -16,6 +16,7 @@ import com.magearena.spell.fireball.FireBallSpell;
 import com.magearena.spell.missile.MagicMissileSpell;
 import com.magearena.spell.missile.MissileManager;
 import com.magearena.core.PlayerMana;
+import com.magearena.items.FireBallVisualItems;
 import com.magearena.items.SpellBook;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -45,6 +46,7 @@ public final class MageArena implements ModInitializer {
 		VoiceNetworking.register();
 		PayloadTypeRegistry.clientboundPlay().register(OpenBookTuningPayload.TYPE, OpenBookTuningPayload.CODEC);
 		SpellBook.register();
+		FireBallVisualItems.register();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
 				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));

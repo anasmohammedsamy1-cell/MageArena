@@ -111,8 +111,19 @@ jobs:
             # Check required resources are present.
             for req in \
               "fabric.mod.json" \
+              "mage_arena.mixins.json" \
               "mage_arena.client.mixins.json" \
               "assets/mage_arena/lang/en_us.json" \
+              "assets/mage_arena/items/fire_ball_orb.json" \
+              "assets/mage_arena/items/fire_ball_ring.json" \
+              "assets/mage_arena/models/item/fire_ball_orb.json" \
+              "assets/mage_arena/models/item/fire_ball_ring.json" \
+              "assets/mage_arena/textures/item/fire_ball_orb.png" \
+              "assets/mage_arena/textures/item/fire_ball_orb.png.mcmeta" \
+              "assets/mage_arena/textures/item/fire_ball_core.png" \
+              "assets/mage_arena/textures/item/fire_ball_core.png.mcmeta" \
+              "assets/mage_arena/textures/item/fire_ball_ring.png" \
+              "assets/mage_arena/textures/item/fire_ball_ring.png.mcmeta" \
               "assets/mage_arena/textures/item/spell_book.png" \
               "assets/mage_arena/textures/entity/spell_book_3d.png" \
               "assets/mage_arena/textures/entity/spell_book_page_fire_ball.png" \
@@ -313,6 +324,7 @@ jobs:
               net.minecraft.world.level.gamerules.GameRules \
               net.minecraft.world.entity.monster.Creeper \
               net.minecraft.world.entity.item.PrimedTnt \
+              net.minecraft.world.entity.Display \
               'net.minecraft.world.entity.Display$ItemDisplay' \
               net.minecraft.world.entity.EntityTypes \
               net.minecraft.world.item.crafting.RecipeManager \

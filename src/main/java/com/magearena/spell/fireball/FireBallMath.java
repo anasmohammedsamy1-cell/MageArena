@@ -194,6 +194,36 @@ public final class FireBallMath {
 		};
 	}
 
+	/**
+	 * True when a block inside a Level III meteor crater should be broken TNT-style.
+	 * Protects obsidian, crying obsidian, bedrock, all deepslate variants, unbreakables
+	 * (destroySpeed &lt; 0 or &gt;= 50), and TNT (handled by instant ignite instead).
+	 * Uses a tiny deterministic rim irregularity so the crater looks organic like a TNT blast
+	 * while guaranteeing the inner core always breaks cleanly.
+	 */
+	public static boolean shouldBreakInLevel3Crater(String blockPath, float destroySpeed,
+			int dx, int dy, int dz, double craterRadius) {
+		if (blockPath == null || craterRadius <= 0.0) {
+			return false;
+		}
+		if (isIgnoredBlockId(blockPath) || "tnt".equals(blockPath)) {
+			return false;
+		}
+		if (Float.isNaN(destroySpeed) || destroySpeed < 0.0F || destroySpeed >= 50.0F) {
+			return false;
+		}
+		double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (dist <= craterRadius * 0.72) {
+			return true;
+		}
+		if (dist > craterRadius) {
+			return false;
+		}
+		int h = dx * 73856093 ^ dy * 19349663 ^ dz * 83492791;
+		double jitter = ((h & 0xFF) / 255.0 - 0.5) * 0.70;
+		return dist <= craterRadius + jitter;
+	}
+
 	/** Computes initial arcing velocity vector components {vx, vy, vz} from a look direction. */
 	public static double[] launchVelocity(double dx, double dy, double dz, double speed, double upwardBoost) {
 		double x = dx;

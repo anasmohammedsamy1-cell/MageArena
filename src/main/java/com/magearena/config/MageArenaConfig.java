@@ -138,6 +138,12 @@ public final class MageArenaConfig {
 		public double level3LockRange = 32.0;
 		/** Level III maximum steering turn toward the locked target, degrees per tick. Proposal. */
 		public double level3TurnRateDegrees = 18.0;
+		/** Level III meteor impact breaks non-protected blocks like TNT (still respects mobGriefing & spawn protection). */
+		public boolean level3BreakBlocks = true;
+		/** Level III TNT-style crater radius in blocks (hard-blocks obsidian/deepslate/bedrock remain protected). */
+		public double level3CraterRadius = 3.2;
+		/** Whether blocks broken by the Level III crater drop items like a TNT explosion. */
+		public boolean level3DropBlocks = true;
 	}
 
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */

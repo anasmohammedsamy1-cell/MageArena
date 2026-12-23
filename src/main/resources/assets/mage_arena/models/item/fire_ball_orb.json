@@ -1,0 +1,118 @@
+{
+	"textures": {
+		"orb": "mage_arena:item/fire_ball_orb",
+		"core": "mage_arena:item/fire_ball_core",
+		"ring": "mage_arena:item/fire_ball_ring",
+		"particle": "mage_arena:item/fire_ball_orb"
+	},
+	"elements": [
+		{
+			"name": "main_body",
+			"from": [3.5, 3.5, 3.5],
+			"to": [12.5, 12.5, 12.5],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#orb" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#orb" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#orb" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#orb" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#orb" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#orb" }
+			}
+		},
+		{
+			"name": "round_cap_x",
+			"from": [2.0, 4.75, 4.75],
+			"to": [14.0, 11.25, 11.25],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [2, 4, 14, 12], "texture": "#orb" },
+				"east":  { "uv": [3, 3, 13, 13], "texture": "#core" },
+				"south": { "uv": [2, 4, 14, 12], "texture": "#orb" },
+				"west":  { "uv": [3, 3, 13, 13], "texture": "#core" },
+				"up":    { "uv": [2, 4, 14, 12], "texture": "#orb" },
+				"down":  { "uv": [2, 4, 14, 12], "texture": "#orb" }
+			}
+		},
+		{
+			"name": "round_cap_y",
+			"from": [4.75, 2.0, 4.75],
+			"to": [11.25, 14.0, 11.25],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [4, 2, 12, 14], "texture": "#orb" },
+				"east":  { "uv": [4, 2, 12, 14], "texture": "#orb" },
+				"south": { "uv": [4, 2, 12, 14], "texture": "#orb" },
+				"west":  { "uv": [4, 2, 12, 14], "texture": "#orb" },
+				"up":    { "uv": [3, 3, 13, 13], "texture": "#core" },
+				"down":  { "uv": [3, 3, 13, 13], "texture": "#core" }
+			}
+		},
+		{
+			"name": "round_cap_z",
+			"from": [4.75, 4.75, 2.0],
+			"to": [11.25, 11.25, 14.0],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [3, 3, 13, 13], "texture": "#core" },
+				"east":  { "uv": [2, 4, 14, 12], "texture": "#orb" },
+				"south": { "uv": [3, 3, 13, 13], "texture": "#core" },
+				"west":  { "uv": [2, 4, 14, 12], "texture": "#orb" },
+				"up":    { "uv": [4, 2, 12, 14], "texture": "#orb" },
+				"down":  { "uv": [4, 2, 12, 14], "texture": "#orb" }
+			}
+		},
+		{
+			"name": "solar_core_diag_1",
+			"from": [3.0, 3.0, 3.0],
+			"to": [13.0, 13.0, 13.0],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+			"faces": {
+				"north": { "uv": [1, 1, 15, 15], "texture": "#orb" },
+				"east":  { "uv": [1, 1, 15, 15], "texture": "#orb" },
+				"south": { "uv": [1, 1, 15, 15], "texture": "#orb" },
+				"west":  { "uv": [1, 1, 15, 15], "texture": "#orb" },
+				"up":    { "uv": [2, 2, 14, 14], "texture": "#orb" },
+				"down":  { "uv": [2, 2, 14, 14], "texture": "#orb" }
+			}
+		},
+		{
+			"name": "solar_core_diag_2",
+			"from": [4.0, 4.0, 4.0],
+			"to": [12.0, 12.0, 12.0],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "x", "angle": 45 },
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#core" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#core" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#core" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#core" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#core" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#core" }
+			}
+		},
+		{
+			"name": "corona_flare_horizontal",
+			"from": [-1.5, 8.0, -1.5],
+			"to": [17.5, 8.05, 17.5],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 22.5 },
+			"faces": {
+				"up":   { "uv": [0, 0, 16, 16], "texture": "#ring" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#ring" }
+			}
+		},
+		{
+			"name": "corona_flare_vertical",
+			"from": [-1.5, -1.5, 8.0],
+			"to": [17.5, 17.5, 8.05],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#ring" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#ring" }
+			}
+		}
+	]
+}

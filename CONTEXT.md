@@ -673,3 +673,18 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - `FxSoundSpec`: enriched Level III `fire_ball` `CAST` / `TRAVEL` / `IMPACT` recipes with double low-pitched `generic_explode`, `lightning_thunder`, `blaze_shoot`, and `wind_charge_burst`.
 - **Verification limits:** Static checks run locally; Java compilation, JUnit, and GameTests must run on GitHub Actions after pushing.
 
+## S04 Level III TNT crater & 3D Fire Ball model pass (2026-12-23)
+- **Voice files untouched:** All synced voice fixes (`PreRollBuffer`, `VoiceEngine`, `SpeechPipeline`, `FireBallRecordingTest`, `keywords.tsv`, `phrases.tsv`, `voice.*` defaults/migration) left untouched.
+- **Level III TNT-style crater breaking:**
+  - New tunables in `MageArenaConfig.FireBall` (clamped in `ConfigValidator`, registered in `ConfigManager`): `level3BreakBlocks = true`, `level3CraterRadius = 3.2` (0..8), `level3DropBlocks = true`.
+  - Pure predicate `FireBallMath.shouldBreakInLevel3Crater(...)` breaks inner core deterministically with slight TNT-like jagged rim while **always protecting** obsidian, crying obsidian, bedrock, all deepslate variants, unbreakables (`destroySpeed < 0` or `>= 50`), and TNT (ignited instantly instead of dropped).
+  - `FireBallManager.applyLevel3TntCrater(...)` breaks eligible blocks via `level.destroyBlock(cursor, dropBlocks, caster)` inside the crater before running the rim sand→glass / snow-ice melt / flammable-ignite pass. Respects `mobGriefing = false`, spawn protection, and `blockBudget`. Levels I–II still leave ordinary blocks untouched. Zero double-damage to entities.
+- **Real 3D glowing Fire Ball model (`Display.ItemDisplay`):**
+  - Generated 4-frame animated pixel-art textures (`16×64` + `.mcmeta`): `fire_ball_orb.png`, `fire_ball_core.png`, `fire_ball_ring.png`.
+  - Sculpted self-lit (`"shade": false`) 3D voxel models: `mage_arena:item/fire_ball_orb` (rounded molten boulder + diagonal white-hot core + corona flares) and `mage_arena:item/fire_ball_ring` (beveled octagonal glowing halo ring + animated flame disc for Level III), with MC 26.4.1 `items/*.json` definitions.
+  - Registered internal items via `FireBallVisualItems.register()` in `MageArena.java` (no recipes, no creative tab entries).
+  - Added common `mage_arena.mixins.json` with `@Invoker` interfaces `DisplayInvoker` and `ItemDisplayInvoker` because vanilla `Display`/`ItemDisplay` setters (`setTransformation`, `setBillboardConstraints`, `setBrightnessOverride`, `setTransformationInterpolationDuration`, `setTransformationInterpolationDelay`, `setPosRotInterpolationDuration`, `setItemTransform`) are `private` in Mojmap.
+  - `FireBallManager` spawns/updates/discards `coreDisplay` (scales `0.80`/`1.20`/`2.15 × fx.fireballScale`, tumbling in 3D, `FULL_BRIGHT`, 1-tick interpolation) and Level III `ringDisplay` (`2.75 × fx.fireballScale`, counter-rotating).
+  - `FireBallVisualClient`: removed opaque center dust blobs obscuring the 3D models while keeping roaring flames, lava drops, outer heat ring, billowing smoke/ash tail, and micro-explosions.
+- **Tests & CI:** Updated `ordinaryBlocksAreNotIgnitedOrChanged` to Level II; added `levelThreeBreaksBlocksLikeTnt` GameTest and `levelThreeCraterProtectsHardBlocksAndBreaksCore` JUnit test; added new assets & `mage_arena.mixins.json` to CI jar verification list and `net.minecraft.world.entity.Display` to `javap` probe.
+- **Verification limits:** Local container has no JDK 25 / Gradle / `.git` remote; Java compile, JUnit, and GameTests must run on GitHub Actions after pushing.

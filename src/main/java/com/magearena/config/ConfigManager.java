@@ -234,6 +234,12 @@ public final class ConfigManager {
 				defaults.spells.fireBall.level3LockRange, () -> get().spells.fireBall.level3LockRange);
 		TUNABLES.register("spells.fireBall.level3TurnRateDegrees", "Fire Ball level III max turn rate (deg/tick)",
 				defaults.spells.fireBall.level3TurnRateDegrees, () -> get().spells.fireBall.level3TurnRateDegrees);
+		TUNABLES.register("spells.fireBall.level3BreakBlocks", "Fire Ball level III breaks blocks like TNT",
+				defaults.spells.fireBall.level3BreakBlocks, () -> get().spells.fireBall.level3BreakBlocks);
+		TUNABLES.register("spells.fireBall.level3CraterRadius", "Fire Ball level III TNT-style crater radius (blocks)",
+				defaults.spells.fireBall.level3CraterRadius, () -> get().spells.fireBall.level3CraterRadius);
+		TUNABLES.register("spells.fireBall.level3DropBlocks", "Fire Ball level III broken blocks drop items",
+				defaults.spells.fireBall.level3DropBlocks, () -> get().spells.fireBall.level3DropBlocks);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",

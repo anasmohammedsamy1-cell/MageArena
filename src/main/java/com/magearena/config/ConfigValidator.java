@@ -154,6 +154,7 @@ public final class ConfigValidator {
 		fb.level3SpeedBlocksPerTick = clampDouble("spells.fireBall.level3SpeedBlocksPerTick", fb.level3SpeedBlocksPerTick, 0.05, 2.0, warnings);
 		fb.level3LockRange = clampDouble("spells.fireBall.level3LockRange", fb.level3LockRange, 1.0, 64.0, warnings);
 		fb.level3TurnRateDegrees = clampDouble("spells.fireBall.level3TurnRateDegrees", fb.level3TurnRateDegrees, 0.0, 90.0, warnings);
+		fb.level3CraterRadius = clampDouble("spells.fireBall.level3CraterRadius", fb.level3CraterRadius, 0.0, 8.0, warnings);
 
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);

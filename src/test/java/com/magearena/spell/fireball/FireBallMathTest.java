@@ -117,4 +117,24 @@ class FireBallMathTest {
 		double angleDeg = Math.toDegrees(Math.acos(steered[2] / speed));
 		assertTrue(angleDeg > 10.0 && angleDeg <= 19.0, "turn should be gently clamped near 18 deg, got " + angleDeg);
 	}
+
+	@Test
+	void levelThreeCraterProtectsHardBlocksAndBreaksCore() {
+		assertTrue(FireBallMath.shouldBreakInLevel3Crater("stone", 1.5F, 0, 0, 0, 3.2));
+		assertTrue(FireBallMath.shouldBreakInLevel3Crater("cobblestone", 2.0F, 1, 0, 1, 3.2));
+		assertTrue(FireBallMath.shouldBreakInLevel3Crater("dirt", 0.5F, -1, 0, 0, 3.2));
+		// Protected IDs and high/negative destroySpeed never break.
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("obsidian", 50.0F, 0, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("crying_obsidian", 50.0F, 0, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("bedrock", -1.0F, 0, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("deepslate", 3.0F, 0, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("cobbled_deepslate", 3.5F, 0, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("ancient_debris", 30.0F, 5, 0, 0, 3.2));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("reinforced_deepslate", 55.0F, 0, 0, 0, 3.2));
+		// TNT is ignited instead of broken directly.
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("tnt", 0.0F, 0, 0, 0, 3.2));
+		// Disabled radius or outside crater never breaks.
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("stone", 1.5F, 0, 0, 0, 0.0));
+		assertFalse(FireBallMath.shouldBreakInLevel3Crater("stone", 1.5F, 4, 0, 0, 3.2));
+	}
 }

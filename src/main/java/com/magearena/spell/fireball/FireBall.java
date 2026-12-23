@@ -2,6 +2,7 @@ package com.magearena.spell.fireball;
 
 import com.magearena.spell.CastBudget;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
@@ -21,6 +22,8 @@ final class FireBall {
 	Vec3 velocity;
 	int ticksLeft;
 	int age;
+	Display.ItemDisplay coreDisplay;
+	Display.ItemDisplay ringDisplay;
 
 	FireBall(int id, ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
 			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget,

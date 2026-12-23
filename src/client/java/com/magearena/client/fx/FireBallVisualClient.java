@@ -11,7 +11,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -27,7 +26,6 @@ import java.util.Map;
  */
 public final class FireBallVisualClient {
 	private static final int MAX_STALE_TICKS = 30;
-	private static final int WHITE_HOT_RGB = 0xFFF6C2;
 	private static final int GOLD_RGB = 0xFFB000;
 	private static final int ORANGE_RGB = 0xFF5E00;
 	private static final int RED_RGB = 0xC81D00;
@@ -122,36 +120,28 @@ public final class FireBallVisualClient {
 			spawnWalkingMeteor(level, pos, vel, ageTicks, scaleMul, reduceMotion);
 			return;
 		}
-		double levelSize = (lvl == 1) ? 1.0 : 1.32;
-		float coreSize = clampDust(0.95 * levelSize * scaleMul);
-		float auraSize = clampDust(1.38 * levelSize * scaleMul);
-		float haloSize = clampDust(1.90 * levelSize * scaleMul);
-
-		DustParticleOptions whiteCore = new DustParticleOptions(WHITE_HOT_RGB, coreSize);
-		DustParticleOptions orangeAura = new DustParticleOptions(ORANGE_RGB, auraSize);
-		DustParticleOptions redHalo = new DustParticleOptions(RED_RGB, haloSize);
-
-		// Layered luminous core (white-hot center -> bright orange shell -> crimson outer halo).
-		level.addParticle(whiteCore, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-		level.addParticle(orangeAura, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-		level.addParticle(redHalo, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-
-		double spread = 0.16 * levelSize * scaleMul;
+		// Keep the center clear so the sculpted 3D Fire Ball ItemDisplay model reads cleanly.
+		double levelSize = (lvl == 1) ? 0.85 : 1.15;
+		double spread = 0.28 * levelSize * scaleMul;
 		int flames = 3 + lvl * 2;
 		for (int i = 0; i < flames; i++) {
 			double ox = jitter(level, spread);
 			double oy = jitter(level, spread);
 			double oz = jitter(level, spread);
 			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
-					-vel.x * 0.08, 0.015, -vel.z * 0.08);
+					-vel.x * 0.10 + jitter(level, 0.02),
+					0.015 + jitter(level, 0.02),
+					-vel.z * 0.10 + jitter(level, 0.02));
 		}
-		// Interpolate one trailing midpoint behind the core for a dense fiery silhouette.
-		Vec3 back = pos.subtract(vel.scale(0.45));
-		level.addParticle(orangeAura, back.x, back.y, back.z, 0.0, 0.01, 0.0);
+		// Thin trailing ember & glow behind the spinning 3D fireball.
+		Vec3 back = pos.subtract(vel.scale(0.5));
+		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(0.85 * levelSize * scaleMul));
+		level.addParticle(orangeEmber, back.x + jitter(level, 0.12), back.y + jitter(level, 0.12),
+				back.z + jitter(level, 0.12), 0.0, 0.01, 0.0);
 		if (lvl >= 2) {
 			level.addParticle(ParticleTypes.SMOKE, back.x, back.y + 0.06, back.z, 0.0, 0.025, 0.0);
 			level.addParticle(ParticleTypes.LAVA, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
-					pos.z + jitter(level, spread), -vel.x * 0.05, 0.02, -vel.z * 0.05);
+					pos.z + jitter(level, spread), -vel.x * 0.06, 0.03, -vel.z * 0.06);
 		}
 	}
 
@@ -161,76 +151,63 @@ public final class FireBallVisualClient {
 		Vec3 fwd = vel.lengthSqr() > 1e-6 ? vel.normalize() : new Vec3(0.0, 0.0, 1.0);
 		double phase = ageTicks * 0.42;
 
-		// Independent of fx.particleSize so the meteor reads as a colossal rolling ball of fire.
-		DustParticleOptions whiteCore = new DustParticleOptions(WHITE_HOT_RGB, clampDust(2.6 * s));
-		DustParticleOptions goldShell = new DustParticleOptions(GOLD_RGB, clampDust(3.3 * s));
-		DustParticleOptions orangeBody = new DustParticleOptions(ORANGE_RGB, clampDust(3.9 * s));
-		DustParticleOptions redAura = new DustParticleOptions(RED_RGB, clampDust(4.0 * s));
-		DustParticleOptions darkRim = new DustParticleOptions(DARK_EMBER_RGB, clampDust(3.2 * s));
+		// Aura particles frame the sculpted 3D molten meteor & octagonal ring instead of hiding them.
+		DustParticleOptions goldSpark = new DustParticleOptions(GOLD_RGB, clampDust(1.15 * s));
+		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(1.35 * s));
+		DustParticleOptions redAura = new DustParticleOptions(RED_RGB, clampDust(1.65 * s));
+		DustParticleOptions darkRim = new DustParticleOptions(DARK_EMBER_RGB, clampDust(1.85 * s));
 
-		// 1. Massive volumetric molten core (blazing center + 3D sphere shell of fiery clusters).
-		level.addParticle(whiteCore, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-		level.addParticle(goldShell, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-		level.addParticle(orangeBody, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
-
-		int shellCount = reduceMotion ? 4 : 9;
-		double shellRadius = 0.58 * s;
-		List<double[]> shell = FxEmitters.sphere(shellRadius, shellCount);
-		for (int i = 0; i < shell.size(); i++) {
-			double[] off = shell.get(i);
-			DustParticleOptions opt = (i % 4 == 0) ? whiteCore : (i % 3 == 0 ? goldShell : (i % 2 == 0 ? orangeBody : redAura));
-			level.addParticle(opt, pos.x + off[0], pos.y + off[1], pos.z + off[2],
-					jitter(level, 0.02), jitter(level, 0.02), jitter(level, 0.02));
-		}
-
-		// 2. Dual spinning orbital fire rings hugging the meteor head (perpendicular + tilted corona).
+		// 1. Wide outer heat-corona ring hugging outside the 3D octagonal halo.
 		if (!reduceMotion) {
-			int ringPts = 12;
-			double r1 = 1.05 * s;
-			for (double[] off : FxEmitters.ring(r1, ringPts, fwd.x, fwd.y, fwd.z, phase)) {
-				level.addParticle(orangeBody, pos.x + off[0], pos.y + off[1], pos.z + off[2],
-						off[0] * 0.06, off[1] * 0.06, off[2] * 0.06);
+			double rOuter = 1.65 * s;
+			for (double[] off : FxEmitters.ring(rOuter, 10, fwd.x, fwd.y, fwd.z, phase)) {
+				level.addParticle(ParticleTypes.FLAME, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+						off[0] * 0.035 - fwd.x * 0.08, off[1] * 0.035 + 0.02, off[2] * 0.035 - fwd.z * 0.08);
 			}
-			double r2 = 0.88 * s;
+			double rSpark = 1.35 * s;
 			double nx = -fwd.z * 0.7 + 0.3;
 			double ny = 0.75;
 			double nz = fwd.x * 0.7 + 0.25;
-			for (double[] off : FxEmitters.ring(r2, 10, nx, ny, nz, -phase * 1.35)) {
-				level.addParticle(goldShell, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+			for (double[] off : FxEmitters.ring(rSpark, 6, nx, ny, nz, -phase * 1.4)) {
+				level.addParticle(goldSpark, pos.x + off[0], pos.y + off[1], pos.z + off[2],
 						0.0, 0.015, 0.0);
 			}
 		}
 
-		// 3. Roaring flame corona + bouncing lava droplets flying off the molten surface.
-		int flames = reduceMotion ? 6 : 16;
-		double flameSpread = 0.72 * s;
+		// 2. Roaring flame corona + bouncing lava droplets flying off the molten 3D surface.
+		int flames = reduceMotion ? 6 : 14;
+		double minR = 0.82 * s;
 		for (int i = 0; i < flames; i++) {
-			double ox = jitter(level, flameSpread);
-			double oy = jitter(level, flameSpread);
-			double oz = jitter(level, flameSpread);
+			double theta = level.getRandom().nextDouble() * Math.PI * 2.0;
+			double zDir = level.getRandom().nextDouble() * 2.0 - 1.0;
+			double radXY = Math.sqrt(Math.max(0.0, 1.0 - zDir * zDir));
+			double r = minR + level.getRandom().nextDouble() * 0.48 * s;
+			double ox = Math.cos(theta) * radXY * r;
+			double oy = zDir * r;
+			double oz = Math.sin(theta) * radXY * r;
 			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
-					-fwd.x * 0.14 + jitter(level, 0.06),
-					0.04 + jitter(level, 0.05),
-					-fwd.z * 0.14 + jitter(level, 0.06));
+					-fwd.x * 0.14 + jitter(level, 0.05),
+					0.035 + jitter(level, 0.04),
+					-fwd.z * 0.14 + jitter(level, 0.05));
 		}
 		int lavaDrops = reduceMotion ? 1 : 4;
 		for (int i = 0; i < lavaDrops; i++) {
 			level.addParticle(ParticleTypes.LAVA,
-					pos.x + jitter(level, 0.55 * s),
-					pos.y + jitter(level, 0.55 * s),
-					pos.z + jitter(level, 0.55 * s),
+					pos.x + jitter(level, 0.95 * s),
+					pos.y + jitter(level, 0.95 * s),
+					pos.z + jitter(level, 0.95 * s),
 					-fwd.x * 0.12 + jitter(level, 0.10),
 					0.08 + level.getRandom().nextDouble() * 0.08,
 					-fwd.z * 0.12 + jitter(level, 0.10));
 		}
 
-		// 4. Multi-station blazing comet tail & volcanic billowing smoke plume behind the meteor.
-		double[] tailDists = reduceMotion ? new double[]{0.55} : new double[]{0.45, 1.05, 1.75};
+		// 3. Multi-station blazing comet tail & volcanic billowing smoke plume behind the meteor.
+		double[] tailDists = reduceMotion ? new double[]{1.15} : new double[]{1.15, 1.85, 2.55};
 		for (int t = 0; t < tailDists.length; t++) {
 			double d = tailDists[t] * s;
 			Vec3 tail = pos.subtract(fwd.scale(d));
-			double jitterAmt = (0.28 + t * 0.22) * s;
-			level.addParticle(t == 0 ? orangeBody : (t == 1 ? redAura : darkRim),
+			double jitterAmt = (0.34 + t * 0.24) * s;
+			level.addParticle(t == 0 ? orangeEmber : (t == 1 ? redAura : darkRim),
 					tail.x + jitter(level, jitterAmt * 0.5),
 					tail.y + jitter(level, jitterAmt * 0.5),
 					tail.z + jitter(level, jitterAmt * 0.5),
@@ -254,12 +231,12 @@ public final class FireBallVisualClient {
 			}
 		}
 
-		// 5. Volatile micro-explosion puff crackling off the meteor head every 4 ticks.
-		if (!reduceMotion && (ageTicks % 4 == 0)) {
+		// 4. Volatile micro-explosion puff crackling off the meteor rim every 5 ticks.
+		if (!reduceMotion && (ageTicks % 5 == 0)) {
 			level.addParticle(ParticleTypes.EXPLOSION,
-					pos.x + jitter(level, 0.45 * s),
-					pos.y + jitter(level, 0.45 * s),
-					pos.z + jitter(level, 0.45 * s),
+					pos.x - fwd.x * (1.1 * s) + jitter(level, 0.55 * s),
+					pos.y + jitter(level, 0.55 * s),
+					pos.z - fwd.z * (1.1 * s) + jitter(level, 0.55 * s),
 					0.0, 0.0, 0.0);
 		}
 	}

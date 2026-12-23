@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.magearena.mixin",
+	"mixins": [
+		"DisplayInvoker",
+		"ItemDisplayInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

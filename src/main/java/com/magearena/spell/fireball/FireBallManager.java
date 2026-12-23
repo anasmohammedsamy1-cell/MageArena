@@ -7,6 +7,9 @@ import com.magearena.config.MageArenaConfig;
 import com.magearena.core.LocalizedMessages;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
+import com.magearena.items.FireBallVisualItems;
+import com.magearena.mixin.DisplayInvoker;
+import com.magearena.mixin.ItemDisplayInvoker;
 import com.magearena.net.FxSync;
 import com.magearena.spell.CastBudget;
 import com.magearena.spell.LevelMultipliers;
@@ -14,16 +17,23 @@ import com.magearena.spell.SpellDamage;
 import com.magearena.spell.SpellLevel;
 import com.magearena.spell.SpellRules;
 import com.magearena.spell.ThawHook;
+import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -31,6 +41,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +99,7 @@ public final class FireBallManager {
 		}
 		ACTIVE.add(fireBall);
 		MageArenaConfig rootCfg = ConfigManager.get();
+		spawnDisplays(fireBall, rootCfg);
 		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.pos, fireBall.velocity, true);
 		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
 				: (fireBall.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
@@ -100,6 +113,7 @@ public final class FireBallManager {
 
 	public static synchronized void clear(MinecraftServer server) {
 		for (FireBall fb : ACTIVE) {
+			discardDisplays(fb);
 			FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
 			ProjectileDynamicLight.remove(server != null ? server : fb.level.getServer(), fb.id);
 		}
@@ -196,6 +210,7 @@ public final class FireBallManager {
 		}
 
 		fb.pos = nextPos;
+		updateDisplays(fb, rootCfg);
 		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
 				: (fb.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
 		ProjectileDynamicLight.update(level, fb.id, nextBlock, lightLevel);
@@ -208,8 +223,96 @@ public final class FireBallManager {
 	}
 
 	private static void endProjectile(MinecraftServer server, FireBall fb) {
+		discardDisplays(fb);
 		ProjectileDynamicLight.remove(server, fb.id);
 		FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
+	}
+
+	private static void spawnDisplays(FireBall fb, MageArenaConfig rootCfg) {
+		try {
+			float scaleMul = (float) Math.max(0.2, Math.min(4.0, rootCfg.fx.fireballScale));
+			float coreScale = coreScaleForLevel(fb.spellLevel) * scaleMul;
+			fb.coreDisplay = createDisplay(fb.level, FireBallVisualItems.ORB, fb.pos, coreScale, new Quaternionf());
+			if (fb.spellLevel >= 3) {
+				float ringScale = 2.75F * scaleMul;
+				fb.ringDisplay = createDisplay(fb.level, FireBallVisualItems.RING, fb.pos, ringScale,
+						new Quaternionf().rotationXYZ(0.35F, 0.0F, 0.25F));
+			}
+		} catch (RuntimeException ex) {
+			MageArena.LOGGER.debug("Skipping 3D ItemDisplay for Fire Ball {}: {}", fb.id, ex.getMessage());
+			discardDisplays(fb);
+		}
+	}
+
+	private static Display.ItemDisplay createDisplay(ServerLevel level, Item item, Vec3 pos,
+			float scale, Quaternionf rot) {
+		Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+		display.setPos(pos.x, pos.y, pos.z);
+		display.setNoGravity(true);
+		display.setInvulnerable(true);
+		display.addTag("mage_arena_fb_visual");
+		ItemDisplayInvoker itemInv = (ItemDisplayInvoker) (Object) display;
+		itemInv.magearena$setItemStack(new ItemStack(item));
+		itemInv.magearena$setItemTransform(ItemDisplayContext.FIXED);
+		DisplayInvoker dispInv = (DisplayInvoker) (Object) display;
+		dispInv.magearena$setBillboardConstraints(Display.BillboardConstraints.FIXED);
+		dispInv.magearena$setBrightnessOverride(Brightness.FULL_BRIGHT);
+		dispInv.magearena$setPosRotInterpolationDuration(1);
+		dispInv.magearena$setTransformationInterpolationDuration(1);
+		dispInv.magearena$setTransformationInterpolationDelay(0);
+		dispInv.magearena$setTransformation(new Transformation(
+				new Vector3f(0.0F, 0.0F, 0.0F), rot, new Vector3f(scale, scale, scale), new Quaternionf()));
+		level.addFreshEntity(display);
+		return display;
+	}
+
+	private static void updateDisplays(FireBall fb, MageArenaConfig rootCfg) {
+		float scaleMul = (float) Math.max(0.2, Math.min(4.0, rootCfg.fx.fireballScale));
+		float t = fb.age;
+		if (fb.coreDisplay != null && !fb.coreDisplay.isRemoved()) {
+			fb.coreDisplay.setPos(fb.pos.x, fb.pos.y, fb.pos.z);
+			float pulse = (fb.spellLevel >= 3) ? (1.0F + 0.08F * (float) Math.sin(t * 0.55F)) : 1.0F;
+			float s = coreScaleForLevel(fb.spellLevel) * scaleMul * pulse;
+			float spinSpeed = (fb.spellLevel >= 3) ? 0.24F : 0.34F;
+			Quaternionf rot = new Quaternionf().rotationXYZ(t * spinSpeed * 0.9F, t * spinSpeed * 1.25F, t * spinSpeed * 0.65F);
+			DisplayInvoker dispInv = (DisplayInvoker) (Object) fb.coreDisplay;
+			dispInv.magearena$setTransformationInterpolationDelay(0);
+			dispInv.magearena$setTransformation(new Transformation(
+					new Vector3f(0.0F, 0.0F, 0.0F), rot, new Vector3f(s, s, s), new Quaternionf()));
+		}
+		if (fb.ringDisplay != null && !fb.ringDisplay.isRemoved()) {
+			fb.ringDisplay.setPos(fb.pos.x, fb.pos.y, fb.pos.z);
+			float s = 2.75F * scaleMul * (1.0F + 0.05F * (float) Math.cos(t * 0.4F));
+			Quaternionf ringRot = new Quaternionf().rotationXYZ(0.35F + 0.22F * (float) Math.sin(t * 0.14F),
+					-t * 0.32F, 0.25F + 0.22F * (float) Math.cos(t * 0.14F));
+			DisplayInvoker dispInv = (DisplayInvoker) (Object) fb.ringDisplay;
+			dispInv.magearena$setTransformationInterpolationDelay(0);
+			dispInv.magearena$setTransformation(new Transformation(
+					new Vector3f(0.0F, 0.0F, 0.0F), ringRot, new Vector3f(s, s, s), new Quaternionf()));
+		}
+	}
+
+	private static void discardDisplays(FireBall fb) {
+		if (fb.coreDisplay != null) {
+			if (!fb.coreDisplay.isRemoved()) {
+				fb.coreDisplay.discard();
+			}
+			fb.coreDisplay = null;
+		}
+		if (fb.ringDisplay != null) {
+			if (!fb.ringDisplay.isRemoved()) {
+				fb.ringDisplay.discard();
+			}
+			fb.ringDisplay = null;
+		}
+	}
+
+	private static float coreScaleForLevel(int spellLevel) {
+		return switch (Math.max(1, Math.min(3, spellLevel))) {
+			case 1 -> 0.80F;
+			case 2 -> 1.20F;
+			default -> 2.15F;
+		};
 	}
 
 	/**
@@ -242,6 +345,12 @@ public final class FireBallManager {
 
 		// 1. Block effects (only when mobGriefing is enabled).
 		if (mobGriefing) {
+			if (spellLevel >= 3 && fb.level3BreakBlocks && fb.level3CraterRadius > 0.0) {
+				if (applyLevel3TntCrater(level, caster, centerBlock, fb.level3CraterRadius,
+						fb.level3DropBlocks, blockBudget, rootCfg.fx.explosionShakeMaxDistance)) {
+					explosionShakeSent = true;
+				}
+			}
 			if (applyBlockEffects(level, caster, centerBlock, radius, blockBudget, rootCfg.fx.explosionShakeMaxDistance)) {
 				explosionShakeSent = true;
 			}
@@ -405,6 +514,53 @@ public final class FireBallManager {
 						case NONE -> {
 						}
 					}
+				}
+			}
+		}
+		return tntIgnited;
+	}
+
+	private static boolean applyLevel3TntCrater(ServerLevel level, ServerPlayer caster, BlockPos center,
+			double craterRadius, boolean dropBlocks, CastBudget budget, double shakeMaxDistance) {
+		int r = (int) Math.ceil(craterRadius);
+		double rSq = craterRadius * craterRadius;
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		boolean tntIgnited = false;
+
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dy = -r; dy <= r; dy++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (dx * dx + dy * dy + dz * dz > rSq) {
+						continue;
+					}
+					cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+					if (!level.isLoaded(cursor)) {
+						continue;
+					}
+					if (caster != null && level.getServer().isUnderSpawnProtection(level, cursor, caster)) {
+						continue;
+					}
+					BlockState state = level.getBlockState(cursor);
+					if (state.isAir() || !state.getFluidState().isEmpty()) {
+						continue;
+					}
+					String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+					if ("tnt".equals(path)) {
+						if (!budget.spend(1)) {
+							return tntIgnited;
+						}
+						igniteTntInstant(level, caster, cursor, shakeMaxDistance);
+						tntIgnited = true;
+						continue;
+					}
+					float destroySpeed = state.getDestroySpeed(level, cursor);
+					if (!FireBallMath.shouldBreakInLevel3Crater(path, destroySpeed, dx, dy, dz, craterRadius)) {
+						continue;
+					}
+					if (!budget.spend(1)) {
+						return tntIgnited;
+					}
+					level.destroyBlock(cursor, dropBlocks, caster);
 				}
 			}
 		}

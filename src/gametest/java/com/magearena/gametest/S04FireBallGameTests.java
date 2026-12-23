@@ -298,15 +298,61 @@ public class S04FireBallGameTests {
 		level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
 		level.setBlock(planks, Blocks.OAK_PLANKS.defaultBlockState(), 3);
 
-		FireBallManager.detonate(level, null, Vec3.atCenterOf(stone), 3, null, null);
+		FireBallManager.detonate(level, null, Vec3.atCenterOf(stone), 2, null, null);
 
-		h.assertTrue(level.getBlockState(cobble).is(Blocks.COBBLESTONE), "cobblestone must stay cobblestone");
-		h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "stone must stay stone");
-		h.assertTrue(level.getBlockState(dirt).is(Blocks.DIRT), "dirt must stay dirt");
+		h.assertTrue(level.getBlockState(cobble).is(Blocks.COBBLESTONE), "cobblestone must stay cobblestone on L1-L2");
+		h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "stone must stay stone on L1-L2");
+		h.assertTrue(level.getBlockState(dirt).is(Blocks.DIRT), "dirt must stay dirt on L1-L2");
 		h.assertTrue(!level.getBlockState(cobble.above()).is(Blocks.FIRE), "must not place fire on cobblestone");
 		h.assertTrue(!level.getBlockState(stone.above()).is(Blocks.FIRE), "must not place fire on stone");
 		h.assertTrue(!level.getBlockState(dirt.above()).is(Blocks.FIRE), "must not place fire on dirt");
 		h.assertTrue(level.getBlockState(planks.above()).is(Blocks.FIRE), "flammable oak planks with air above must ignite");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY)
+	public void levelThreeBreaksBlocksLikeTnt(GameTestHelper h) {
+		var level = h.getLevel();
+		BlockPos cobble = h.absolutePos(new BlockPos(2, 2, 3));
+		BlockPos stone = h.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos dirt = h.absolutePos(new BlockPos(4, 2, 3));
+		BlockPos obs = h.absolutePos(new BlockPos(3, 2, 2));
+		BlockPos deep = h.absolutePos(new BlockPos(3, 2, 4));
+		BlockPos bed = h.absolutePos(new BlockPos(3, 1, 3));
+		BlockPos tnt = h.absolutePos(new BlockPos(2, 2, 2));
+		level.setBlock(cobble, Blocks.COBBLESTONE.defaultBlockState(), 3);
+		level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+		level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
+		level.setBlock(obs, Blocks.OBSIDIAN.defaultBlockState(), 3);
+		level.setBlock(deep, Blocks.DEEPSLATE.defaultBlockState(), 3);
+		level.setBlock(bed, Blocks.BEDROCK.defaultBlockState(), 3);
+		level.setBlock(tnt, Blocks.TNT.defaultBlockState(), 3);
+
+		FireBallManager.detonate(level, null, Vec3.atCenterOf(stone), 3, null, null);
+
+		h.assertTrue(level.getBlockState(cobble).isAir(), "L3 must break cobblestone inside crater");
+		h.assertTrue(level.getBlockState(stone).isAir(), "L3 must break stone inside crater");
+		h.assertTrue(level.getBlockState(dirt).isAir(), "L3 must break dirt inside crater");
+		h.assertTrue(level.getBlockState(obs).is(Blocks.OBSIDIAN), "L3 must never break obsidian");
+		h.assertTrue(level.getBlockState(deep).is(Blocks.DEEPSLATE), "L3 must never break deepslate");
+		h.assertTrue(level.getBlockState(bed).is(Blocks.BEDROCK), "L3 must never break bedrock");
+		boolean tntGone = !level.getBlockState(tnt).is(Blocks.TNT);
+		boolean primedFound = !level.getEntitiesOfClass(PrimedTnt.class, AABB.ofSize(Vec3.atCenterOf(tnt), 3, 3, 3)).isEmpty();
+		h.assertTrue(tntGone || primedFound, "L3 must ignite TNT in crater instead of dropping it");
+
+		// mobGriefing=false must prevent L3 crater breaking.
+		GameRules rules = level.getGameRules();
+		boolean original = rules.get(GameRules.MOB_GRIEFING);
+		try {
+			rules.set(GameRules.MOB_GRIEFING, false, level.getServer());
+			level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+			level.setBlock(cobble, Blocks.COBBLESTONE.defaultBlockState(), 3);
+			FireBallManager.detonate(level, null, Vec3.atCenterOf(stone), 3, null, null);
+			h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "mobGriefing=false must protect stone from L3 crater");
+			h.assertTrue(level.getBlockState(cobble).is(Blocks.COBBLESTONE), "mobGriefing=false must protect cobblestone from L3 crater");
+		} finally {
+			rules.set(GameRules.MOB_GRIEFING, original, level.getServer());
+		}
 		h.succeed();
 	}
 
