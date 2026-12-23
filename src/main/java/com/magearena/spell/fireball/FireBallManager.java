@@ -249,7 +249,6 @@ public final class FireBallManager {
 		Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 		display.setPos(pos.x, pos.y, pos.z);
 		display.setNoGravity(true);
-		display.setInvulnerable(true);
 		display.addTag("mage_arena_fb_visual");
 		ItemDisplayInvoker itemInv = (ItemDisplayInvoker) (Object) display;
 		itemInv.magearena$setItemStack(new ItemStack(item));
