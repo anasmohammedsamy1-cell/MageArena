@@ -21,7 +21,7 @@
 - Tag contents (26.4.1, checked with javap on `minecraft-common.jar`): `HolderLookup.get(TagKey)` gives `HolderSet`; iterate it and use `Holder.getRegisteredName()` (returns e.g. `minecraft:piglin`). `ResourceKey.identifier()` also exists.
 - Vanilla tag folder is `data/<ns>/tags/entity_type/` (confirmed in the 26.4 common jar: 54 entity_type tag files).
 - Vanilla 26.4.1 ships a built-in test `minecraft:always_pass` (`data/minecraft/test_instance/always_pass.json`). It runs in every gametest batch, so the gametest count includes it.
-- Minecraft 26.4 removed `net.minecraft.world.level.block.SoundType` in favor of data-driven `net.minecraft.world.level.block.sounds.BlockSoundSets` (`BlockSoundSets.DEEPSLATE`, `BlockSoundSets.WOOD`, `BlockSoundSets.AMETHYST`).
+- Minecraft 26.4 removed `net.minecraft.world.level.block.SoundType` in favor of data-driven `net.minecraft.world.level.block.sounds.BlockSoundSets` (`BlockSoundSets.DEEPSLATE`, `BlockSoundSets.WOOD`, `BlockSoundSets.AMETHYST_BLOCK` — `amethyst` was renamed to `amethyst_block`).
 - `.gitignore` must anchor `/build/` to the repo root (not bare `build/`), otherwise git ignores `src/main/java/com/magearena/world/build/` and `src/test/java/com/magearena/world/build/`.
 - Build the gradle daemon with a small heap on small machines: the sandbox has ~1 GB RAM. Client gametests need several GB, so they are opt-in.
 

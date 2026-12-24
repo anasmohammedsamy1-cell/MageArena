@@ -42,7 +42,7 @@ public final class MageBlocks {
 	public static final Block TALKING_MIRROR = new TalkingMirrorBlock(BlockBehaviour.Properties.of()
 			.setId(TALKING_MIRROR_KEY)
 			.strength(-1.0F, 3600000.0F)
-			.sound(BlockSoundSets.AMETHYST)
+			.sound(BlockSoundSets.AMETHYST_BLOCK)
 			.lightLevel(state -> 7));
 	public static final Item TALKING_MIRROR_ITEM = new BlockItem(TALKING_MIRROR, new Item.Properties().setId(TALKING_MIRROR_ITEM_KEY));
 
