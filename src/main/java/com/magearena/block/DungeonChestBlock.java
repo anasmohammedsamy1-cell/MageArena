@@ -73,18 +73,49 @@ public class DungeonChestBlock extends Block {
 			return InteractionResult.SUCCESS;
 		}
 
-		// Reward: placeholder Dungeon Note + Fire Ball-themed starter loot (replaced with full table in S16-S21).
+		int flagIdx = dungeon.flagIndex();
+		Component flagName = Component.translatable(FlagDefinition.byIndex(flagIdx).nameKey());
+
+		// Placeholder S05 vault reward (replaced with custom Flag Compass, Torn Pages, Relic & Spell Orb tables in S11–S21):
+		// give a collectible Flag Trophy Banner plus high-value vanilla treasure so beating a dungeon feels rewarding.
+		ItemStack flagBanner = new ItemStack(bannerForFlag(flagIdx));
+		flagBanner.set(DataComponents.CUSTOM_NAME, Component.translatable("mage_arena.flag.trophy_name", flagName));
+		flagBanner.set(DataComponents.LORE, new ItemLore(List.of(
+				Component.translatable("mage_arena.flag.trophy_lore", flagIdx))));
+		giveOrDrop(serverLevel, serverPlayer, flagBanner);
+
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.DIAMOND, 4 + flagIdx));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.NETHERITE_SCRAP, flagIdx >= 4 ? 2 : 1));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.GOLDEN_APPLE, 2));
+		if (flagIdx >= 5) {
+			giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1));
+		}
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.EXPERIENCE_BOTTLE, 8 + flagIdx * 2));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.AMETHYST_SHARD, 6));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.FIRE_CHARGE, 4));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.BLAZE_POWDER, 6));
+
 		ItemStack note = new ItemStack(DungeonItems.DUNGEON_NOTE);
 		note.set(DataComponents.LORE, new ItemLore(List.of(
 				Component.translatable("item.mage_arena.dungeon_note.lore"))));
 		giveOrDrop(serverLevel, serverPlayer, note);
-		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.FIRE_CHARGE, 4));
-		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.BLAZE_POWDER, 6));
 
-		Component flagName = Component.translatable(FlagDefinition.byIndex(dungeon.flagIndex()).nameKey());
+		serverPlayer.giveExperiencePoints(150 * flagIdx);
 		serverPlayer.sendSystemMessage(Component.translatable("mage_arena.chest.claimed", flagName));
 		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.BLOCKS, 1.0F, 1.2F);
+		serverLevel.playSound(null, pos, unwrap(SoundEvents.BEACON_ACTIVATE), SoundSource.BLOCKS, 0.8F, 1.35F);
 		return InteractionResult.SUCCESS;
+	}
+
+	private static net.minecraft.world.item.Item bannerForFlag(int flagIndex) {
+		return switch (flagIndex) {
+			case 1 -> Items.GREEN_BANNER;
+			case 2 -> Items.CYAN_BANNER;
+			case 3 -> Items.PURPLE_BANNER;
+			case 4 -> Items.RED_BANNER;
+			case 5 -> Items.BLACK_BANNER;
+			default -> Items.WHITE_BANNER;
+		};
 	}
 
 	private static void giveOrDrop(ServerLevel level, ServerPlayer player, ItemStack stack) {

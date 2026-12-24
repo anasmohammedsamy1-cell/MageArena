@@ -44,6 +44,7 @@ public final class FlagSiteGenerator {
 
 	private static final Map<Integer, RegisteredStructure> PROVIDERS = new HashMap<>();
 	private static final Set<Integer> ACTIVE_JOBS = ConcurrentHashMap.newKeySet();
+	private static final ThreadLocal<Boolean> SUPPRESS_CHUNK_LOAD = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
 	static {
 		StructureProvider defaultTestProvider = new StructureProvider() {
@@ -100,6 +101,9 @@ public final class FlagSiteGenerator {
 	 * with zero world scanning and zero chunk force-loading.
 	 */
 	public static boolean onChunkLoad(ServerLevel level, int chunkX, int chunkZ) {
+		if (Boolean.TRUE.equals(SUPPRESS_CHUNK_LOAD.get())) {
+			return false;
+		}
 		var server = level.getServer();
 		MageArenaWorldData data = MageArenaWorldData.get(server);
 		if (!data.isInitialized()) {
@@ -116,15 +120,33 @@ public final class FlagSiteGenerator {
 			}
 			int originChunkX = site.x() >> 4;
 			int originChunkZ = site.z() >> 4;
-			if (Math.abs(chunkX - originChunkX) > 1 || Math.abs(chunkZ - originChunkZ) > 1) {
+			// Only trigger on the exact origin chunk so heightmap probing never force-loads an adjacent chunk mid-CHUNK_LOAD.
+			if (chunkX != originChunkX || chunkZ != originChunkZ) {
 				continue;
 			}
 			if (ACTIVE_JOBS.contains(site.index())) {
 				continue;
 			}
-			if (scheduleSite(level, data, site)) {
-				queuedAny = true;
-			}
+			int flagIndex = site.index();
+			ACTIVE_JOBS.add(flagIndex);
+			queuedAny = true;
+			// Defer terrain probe & scheduling to the server tick loop (never mutate world/storage inside CHUNK_LOAD).
+			server.execute(() -> {
+				try {
+					MageArenaWorldData latest = MageArenaWorldData.get(server);
+					FlagSite cur = latest.findFlagSite(flagIndex).orElse(null);
+					if (cur == null || cur.isPlaced() || cur.clearedOnce()) {
+						ACTIVE_JOBS.remove(flagIndex);
+						return;
+					}
+					if (!scheduleSite(level, latest, cur)) {
+						ACTIVE_JOBS.remove(flagIndex);
+					}
+				} catch (RuntimeException ex) {
+					ACTIVE_JOBS.remove(flagIndex);
+					MageArena.LOGGER.error("Failed deferred generation for flag site #{}", flagIndex, ex);
+				}
+			});
 		}
 		return queuedAny;
 	}
@@ -182,39 +204,54 @@ public final class FlagSiteGenerator {
 			throw new IllegalStateException("No structure provider for flag #" + flagIndex);
 		}
 
-		// Load only the compact dungeon footprint (~2x4 chunks) so terrain probe & placement succeed completely.
+		// Load only the compact dungeon footprint (~2x4 chunks) while suppressing recursive CHUNK_LOAD callbacks.
 		BlockPos approxMin = TestDungeonBuilder.footprintMin(new BlockPos(site.x(), site.y(), site.z()));
 		BlockPos approxMax = TestDungeonBuilder.footprintMax(new BlockPos(site.x(), site.y(), site.z()));
 		int minCx = approxMin.getX() >> 4;
 		int maxCx = approxMax.getX() >> 4;
 		int minCz = approxMin.getZ() >> 4;
 		int maxCz = approxMax.getZ() >> 4;
-		for (int cx = minCx; cx <= maxCx; cx++) {
-			for (int cz = minCz; cz <= maxCz; cz++) {
-				level.getChunk(cx, cz);
+		SUPPRESS_CHUNK_LOAD.set(Boolean.TRUE);
+		try {
+			for (int cx = minCx; cx <= maxCx; cx++) {
+				for (int cz = minCz; cz <= maxCz; cz++) {
+					level.getChunk(cx, cz);
+				}
 			}
-		}
 
-		// Re-read in case CHUNK_LOAD above transitioned UNPLACED -> PLACING.
-		site = data.findFlagSite(flagIndex).orElse(site);
-		int resolvedY = site.isPlaced() || site.isPlacing()
-				? site.y()
-				: resolveSafeOriginY(level, site.x(), site.z(), site.y());
-		BlockPos origin = new BlockPos(site.x(), resolvedY, site.z());
+			site = data.findFlagSite(flagIndex).orElse(site);
+			int resolvedY = site.isPlaced() || site.isPlacing()
+					? site.y()
+					: resolveSafeOriginY(level, site.x(), site.z(), site.y());
+			BlockPos origin = new BlockPos(site.x(), resolvedY, site.z());
 
-		if (!site.isPlaced()) {
-			// Cancel any partial queued tick job and finish cleanly so player lands on a complete structure.
-			String jobName = jobNameFor(flagIndex);
-			PlacementScheduler.cancelJob(jobName);
-			ACTIVE_JOBS.remove(flagIndex);
-			data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), resolvedY));
-			long seed = siteSeed(data.worldSeed(), flagIndex);
-			long elapsedMs = reg.provider().buildImmediate(level, origin, flagIndex, seed);
-			data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), resolvedY));
-			MageArena.LOGGER.info("Generated flag site #{} ({}) for teleport at ({}, {}, {}) in {} ms",
-					flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ(), elapsedMs);
+			if (!site.isPlaced()) {
+				String jobName = jobNameFor(flagIndex);
+				PlacementScheduler.cancelJob(jobName);
+				ACTIVE_JOBS.remove(flagIndex);
+				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), resolvedY));
+				long seed = siteSeed(data.worldSeed(), flagIndex);
+				long elapsedMs = reg.provider().buildImmediate(level, origin, flagIndex, seed);
+				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), resolvedY));
+				MageArena.LOGGER.info("Generated flag site #{} ({}) for teleport at ({}, {}, {}) in {} ms",
+						flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ(), elapsedMs);
+			}
+
+			BlockPos landing = TestDungeonBuilder.entranceLanding(origin);
+			if (level.isLoaded(landing)) {
+				if (level.getBlockState(landing.below()).canBeReplaced()) {
+					level.setBlock(landing.below(), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(),
+							net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+				}
+				level.setBlock(landing, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+						net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+				level.setBlock(landing.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+						net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+			}
+			return landing;
+		} finally {
+			SUPPRESS_CHUNK_LOAD.set(Boolean.FALSE);
 		}
-		return TestDungeonBuilder.entranceLanding(origin);
 	}
 
 	/**

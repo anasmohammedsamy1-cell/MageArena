@@ -99,10 +99,10 @@ public final class DungeonEngine {
 			rv.display.setPos(rv.altarPos.getX() + 0.5, y, rv.altarPos.getZ() + 0.5);
 			DisplayInvoker inv = (DisplayInvoker) (Object) rv.display;
 			inv.magearena$setTransformationInterpolationDelay(0);
-			float s = (float) (0.75 + 0.25 * t);
+			float s = (float) (1.35 + 0.65 * t);
 			inv.magearena$setTransformation(new Transformation(
 					new Vector3f(0.0F, 0.0F, 0.0F),
-					new Quaternionf().rotationY((float) (rv.elapsedTicks * 0.12F)),
+					new Quaternionf().rotationY((float) (rv.elapsedTicks * 0.10F)),
 					new Vector3f(s, s, s),
 					new Quaternionf()));
 
@@ -380,7 +380,7 @@ public final class DungeonEngine {
 			display.setNoGravity(true);
 			display.addTag("mage_arena_flag_banner");
 			ItemDisplayInvoker itemInv = (ItemDisplayInvoker) (Object) display;
-			itemInv.magearena$setItemStack(new ItemStack(Items.NETHER_STAR));
+			itemInv.magearena$setItemStack(new ItemStack(bannerForFlag(flagIndex)));
 			itemInv.magearena$setItemTransform(ItemDisplayContext.FIXED);
 			DisplayInvoker dispInv = (DisplayInvoker) (Object) display;
 			dispInv.magearena$setBillboardConstraints(Display.BillboardConstraints.FIXED);
@@ -390,7 +390,7 @@ public final class DungeonEngine {
 			dispInv.magearena$setTransformationInterpolationDelay(0);
 			dispInv.magearena$setTransformation(new Transformation(
 					new Vector3f(0.0F, 0.0F, 0.0F), new Quaternionf(),
-					new Vector3f(0.75F, 0.75F, 0.75F), new Quaternionf()));
+					new Vector3f(1.35F, 1.35F, 1.35F), new Quaternionf()));
 			level.addFreshEntity(display);
 			int ticks = Math.max(10, ConfigManager.get().world.flagRiseTicks);
 			ACTIVE_RISES.put(flagIndex, new RiseVisual(level.dimension().identifier(), altarPos.immutable(), display, ticks));
@@ -508,6 +508,17 @@ public final class DungeonEngine {
 			return Identifier.fromNamespaceAndPath("minecraft", raw);
 		}
 		return Identifier.fromNamespaceAndPath(raw.substring(0, colon), raw.substring(colon + 1));
+	}
+
+	private static net.minecraft.world.item.Item bannerForFlag(int flagIndex) {
+		return switch (flagIndex) {
+			case 1 -> Items.GREEN_BANNER;
+			case 2 -> Items.CYAN_BANNER;
+			case 3 -> Items.PURPLE_BANNER;
+			case 4 -> Items.RED_BANNER;
+			case 5 -> Items.BLACK_BANNER;
+			default -> Items.WHITE_BANNER;
+		};
 	}
 
 	private static SoundEvent unwrap(SoundEvent event) {

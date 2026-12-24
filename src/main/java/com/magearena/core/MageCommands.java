@@ -380,13 +380,21 @@ public final class MageCommands {
 			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.missing_dim", site.dimensionId()));
 			return 0;
 		}
-		BlockPos landing = FlagSiteGenerator.ensureGeneratedForTeleport(targetLevel, flagIndex);
-		player.teleportTo(targetLevel,
-				landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
-				Set.<Relative>of(), 0.0F, 0.0F, true);
-		Component flagName = Component.translatable(FlagDefinition.byIndex(flagIndex).nameKey());
-		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.done",
-				flagIndex, flagName, site.dimensionId(), landing.getX(), landing.getY(), landing.getZ()), false);
-		return 1;
+		try {
+			BlockPos landing = FlagSiteGenerator.ensureGeneratedForTeleport(targetLevel, flagIndex);
+			player.resetFallDistance();
+			player.teleportTo(targetLevel,
+					landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
+					Set.<Relative>of(), 0.0F, 0.0F, true);
+			Component flagName = Component.translatable(FlagDefinition.byIndex(flagIndex).nameKey());
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.done",
+					flagIndex, flagName, site.dimensionId(), landing.getX(), landing.getY(), landing.getZ()), false);
+			return 1;
+		} catch (RuntimeException ex) {
+			MageArena.LOGGER.error("tp_flag {} failed", flagIndex, ex);
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.failed",
+					flagIndex, String.valueOf(ex.getMessage())));
+			return 0;
+		}
 	}
 }
