@@ -149,7 +149,7 @@ public final class WormHoleManager {
 		}
 		try {
 			StructureStart start = level.structureManager().getStructureWithPieceAt(pos, NO_WORM_HOLE);
-			return start != null && start != StructureStart.INVALID_START && !start.getPieces().isEmpty();
+			return start != null && !start.getPieces().isEmpty();
 		} catch (RuntimeException ignored) {
 			return false;
 		}
