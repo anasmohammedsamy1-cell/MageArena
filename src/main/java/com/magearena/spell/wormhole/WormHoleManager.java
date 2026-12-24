@@ -40,6 +40,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -147,7 +148,8 @@ public final class WormHoleManager {
 			}
 		}
 		try {
-			return level.structureManager().getStructureWithPieceAt(pos, NO_WORM_HOLE).isValid();
+			StructureStart start = level.structureManager().getStructureWithPieceAt(pos, NO_WORM_HOLE);
+			return start != null && start != StructureStart.INVALID_START && !start.getPieces().isEmpty();
 		} catch (RuntimeException ignored) {
 			return false;
 		}

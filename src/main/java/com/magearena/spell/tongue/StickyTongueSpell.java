@@ -224,7 +224,7 @@ public final class StickyTongueSpell implements Spell {
 
 	private static void applyVelocity(Entity entity, double vx, double vy, double vz) {
 		entity.setDeltaMovement(vx, vy, vz);
-		entity.hurtMarked = true;
+		entity.syncVelocity = true;
 		if (entity instanceof ServerPlayer player && player.connection != null) {
 			try {
 				player.connection.send(new ClientboundSetEntityMotionPacket(player));

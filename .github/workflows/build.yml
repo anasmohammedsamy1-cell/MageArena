@@ -371,6 +371,7 @@ jobs:
               net.minecraft.server.level.ServerPlayer \
               net.minecraft.world.level.Level \
               net.minecraft.world.level.StructureManager \
+              net.minecraft.world.level.levelgen.structure.StructureStart \
               net.minecraft.world.entity.monster.skeleton.Skeleton \
               net.minecraft.world.level.saveddata.SavedDataType \
               net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket \

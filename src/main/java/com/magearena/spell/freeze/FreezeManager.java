@@ -370,7 +370,7 @@ public final class FreezeManager {
 	private static void haltEntity(LivingEntity entity) {
 		entity.setDeltaMovement(0.0, 0.0, 0.0);
 		entity.resetFallDistance();
-		entity.hurtMarked = true;
+		entity.syncVelocity = true;
 		if (entity instanceof ServerPlayer player && player.connection != null) {
 			try {
 				player.connection.send(new ClientboundSetEntityMotionPacket(player));
