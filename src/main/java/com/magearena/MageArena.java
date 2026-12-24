@@ -71,7 +71,7 @@ public final class MageArena implements ModInitializer {
 			CastService.forget(handler.getPlayer());
 			VoiceNetworking.forget(handler.getPlayer());
 		});
-		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
+		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
 						chunk.getPos().getMinBlockX() >> 4,
 						chunk.getPos().getMinBlockZ() >> 4));
