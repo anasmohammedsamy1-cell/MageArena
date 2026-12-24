@@ -14,6 +14,7 @@ import com.magearena.world.flag.FlagProgress;
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -510,15 +512,18 @@ public final class DungeonEngine {
 		return Identifier.fromNamespaceAndPath(raw.substring(0, colon), raw.substring(colon + 1));
 	}
 
-	private static net.minecraft.world.item.Item bannerForFlag(int flagIndex) {
-		return switch (flagIndex) {
-			case 1 -> Items.GREEN_BANNER;
-			case 2 -> Items.CYAN_BANNER;
-			case 3 -> Items.PURPLE_BANNER;
-			case 4 -> Items.RED_BANNER;
-			case 5 -> Items.BLACK_BANNER;
-			default -> Items.WHITE_BANNER;
+	public static Item bannerForFlag(int flagIndex) {
+		String path = switch (flagIndex) {
+			case 1 -> "green_banner";
+			case 2 -> "cyan_banner";
+			case 3 -> "purple_banner";
+			case 4 -> "red_banner";
+			case 5 -> "black_banner";
+			default -> "white_banner";
 		};
+		return BuiltInRegistries.ITEM
+				.getOptional(Identifier.fromNamespaceAndPath("minecraft", path))
+				.orElse(Items.NETHER_STAR);
 	}
 
 	private static SoundEvent unwrap(SoundEvent event) {

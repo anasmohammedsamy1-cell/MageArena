@@ -2,6 +2,7 @@ package com.magearena.block;
 
 import com.magearena.items.DungeonItems;
 import com.magearena.world.MageArenaWorldData;
+import com.magearena.world.dungeon.DungeonEngine;
 import com.magearena.world.dungeon.DungeonState;
 import com.magearena.world.flag.FlagDefinition;
 import net.minecraft.core.BlockPos;
@@ -78,7 +79,7 @@ public class DungeonChestBlock extends Block {
 
 		// Placeholder S05 vault reward (replaced with custom Flag Compass, Torn Pages, Relic & Spell Orb tables in S11–S21):
 		// give a collectible Flag Trophy Banner plus high-value vanilla treasure so beating a dungeon feels rewarding.
-		ItemStack flagBanner = new ItemStack(bannerForFlag(flagIdx));
+		ItemStack flagBanner = new ItemStack(DungeonEngine.bannerForFlag(flagIdx));
 		flagBanner.set(DataComponents.CUSTOM_NAME, Component.translatable("mage_arena.flag.trophy_name", flagName));
 		flagBanner.set(DataComponents.LORE, new ItemLore(List.of(
 				Component.translatable("mage_arena.flag.trophy_lore", flagIdx))));
@@ -105,17 +106,6 @@ public class DungeonChestBlock extends Block {
 		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.BLOCKS, 1.0F, 1.2F);
 		serverLevel.playSound(null, pos, unwrap(SoundEvents.BEACON_ACTIVATE), SoundSource.BLOCKS, 0.8F, 1.35F);
 		return InteractionResult.SUCCESS;
-	}
-
-	private static net.minecraft.world.item.Item bannerForFlag(int flagIndex) {
-		return switch (flagIndex) {
-			case 1 -> Items.GREEN_BANNER;
-			case 2 -> Items.CYAN_BANNER;
-			case 3 -> Items.PURPLE_BANNER;
-			case 4 -> Items.RED_BANNER;
-			case 5 -> Items.BLACK_BANNER;
-			default -> Items.WHITE_BANNER;
-		};
 	}
 
 	private static void giveOrDrop(ServerLevel level, ServerPlayer player, ItemStack stack) {

@@ -24,6 +24,7 @@
 - Minecraft 26.4 removed `net.minecraft.world.level.block.SoundType` in favor of data-driven `net.minecraft.world.level.block.sounds.BlockSoundSets` (`BlockSoundSets.DEEPSLATE`, `BlockSoundSets.WOOD`, `BlockSoundSets.AMETHYST_BLOCK` — `amethyst` was renamed to `amethyst_block`).
 - `.gitignore` must anchor `/build/` to the repo root (not bare `build/`), otherwise git ignores `src/main/java/com/magearena/world/build/` and `src/test/java/com/magearena/world/build/`.
 - Fabric API `0.170.0+26.4.1`: `ServerChunkEvents.CHUNK_LOAD` takes 3 parameters `(ServerLevel level, LevelChunk chunk, boolean generated)` (replaces older 2-arg `CHUNK_LOAD` + `CHUNK_GENERATE`).
+- Minecraft 26.4.1 `Items` does not expose `GREEN_BANNER`, `CYAN_BANNER`, `PURPLE_BANNER`, `RED_BANNER`, `BLACK_BANNER`, or `WHITE_BANNER`; resolve vanilla banners via `BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("minecraft", "<color>_banner"))`.
 - Build the gradle daemon with a small heap on small machines: the sandbox has ~1 GB RAM. Client gametests need several GB, so they are opt-in.
 
 ## Session log
