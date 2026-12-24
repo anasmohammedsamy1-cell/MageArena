@@ -13,6 +13,7 @@ import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagProgress;
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Brightness;
@@ -138,7 +140,7 @@ public final class DungeonEngine {
 		}
 		int resetMinutes = ConfigManager.get().world.dungeonResetMinutes;
 		for (DungeonState state : snapshot) {
-			ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(state.dimensionId())));
+			ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, parseId(state.dimensionId())));
 			if (level == null) {
 				continue;
 			}
@@ -198,7 +200,7 @@ public final class DungeonEngine {
 			if (anyAllowed) {
 				state = state.withGateOpen(true).withActive(true, now);
 				setGateBars(level, state.positions().gateCenter(), true);
-				level.playSound(null, state.positions().gateCenter(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7F, 1.3F);
+				level.playSound(null, state.positions().gateCenter(), unwrap(SoundEvents.BEACON_ACTIVATE), SoundSource.BLOCKS, 0.7F, 1.3F);
 				for (ServerPlayer p : inside) {
 					p.sendSystemMessage(Component.translatable("mage_arena.dungeon.gate_open",
 							Component.translatable(FlagDefinition.byIndex(state.flagIndex()).nameKey())));
@@ -272,7 +274,7 @@ public final class DungeonEngine {
 					List<String> spawned = spawnChamberWave(level, ch, nextWave);
 					return state.withChamber(ch.withWave(nextWave, spawned));
 				} else {
-					level.playSound(null, ch.center(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1.0F, 1.1F);
+					level.playSound(null, ch.center(), unwrap(SoundEvents.EXPERIENCE_ORB_PICKUP), SoundSource.BLOCKS, 1.0F, 1.1F);
 					return state.withChamber(ch.withCleared());
 				}
 			}
@@ -498,5 +500,21 @@ public final class DungeonEngine {
 		} catch (IllegalArgumentException ex) {
 			return null;
 		}
+	}
+
+	private static Identifier parseId(String raw) {
+		int colon = raw.indexOf(':');
+		if (colon < 0) {
+			return Identifier.fromNamespaceAndPath("minecraft", raw);
+		}
+		return Identifier.fromNamespaceAndPath(raw.substring(0, colon), raw.substring(colon + 1));
+	}
+
+	private static SoundEvent unwrap(SoundEvent event) {
+		return event;
+	}
+
+	private static SoundEvent unwrap(Holder<SoundEvent> holder) {
+		return holder.value();
 	}
 }

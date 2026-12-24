@@ -1,9 +1,11 @@
 package com.magearena.npc;
 
 import com.magearena.world.flag.FlagDefinition;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
@@ -25,7 +27,15 @@ public final class ArchmagusAnnouncer {
 		Component msg = Component.translatable("mage_arena.archmagus.captured", playerName, flagName);
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			p.sendSystemMessage(msg);
-			p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.0F);
+			p.level().playSound(null, p.blockPosition(), unwrap(SoundEvents.BEACON_ACTIVATE), SoundSource.PLAYERS, 0.9F, 1.0F);
 		}
+	}
+
+	private static SoundEvent unwrap(SoundEvent event) {
+		return event;
+	}
+
+	private static SoundEvent unwrap(Holder<SoundEvent> holder) {
+		return holder.value();
 	}
 }

@@ -304,7 +304,7 @@ public final class MageCommands {
 
 	private static int placePiece(CommandContext<CommandSourceStack> ctx, String piece) throws CommandSyntaxException {
 		ServerPlayer player = player(ctx);
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		BlockPos origin = player.blockPosition().offset(0, 0, 8);
 		long seed = level.getSeed() ^ origin.asLong();
 

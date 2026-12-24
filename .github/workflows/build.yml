@@ -46,11 +46,22 @@ jobs:
 
       - name: Run JUnit unit tests
         run: |
-          gradle test --no-daemon || {
+          mkdir -p build
+          if ! gradle test --no-daemon > build/junit-output.log 2>&1; then
+            echo "=== Compiler / build errors ==="
+            {
+              echo "## Build / Compile Errors"
+              echo '```'
+              grep -nE 'error:|symbol:|location:|cannot find|incompatible|no suitable' build/junit-output.log | head -n 200 || true
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
             echo "=== Failed JUnit test results ==="
             grep -l 'failures="[1-9]\|errors="[1-9]' build/test-results/test/*.xml 2>/dev/null | xargs -r cat || true
+            echo "=== Full build log tail ==="
+            tail -n 60 build/junit-output.log || true
             exit 1
-          }
+          fi
+          tail -n 30 build/junit-output.log || true
 
       - name: Report the Fire Ball recording test (fails if it was skipped)
         if: always()
@@ -263,7 +274,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: junit-reports
-          path: build/test-results/test/**
+          path: |
+            build/test-results/test/**
+            build/junit-output.log
           if-no-files-found: warn
 
       - name: Upload regenerated keywords.tsv
@@ -351,6 +364,9 @@ jobs:
               net.minecraft.world.entity.EntityTypes \
               net.minecraft.world.item.crafting.RecipeManager \
               net.minecraft.server.level.ServerLevel \
+              net.minecraft.server.level.ServerPlayer \
+              net.minecraft.world.level.Level \
+              net.minecraft.world.entity.monster.skeleton.Skeleton \
               net.minecraft.world.level.saveddata.SavedDataType \
               net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket \
               net.minecraft.sounds.SoundEvents \

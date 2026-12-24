@@ -5,12 +5,16 @@ import com.magearena.world.MageArenaWorldData;
 import com.magearena.world.dungeon.DungeonState;
 import com.magearena.world.flag.FlagDefinition;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,14 +51,11 @@ public class DungeonChestBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.SUCCESS;
 		}
-		if (level.getServer() == null) {
-			return InteractionResult.PASS;
-		}
-		MageArenaWorldData worldData = MageArenaWorldData.get(level.getServer());
-		String dimId = level.dimension().identifier().toString();
+		MageArenaWorldData worldData = MageArenaWorldData.get(serverLevel.getServer());
+		String dimId = serverLevel.dimension().identifier().toString();
 		Optional<DungeonState> opt = worldData.findDungeonByChestPos(dimId, pos);
 		if (opt.isEmpty()) {
 			serverPlayer.sendSystemMessage(Component.translatable("mage_arena.chest.locked"));
@@ -63,7 +64,7 @@ public class DungeonChestBlock extends Block {
 		DungeonState dungeon = opt.get();
 		if (!dungeon.chestUnlocked() && !state.getValue(UNLOCKED)) {
 			serverPlayer.sendSystemMessage(Component.translatable("mage_arena.chest.locked"));
-			level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 0.7F);
+			serverLevel.playSound(null, pos, unwrap(SoundEvents.FIRE_EXTINGUISH), SoundSource.BLOCKS, 0.6F, 0.7F);
 			return InteractionResult.SUCCESS;
 		}
 		String chestId = dungeon.chestId();
@@ -76,19 +77,28 @@ public class DungeonChestBlock extends Block {
 		ItemStack note = new ItemStack(DungeonItems.DUNGEON_NOTE);
 		note.set(DataComponents.LORE, new ItemLore(List.of(
 				Component.translatable("item.mage_arena.dungeon_note.lore"))));
-		giveOrDrop(serverPlayer, note);
-		giveOrDrop(serverPlayer, new ItemStack(Items.FIRE_CHARGE, 4));
-		giveOrDrop(serverPlayer, new ItemStack(Items.BLAZE_POWDER, 6));
+		giveOrDrop(serverLevel, serverPlayer, note);
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.FIRE_CHARGE, 4));
+		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.BLAZE_POWDER, 6));
 
 		Component flagName = Component.translatable(FlagDefinition.byIndex(dungeon.flagIndex()).nameKey());
 		serverPlayer.sendSystemMessage(Component.translatable("mage_arena.chest.claimed", flagName));
-		level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
+		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.BLOCKS, 1.0F, 1.2F);
 		return InteractionResult.SUCCESS;
 	}
 
-	private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+	private static void giveOrDrop(ServerLevel level, ServerPlayer player, ItemStack stack) {
 		if (!player.getInventory().add(stack)) {
-			player.drop(stack, false);
+			ItemEntity entity = new ItemEntity(level, player.getX(), player.getY() + 0.5, player.getZ(), stack);
+			level.addFreshEntity(entity);
 		}
+	}
+
+	private static SoundEvent unwrap(SoundEvent event) {
+		return event;
+	}
+
+	private static SoundEvent unwrap(Holder<SoundEvent> holder) {
+		return holder.value();
 	}
 }

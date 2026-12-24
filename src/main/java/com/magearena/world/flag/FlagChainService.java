@@ -78,9 +78,9 @@ public final class FlagChainService {
 				return null;
 			}
 			BlockPos pos = hit.getFirst();
-			Identifier biomeId = hit.getSecond().unwrapKey().map(k -> k.identifier()).orElse(Identifier.fromNamespaceAndPath("minecraft", "unknown"));
+			String biomeId = hit.getSecond().getRegisteredName();
 			int surfaceY = isNether ? Math.max(48, Math.min(96, pos.getY())) : Math.max(64, pos.getY());
-			return new FlagChainMath.BiomeMatch(pos.getX(), surfaceY, pos.getZ(), biomeId.toString());
+			return new FlagChainMath.BiomeMatch(pos.getX(), surfaceY, pos.getZ(), biomeId);
 		} catch (RuntimeException ex) {
 			MageArena.LOGGER.debug("Biome search fallback for flag {}: {}", flagIndex, ex.getMessage());
 			return null;

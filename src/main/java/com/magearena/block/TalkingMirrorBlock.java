@@ -6,8 +6,11 @@ import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -49,25 +52,31 @@ public class TalkingMirrorBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.SUCCESS;
 		}
-		level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.0F);
-		if (level.getServer() != null) {
-			String dimId = level.dimension().identifier().toString();
-			Optional<DungeonState> opt = MageArenaWorldData.get(level.getServer()).findDungeonByMirrorPos(dimId, pos);
-			if (opt.isPresent()) {
-				DungeonState d = opt.get();
-				if (d.cleared() || FlagProgress.canEnter(serverPlayer, d.flagIndex())) {
-					serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.open"));
-				} else {
-					Component prevName = Component.translatable(FlagDefinition.byIndex(d.flagIndex() - 1).nameKey());
-					serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.locked", prevName));
-				}
-				return InteractionResult.SUCCESS;
+		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.BLOCKS, 0.7F, 1.0F);
+		String dimId = serverLevel.dimension().identifier().toString();
+		Optional<DungeonState> opt = MageArenaWorldData.get(serverLevel.getServer()).findDungeonByMirrorPos(dimId, pos);
+		if (opt.isPresent()) {
+			DungeonState d = opt.get();
+			if (d.cleared() || FlagProgress.canEnter(serverPlayer, d.flagIndex())) {
+				serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.open"));
+			} else {
+				Component prevName = Component.translatable(FlagDefinition.byIndex(d.flagIndex() - 1).nameKey());
+				serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.locked", prevName));
 			}
+			return InteractionResult.SUCCESS;
 		}
 		serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.static"));
 		return InteractionResult.SUCCESS;
+	}
+
+	private static SoundEvent unwrap(SoundEvent event) {
+		return event;
+	}
+
+	private static SoundEvent unwrap(Holder<SoundEvent> holder) {
+		return holder.value();
 	}
 }

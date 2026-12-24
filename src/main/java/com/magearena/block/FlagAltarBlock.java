@@ -5,6 +5,7 @@ import com.magearena.world.dungeon.DungeonState;
 import com.magearena.world.flag.FlagDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -42,14 +43,11 @@ public class FlagAltarBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.SUCCESS;
 		}
-		if (level.getServer() == null) {
-			return InteractionResult.PASS;
-		}
-		String dimId = level.dimension().identifier().toString();
-		Optional<DungeonState> opt = MageArenaWorldData.get(level.getServer()).findDungeonByAltarPos(dimId, pos);
+		String dimId = serverLevel.dimension().identifier().toString();
+		Optional<DungeonState> opt = MageArenaWorldData.get(serverLevel.getServer()).findDungeonByAltarPos(dimId, pos);
 		if (opt.isPresent()) {
 			DungeonState d = opt.get();
 			Component flagName = Component.translatable(FlagDefinition.byIndex(d.flagIndex()).nameKey());
