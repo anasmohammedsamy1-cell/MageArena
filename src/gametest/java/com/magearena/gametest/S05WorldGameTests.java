@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +38,12 @@ import java.util.UUID;
 public class S05WorldGameTests {
 	private static final String EMPTY = "fabric-gametest-api-v1:empty";
 
+	/** Mirrors S01SpellGameTests: makeMockPlayer returns plain Player, not ServerPlayer. */
+	@SuppressWarnings("removal")
+	private static ServerPlayer serverPlayer(GameTestHelper h) {
+		return h.makeMockServerPlayerInLevel();
+	}
+
 	@GameTest(structure = EMPTY, maxTicks = 40)
 	public void flagChainPersistsFiveSitesWithNetherFlag(GameTestHelper h) {
 		var server = h.getLevel().getServer();
@@ -54,7 +59,7 @@ public class S05WorldGameTests {
 	public void gatingAndCompassTargetFollowPlayerProgress(GameTestHelper h) {
 		var server = h.getLevel().getServer();
 		FlagChainService.ensureInitialized(server);
-		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer player = serverPlayer(h);
 		FlagProgress.resetAll(player);
 
 		h.assertTrue(FlagProgress.canEnter(player, 1), "Flag 1 must always be open");
@@ -96,7 +101,7 @@ public class S05WorldGameTests {
 		var server = level.getServer();
 		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
 		TestDungeonBuilder.buildImmediate(level, origin, 1, 2026L);
-		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer player = serverPlayer(h);
 		FlagProgress.resetAll(player);
 		player.setPos(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 2.5);
 
@@ -133,7 +138,7 @@ public class S05WorldGameTests {
 		h.assertTrue(FlagProgress.hasFlag(player, 1), "Player inside must receive Flag 1 progress");
 
 		// Verify vault-like chest works once per player independently.
-		ServerPlayer playerB = h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer playerB = serverPlayer(h);
 		BlockPos chestPos = after.positions().chestPos();
 		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(chestPos), Direction.UP, chestPos, false);
 		level.getBlockState(chestPos).useWithoutItem(level, player, hit);
@@ -228,7 +233,7 @@ public class S05WorldGameTests {
 		h.assertTrue(fromNbt.claimedCount(mutated.chestId()) == 2, "NBT round-trip must preserve 2 chest claims");
 
 		// Round-trip per-player attachment data with real flag_1..flag_5 keys.
-		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer player = serverPlayer(h);
 		FlagProgress.resetAll(player);
 		FlagProgress.grantFlag(player, 1);
 		FlagProgress.grantFlag(player, 2);
@@ -276,7 +281,7 @@ public class S05WorldGameTests {
 		// Verify Talking Mirror & gate gating at the generated Flag 2 structure.
 		DungeonState state = data.findDungeonByFlagAndOrigin(2, new BlockPos(afterFirst.x(), afterFirst.y(), afterFirst.z()))
 				.orElseThrow();
-		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer player = serverPlayer(h);
 		FlagProgress.resetAll(player);
 		h.assertFalse(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must start locked without Flag 1");
 		h.assertTrue(level.getBlockState(state.positions().mirrorPos()).is(MageBlocks.TALKING_MIRROR),
