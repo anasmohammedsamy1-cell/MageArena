@@ -13,8 +13,14 @@ import com.magearena.spell.CastService;
 import com.magearena.spell.SpellRegistry;
 import com.magearena.spell.fireball.FireBallManager;
 import com.magearena.spell.fireball.FireBallSpell;
+import com.magearena.spell.freeze.FreezeManager;
+import com.magearena.spell.freeze.FreezeSpell;
 import com.magearena.spell.missile.MagicMissileSpell;
 import com.magearena.spell.missile.MissileManager;
+import com.magearena.spell.tongue.StickyTongueSpell;
+import com.magearena.spell.ThawHook;
+import com.magearena.spell.wormhole.WormHoleManager;
+import com.magearena.spell.wormhole.WormHoleSpell;
 import com.magearena.core.PlayerMana;
 import com.magearena.items.DungeonItems;
 import com.magearena.items.FireBallVisualItems;
@@ -60,6 +66,10 @@ public final class MageArena implements ModInitializer {
 				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));
 		SpellRegistry.register(new MagicMissileSpell());
 		SpellRegistry.register(new FireBallSpell());
+		SpellRegistry.register(new FreezeSpell());
+		SpellRegistry.register(new WormHoleSpell());
+		SpellRegistry.register(new StickyTongueSpell());
+		ThawHook.register(FreezeManager::onThaw);
 		MageCommands.register();
 
 		ServerTickEvents.END_SERVER_TICK.register(MageArena::onServerTick);
@@ -83,6 +93,8 @@ public final class MageArena implements ModInitializer {
 			ProjectileDynamicLight.clearAll(server);
 			MissileManager.clear();
 			FireBallManager.clear(server);
+			FreezeManager.clear(server);
+			WormHoleManager.clear(server);
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -94,6 +106,8 @@ public final class MageArena implements ModInitializer {
 	private static void onServerTick(MinecraftServer server) {
 		MissileManager.tick(server);
 		FireBallManager.tick(server);
+		FreezeManager.tick(server);
+		WormHoleManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {

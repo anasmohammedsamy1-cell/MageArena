@@ -86,6 +86,15 @@ public final class ConfigValidator {
 		if (c.spells.fireBall == null) {
 			c.spells.fireBall = new MageArenaConfig.FireBall();
 		}
+		if (c.spells.freeze == null) {
+			c.spells.freeze = new MageArenaConfig.Freeze();
+		}
+		if (c.spells.wormHole == null) {
+			c.spells.wormHole = new MageArenaConfig.WormHole();
+		}
+		if (c.spells.stickyTongue == null) {
+			c.spells.stickyTongue = new MageArenaConfig.StickyTongue();
+		}
 		if (c.spells.levels == null) {
 			c.spells.levels = new MageArenaConfig.Levels();
 		}
@@ -158,6 +167,46 @@ public final class ConfigValidator {
 		fb.level3LockRange = clampDouble("spells.fireBall.level3LockRange", fb.level3LockRange, 1.0, 64.0, warnings);
 		fb.level3TurnRateDegrees = clampDouble("spells.fireBall.level3TurnRateDegrees", fb.level3TurnRateDegrees, 0.0, 90.0, warnings);
 		fb.level3CraterRadius = clampDouble("spells.fireBall.level3CraterRadius", fb.level3CraterRadius, 0.0, 8.0, warnings);
+
+		MageArenaConfig.Freeze fr = c.spells.freeze;
+		fr.manaCost = clampInt("spells.freeze.manaCost", fr.manaCost, 0, 200, warnings);
+		fr.cooldownSeconds = clampDouble("spells.freeze.cooldownSeconds", fr.cooldownSeconds, 0.0, 600.0, warnings);
+		fr.baseDamage = clampDouble("spells.freeze.baseDamage", fr.baseDamage, 0.0, 40.0, warnings);
+		fr.rayRange = clampDouble("spells.freeze.rayRange", fr.rayRange, 2.0, 96.0, warnings);
+		fr.durationLevel1 = clampDouble("spells.freeze.durationLevel1", fr.durationLevel1, 0.5, 30.0, warnings);
+		fr.durationLevel2 = clampDouble("spells.freeze.durationLevel2", fr.durationLevel2, fr.durationLevel1, 30.0, warnings);
+		fr.durationLevel3 = clampDouble("spells.freeze.durationLevel3", fr.durationLevel3, fr.durationLevel2, 45.0, warnings);
+		fr.radiusLevel2 = clampDouble("spells.freeze.radiusLevel2", fr.radiusLevel2, 0.5, 16.0, warnings);
+		fr.radiusLevel3 = clampDouble("spells.freeze.radiusLevel3", fr.radiusLevel3, fr.radiusLevel2, 24.0, warnings);
+		fr.groundFrostExtraSeconds = clampDouble("spells.freeze.groundFrostExtraSeconds", fr.groundFrostExtraSeconds, 0.0, 30.0, warnings);
+		fr.portalCloseRadius = clampDouble("spells.freeze.portalCloseRadius", fr.portalCloseRadius, 0.5, 12.0, warnings);
+
+		MageArenaConfig.WormHole wh = c.spells.wormHole;
+		wh.manaCost = clampInt("spells.wormHole.manaCost", wh.manaCost, 0, 200, warnings);
+		wh.cooldownSeconds = clampDouble("spells.wormHole.cooldownSeconds", wh.cooldownSeconds, 0.0, 600.0, warnings);
+		wh.durationLevel1 = clampDouble("spells.wormHole.durationLevel1", wh.durationLevel1, 5.0, 300.0, warnings);
+		wh.durationLevel2 = clampDouble("spells.wormHole.durationLevel2", wh.durationLevel2, wh.durationLevel1, 300.0, warnings);
+		wh.durationLevel3 = clampDouble("spells.wormHole.durationLevel3", wh.durationLevel3, wh.durationLevel2, 300.0, warnings);
+		wh.rangeLevel1 = clampDouble("spells.wormHole.rangeLevel1", wh.rangeLevel1, 8.0, 512.0, warnings);
+		wh.rangeLevel2 = clampDouble("spells.wormHole.rangeLevel2", wh.rangeLevel2, wh.rangeLevel1, 512.0, warnings);
+		wh.rangeLevel3 = clampDouble("spells.wormHole.rangeLevel3", wh.rangeLevel3, wh.rangeLevel2, 512.0, warnings);
+		wh.portalRadius = clampDouble("spells.wormHole.portalRadius", wh.portalRadius, 0.5, 4.0, warnings);
+		wh.entityCooldownTicks = clampInt("spells.wormHole.entityCooldownTicks", wh.entityCooldownTicks, 5, 200, warnings);
+		wh.allySpeedSeconds = clampDouble("spells.wormHole.allySpeedSeconds", wh.allySpeedSeconds, 0.0, 60.0, warnings);
+		wh.allySpeedAmplifier = clampInt("spells.wormHole.allySpeedAmplifier", wh.allySpeedAmplifier, 0, 4, warnings);
+
+		MageArenaConfig.StickyTongue st = c.spells.stickyTongue;
+		st.manaCost = clampInt("spells.stickyTongue.manaCost", st.manaCost, 0, 200, warnings);
+		st.cooldownSeconds = clampDouble("spells.stickyTongue.cooldownSeconds", st.cooldownSeconds, 0.0, 600.0, warnings);
+		st.rangeLevel1 = clampDouble("spells.stickyTongue.rangeLevel1", st.rangeLevel1, 3.0, 64.0, warnings);
+		st.rangeLevel2 = clampDouble("spells.stickyTongue.rangeLevel2", st.rangeLevel2, st.rangeLevel1, 64.0, warnings);
+		st.rangeLevel3 = clampDouble("spells.stickyTongue.rangeLevel3", st.rangeLevel3, st.rangeLevel2, 64.0, warnings);
+		st.hitMargin = clampDouble("spells.stickyTongue.hitMargin", st.hitMargin, 0.1, 3.0, warnings);
+		st.pullSpeed = clampDouble("spells.stickyTongue.pullSpeed", st.pullSpeed, 0.2, 4.0, warnings);
+		st.pullLift = clampDouble("spells.stickyTongue.pullLift", st.pullLift, 0.0, 1.5, warnings);
+		st.grappleSpeed = clampDouble("spells.stickyTongue.grappleSpeed", st.grappleSpeed, 0.2, 4.0, warnings);
+		st.grappleLift = clampDouble("spells.stickyTongue.grappleLift", st.grappleLift, 0.0, 1.5, warnings);
+		st.itemPullRadius = clampDouble("spells.stickyTongue.itemPullRadius", st.itemPullRadius, 0.5, 8.0, warnings);
 
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);

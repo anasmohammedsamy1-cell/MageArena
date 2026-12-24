@@ -16,6 +16,16 @@ public interface Spell {
 	/** Level I base cooldown in seconds (before the level multiplier). */
 	double baseCooldownSeconds();
 
+	/** Optional pre-cast check (e.g. forbidden structure check). Returning false consumes no mana or cooldown. */
+	default boolean canCast(ServerPlayer caster, SpellLevel level) {
+		return true;
+	}
+
+	/** If true, the spell starts its cooldown itself (e.g. Worm Hole starts 15 s after expiry). */
+	default boolean managesOwnCooldown() {
+		return false;
+	}
+
 	/** Runs the spell effect. Called on the server thread only. */
 	void cast(ServerPlayer caster, SpellLevel level);
 }

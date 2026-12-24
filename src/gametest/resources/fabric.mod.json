@@ -16,7 +16,8 @@
 			"com.magearena.gametest.S01MissileGameTests",
 			"com.magearena.gametest.S03BookGameTests",
 			"com.magearena.gametest.S04FireBallGameTests",
-			"com.magearena.gametest.S05WorldGameTests"
+			"com.magearena.gametest.S05WorldGameTests",
+			"com.magearena.gametest.S06SpellsGameTests"
 		]
 	},
 	"depends": {

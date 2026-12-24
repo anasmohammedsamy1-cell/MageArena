@@ -172,6 +172,7 @@ jobs:
               "assets/mage_arena/voice/keywords.tsv" \
               "data/mage_arena/tags/entity_type/bosses.json" \
               "data/mage_arena/tags/entity_type/nether_mobs.json" \
+              "data/mage_arena/tags/worldgen/structure/no_worm_hole.json" \
               "data/mage_arena/recipe/spell_book.json" \
               "assets/mage_arena/blockstates/flag_altar.json" \
               "assets/mage_arena/blockstates/dungeon_chest.json" \
@@ -215,6 +216,7 @@ jobs:
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
+          cp docs/checklists/S06.md delivery-out/S06-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -306,6 +308,8 @@ jobs:
             filter: "mage_arena_gametest:s04fire_ball_game_tests_*"
           - name: S05WorldGameTests
             filter: "mage_arena_gametest:s05world_game_tests_*"
+          - name: S06SpellsGameTests
+            filter: "mage_arena_gametest:s06spells_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -366,6 +370,7 @@ jobs:
               net.minecraft.server.level.ServerLevel \
               net.minecraft.server.level.ServerPlayer \
               net.minecraft.world.level.Level \
+              net.minecraft.world.level.StructureManager \
               net.minecraft.world.entity.monster.skeleton.Skeleton \
               net.minecraft.world.level.saveddata.SavedDataType \
               net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket \

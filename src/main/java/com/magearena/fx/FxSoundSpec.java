@@ -96,9 +96,39 @@ public final class FxSoundSpec {
 				default -> List.of(new Layer("blaze_shoot", 0.25F, 1.0F));
 			};
 			case "freeze" -> switch (phase) {
-				case CAST -> List.of(new Layer("amethyst_chime", 0.55F + volLift, 1.8F), new Layer("page_turn", 0.6F, 1.3F));
-				case IMPACT -> List.of(new Layer("glass_break", 0.45F, 1.4F), new Layer("amethyst_chime", 0.4F, 1.9F));
-				default -> List.of(new Layer("amethyst_resonate", 0.18F, 1.9F));
+				case CAST -> List.of(
+						new Layer("amethyst_chime", 0.55F + volLift, 1.85F + pitchLift * 0.4F),
+						new Layer("wind_charge_burst", 0.25F + volLift * 0.5F, 1.65F),
+						new Layer("page_turn", 0.60F, 1.30F));
+				case IMPACT -> List.of(
+						new Layer("glass_break", 0.50F + volLift * 0.4F, 1.35F),
+						new Layer("amethyst_chime", 0.45F, 1.90F));
+				default -> List.of(
+						new Layer("fire_extinguish", 0.38F, 1.25F),
+						new Layer("amethyst_resonate", 0.18F, 1.90F));
+			};
+			case "worm_hole" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("portal_ambient", 0.50F + volLift * 0.5F, 1.05F + pitchLift),
+						new Layer("amethyst_resonate", 0.35F, 0.85F),
+						new Layer("page_turn", 0.60F, 0.95F));
+				case TRAVEL -> List.of(
+						new Layer("enderman_teleport", 0.60F + volLift * 0.4F, 1.05F + pitchLift),
+						new Layer("portal_ambient", 0.25F, 1.40F));
+				case IMPACT -> List.of(
+						new Layer("glass_break", 0.42F, 0.85F),
+						new Layer("fire_extinguish", 0.35F, 0.95F));
+				default -> List.of(new Layer("portal_ambient", 0.28F, 1.20F));
+			};
+			case "sticky_tongue" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("bobber_throw", 0.65F + volLift * 0.4F, 0.95F + pitchLift),
+						new Layer("slime_attack", 0.45F, 1.25F + pitchLift * 0.5F),
+						new Layer("page_turn", 0.55F, 1.15F));
+				case IMPACT -> List.of(
+						new Layer("slime_attack", 0.55F + volLift * 0.5F, 0.90F + pitchLift),
+						new Layer("xp_pickup", 0.22F, 1.35F));
+				default -> List.of(new Layer("slime_attack", 0.30F, 1.15F));
 			};
 			case "thunderbolt" -> List.of(new Layer("lightning_thunder", 0.35F + volLift, 1.2F), new Layer("amethyst_chime", 0.3F, 1.95F));
 			case "dark_blast", "doom" -> List.of(new Layer("warden_heartbeat", 0.55F + volLift, 0.75F), new Layer("fire_extinguish", 0.4F, 0.55F));

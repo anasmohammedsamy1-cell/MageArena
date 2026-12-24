@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The single entry point for casting (spec 03: voice, and the dev chat command in dev builds).
@@ -35,6 +36,13 @@ public final class CastService {
 	/** Ticks left on a spell's cooldown for this player, for tests and debug output. */
 	public static long remainingCooldownTicks(ServerPlayer player, String spellId) {
 		return COOLDOWNS.remainingTicks(player.getUUID(), spellId, now(player));
+	}
+
+	/** Starts a spell cooldown explicitly (used by spells like Worm Hole whose cooldown starts after expiry). */
+	public static void startCooldown(UUID playerId, String spellId, long nowTick, long cooldownTicks) {
+		if (cooldownTicks > 0) {
+			COOLDOWNS.start(playerId, spellId, nowTick, cooldownTicks);
+		}
 	}
 
 	/**
@@ -80,12 +88,20 @@ public final class CastService {
 			return CastResult.ON_COOLDOWN;
 		}
 
-		// Commit: spend mana, start cooldown, run the effect
+		// 4. Optional spell-specific pre-cast validation (e.g. forbidden structure check)
+		if (!spell.canCast(player, level)) {
+			return CastResult.CONDITION_FAILED;
+		}
+
+		// Commit: spend mana, start cooldown (unless spell manages its own expiry cooldown), run the effect
 		PlayerMana.setMana(player, mana - cost);
 		long cooldownTicks = CooldownMath.cooldownTicks(spell.baseCooldownSeconds(), mult.cooldown(),
 				cfg.combat.cooldownMultiplierFloor);
-		COOLDOWNS.start(player.getUUID(), spellId, nowTick, cooldownTicks);
-		com.magearena.net.BookCastSync.sendCast(player, spellId, level.number(), (int) Math.min(Integer.MAX_VALUE, cooldownTicks));
+		if (!spell.managesOwnCooldown()) {
+			COOLDOWNS.start(player.getUUID(), spellId, nowTick, cooldownTicks);
+		}
+		com.magearena.net.BookCastSync.sendCast(player, spellId, level.number(),
+				spell.managesOwnCooldown() ? 0 : (int) Math.min(Integer.MAX_VALUE, cooldownTicks));
 		spell.cast(player, level);
 		feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
 		com.magearena.MageArena.LOGGER.debug("Cast {} level {} from {}", spellId, level, source);

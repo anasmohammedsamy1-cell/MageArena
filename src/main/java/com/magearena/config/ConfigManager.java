@@ -240,6 +240,74 @@ public final class ConfigManager {
 				defaults.spells.fireBall.level3CraterRadius, () -> get().spells.fireBall.level3CraterRadius);
 		TUNABLES.register("spells.fireBall.level3DropBlocks", "Fire Ball level III broken blocks drop items",
 				defaults.spells.fireBall.level3DropBlocks, () -> get().spells.fireBall.level3DropBlocks);
+		TUNABLES.register("spells.freeze.manaCost", "Freeze base mana cost",
+				defaults.spells.freeze.manaCost, () -> get().spells.freeze.manaCost);
+		TUNABLES.register("spells.freeze.cooldownSeconds", "Freeze base cooldown (s)",
+				defaults.spells.freeze.cooldownSeconds, () -> get().spells.freeze.cooldownSeconds);
+		TUNABLES.register("spells.freeze.baseDamage", "Freeze base damage at level I (HP)",
+				defaults.spells.freeze.baseDamage, () -> get().spells.freeze.baseDamage);
+		TUNABLES.register("spells.freeze.rayRange", "Freeze raycast range (blocks)",
+				defaults.spells.freeze.rayRange, () -> get().spells.freeze.rayRange);
+		TUNABLES.register("spells.freeze.durationLevel1", "Freeze duration at level I (s)",
+				defaults.spells.freeze.durationLevel1, () -> get().spells.freeze.durationLevel1);
+		TUNABLES.register("spells.freeze.durationLevel2", "Freeze duration at level II (s)",
+				defaults.spells.freeze.durationLevel2, () -> get().spells.freeze.durationLevel2);
+		TUNABLES.register("spells.freeze.durationLevel3", "Freeze duration at level III (s)",
+				defaults.spells.freeze.durationLevel3, () -> get().spells.freeze.durationLevel3);
+		TUNABLES.register("spells.freeze.radiusLevel2", "Freeze pulse radius at level II (blocks)",
+				defaults.spells.freeze.radiusLevel2, () -> get().spells.freeze.radiusLevel2);
+		TUNABLES.register("spells.freeze.radiusLevel3", "Freeze frost nova radius at level III (blocks)",
+				defaults.spells.freeze.radiusLevel3, () -> get().spells.freeze.radiusLevel3);
+		TUNABLES.register("spells.freeze.groundFrostExtraSeconds", "Extra lifetime for temporary ground frost (s)",
+				defaults.spells.freeze.groundFrostExtraSeconds, () -> get().spells.freeze.groundFrostExtraSeconds);
+		TUNABLES.register("spells.freeze.portalCloseRadius", "Radius around a Worm Hole closed by Freeze (blocks)",
+				defaults.spells.freeze.portalCloseRadius, () -> get().spells.freeze.portalCloseRadius);
+		TUNABLES.register("spells.wormHole.manaCost", "Worm Hole base mana cost",
+				defaults.spells.wormHole.manaCost, () -> get().spells.wormHole.manaCost);
+		TUNABLES.register("spells.wormHole.cooldownSeconds", "Worm Hole cooldown started after expiry (s)",
+				defaults.spells.wormHole.cooldownSeconds, () -> get().spells.wormHole.cooldownSeconds);
+		TUNABLES.register("spells.wormHole.durationLevel1", "Worm Hole duration at level I (s)",
+				defaults.spells.wormHole.durationLevel1, () -> get().spells.wormHole.durationLevel1);
+		TUNABLES.register("spells.wormHole.durationLevel2", "Worm Hole duration at level II (s)",
+				defaults.spells.wormHole.durationLevel2, () -> get().spells.wormHole.durationLevel2);
+		TUNABLES.register("spells.wormHole.durationLevel3", "Worm Hole duration at level III (s)",
+				defaults.spells.wormHole.durationLevel3, () -> get().spells.wormHole.durationLevel3);
+		TUNABLES.register("spells.wormHole.rangeLevel1", "Worm Hole max range at level I (blocks)",
+				defaults.spells.wormHole.rangeLevel1, () -> get().spells.wormHole.rangeLevel1);
+		TUNABLES.register("spells.wormHole.rangeLevel2", "Worm Hole max range at level II (blocks)",
+				defaults.spells.wormHole.rangeLevel2, () -> get().spells.wormHole.rangeLevel2);
+		TUNABLES.register("spells.wormHole.rangeLevel3", "Worm Hole max range at level III (blocks)",
+				defaults.spells.wormHole.rangeLevel3, () -> get().spells.wormHole.rangeLevel3);
+		TUNABLES.register("spells.wormHole.portalRadius", "Worm Hole portal trigger radius (blocks)",
+				defaults.spells.wormHole.portalRadius, () -> get().spells.wormHole.portalRadius);
+		TUNABLES.register("spells.wormHole.entityCooldownTicks", "Per-entity portal re-entry cooldown (ticks)",
+				defaults.spells.wormHole.entityCooldownTicks, () -> get().spells.wormHole.entityCooldownTicks);
+		TUNABLES.register("spells.wormHole.allySpeedSeconds", "Worm Hole level III ally Speed duration (s)",
+				defaults.spells.wormHole.allySpeedSeconds, () -> get().spells.wormHole.allySpeedSeconds);
+		TUNABLES.register("spells.wormHole.allySpeedAmplifier", "Worm Hole level III ally Speed amplifier",
+				defaults.spells.wormHole.allySpeedAmplifier, () -> get().spells.wormHole.allySpeedAmplifier);
+		TUNABLES.register("spells.stickyTongue.manaCost", "Sticky Tongue base mana cost",
+				defaults.spells.stickyTongue.manaCost, () -> get().spells.stickyTongue.manaCost);
+		TUNABLES.register("spells.stickyTongue.cooldownSeconds", "Sticky Tongue base cooldown (s)",
+				defaults.spells.stickyTongue.cooldownSeconds, () -> get().spells.stickyTongue.cooldownSeconds);
+		TUNABLES.register("spells.stickyTongue.rangeLevel1", "Sticky Tongue range at level I (blocks)",
+				defaults.spells.stickyTongue.rangeLevel1, () -> get().spells.stickyTongue.rangeLevel1);
+		TUNABLES.register("spells.stickyTongue.rangeLevel2", "Sticky Tongue range at level II (blocks)",
+				defaults.spells.stickyTongue.rangeLevel2, () -> get().spells.stickyTongue.rangeLevel2);
+		TUNABLES.register("spells.stickyTongue.rangeLevel3", "Sticky Tongue range at level III (blocks)",
+				defaults.spells.stickyTongue.rangeLevel3, () -> get().spells.stickyTongue.rangeLevel3);
+		TUNABLES.register("spells.stickyTongue.hitMargin", "Sticky Tongue ray hit margin (blocks)",
+				defaults.spells.stickyTongue.hitMargin, () -> get().spells.stickyTongue.hitMargin);
+		TUNABLES.register("spells.stickyTongue.pullSpeed", "Sticky Tongue target pull speed (blocks/tick)",
+				defaults.spells.stickyTongue.pullSpeed, () -> get().spells.stickyTongue.pullSpeed);
+		TUNABLES.register("spells.stickyTongue.pullLift", "Sticky Tongue target upward lift",
+				defaults.spells.stickyTongue.pullLift, () -> get().spells.stickyTongue.pullLift);
+		TUNABLES.register("spells.stickyTongue.grappleSpeed", "Sticky Tongue level III block grapple speed",
+				defaults.spells.stickyTongue.grappleSpeed, () -> get().spells.stickyTongue.grappleSpeed);
+		TUNABLES.register("spells.stickyTongue.grappleLift", "Sticky Tongue level III block grapple lift",
+				defaults.spells.stickyTongue.grappleLift, () -> get().spells.stickyTongue.grappleLift);
+		TUNABLES.register("spells.stickyTongue.itemPullRadius", "Sticky Tongue level II item pull radius (blocks)",
+				defaults.spells.stickyTongue.itemPullRadius, () -> get().spells.stickyTongue.itemPullRadius);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",

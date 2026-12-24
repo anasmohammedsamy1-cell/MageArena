@@ -69,6 +69,9 @@ public final class MageArenaConfig {
 	public static final class Spells {
 		public MagicMissile magicMissile = new MagicMissile();
 		public FireBall fireBall = new FireBall();
+		public Freeze freeze = new Freeze();
+		public WormHole wormHole = new WormHole();
+		public StickyTongue stickyTongue = new StickyTongue();
 		public Levels levels = new Levels();
 		/** Chat throttle is in {@link Chat}. */
 	}
@@ -174,6 +177,77 @@ public final class MageArenaConfig {
 		public double level3CraterRadius = 3.2;
 		/** Whether blocks broken by the Level III crater drop items like a TNT explosion. */
 		public boolean level3DropBlocks = true;
+	}
+
+	/** Freeze tunables (S06, spec 05 / 06). Base values are level I. */
+	public static final class Freeze {
+		/** Base mana cost (spec 05: 25). */
+		public int manaCost = 25;
+		/** Base cooldown in seconds (spec 05: 8). */
+		public double cooldownSeconds = 8.0;
+		/** Base damage at level I, in HP (spec 05: 4). */
+		public double baseDamage = 4.0;
+		/** Maximum raycast range in blocks. Proposal. */
+		public double rayRange = 32.0;
+		/** Frozen duration in seconds per level (spec 05: 4 / 5 / 6 s). */
+		public double durationLevel1 = 4.0;
+		public double durationLevel2 = 5.0;
+		public double durationLevel3 = 6.0;
+		/** Area pulse/nova radius per level (spec 05: single at I, 3 at II, 6 at III). */
+		public double radiusLevel2 = 3.0;
+		public double radiusLevel3 = 6.0;
+		/** Extra seconds before temporary frosted ice / ground frost restores if not thawed. Proposal. */
+		public double groundFrostExtraSeconds = 2.0;
+		/** Radius around a Worm Hole portal where Freeze closes it. Proposal. */
+		public double portalCloseRadius = 2.5;
+	}
+
+	/** Worm Hole tunables (S06, spec 05 / 06). Base values are level I. */
+	public static final class WormHole {
+		/** Base mana cost (spec 05: 35). */
+		public int manaCost = 35;
+		/** Cooldown in seconds started AFTER expiry or Freeze closure (spec 05: 15). */
+		public double cooldownSeconds = 15.0;
+		/** Portal active duration in seconds per level (spec 05: 25 / 40 / 60 s). */
+		public double durationLevel1 = 25.0;
+		public double durationLevel2 = 40.0;
+		public double durationLevel3 = 60.0;
+		/** Maximum link range in blocks per level (spec 05: 60 / 120 / 250). */
+		public double rangeLevel1 = 60.0;
+		public double rangeLevel2 = 120.0;
+		public double rangeLevel3 = 250.0;
+		/** Portal trigger radius in blocks. Proposal. */
+		public double portalRadius = 1.25;
+		/** Per-entity re-entry cooldown in ticks to prevent ping-pong loops. Proposal. */
+		public int entityCooldownTicks = 25;
+		/** Level III Speed buff duration for allies exiting the portal (seconds). Proposal. */
+		public double allySpeedSeconds = 6.0;
+		/** Level III Speed amplifier (0 = Speed I, 1 = Speed II). Proposal. */
+		public int allySpeedAmplifier = 1;
+	}
+
+	/** Sticky Tongue tunables (S06, spec 05 / 06). Base values are level I. */
+	public static final class StickyTongue {
+		/** Base mana cost (spec 05: 20). */
+		public int manaCost = 20;
+		/** Base cooldown in seconds (spec 05: 10). */
+		public double cooldownSeconds = 10.0;
+		/** Reach range in blocks per level (spec 05: 15 / 22 / 30). */
+		public double rangeLevel1 = 15.0;
+		public double rangeLevel2 = 22.0;
+		public double rangeLevel3 = 30.0;
+		/** Hit margin around entities/items along the tongue ray, blocks. Proposal. */
+		public double hitMargin = 0.65;
+		/** Maximum pull speed applied to targets (blocks/tick). Proposal. */
+		public double pullSpeed = 1.45;
+		/** Upward lift added when pulling targets or disarming items. Proposal. */
+		public double pullLift = 0.32;
+		/** Level III block grapple swing speed toward the anchor block. Proposal. */
+		public double grappleSpeed = 1.55;
+		/** Level III upward lift added to block grapple swings. Proposal. */
+		public double grappleLift = 0.36;
+		/** Level II item pull corridor radius around the aim ray (blocks). Proposal. */
+		public double itemPullRadius = 2.5;
 	}
 
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */

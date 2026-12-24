@@ -15,6 +15,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -482,6 +484,126 @@ public final class ClientFxEngine {
 					playLayers(level, pos, FxSoundSpec.layersFor(spellId, FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
+			case FREEZE_IMPACT -> {
+				DustParticleOptions ice = new DustParticleOptions(0x7DE3FF, particleScale(0.45 * tier.glowScale()));
+				DustParticleOptions frost = new DustParticleOptions(0xE8F9FF, particleScale(0.32 * tier.glowScale()));
+				int count = reserve(reduceMotion ? 6 : 16 + tier.level() * 6, tier.particleBudget(), dist, now);
+				for (int i = 0; i < count; i++) {
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.SNOWFLAKE : (i % 2 == 0 ? ice : frost);
+					level.addParticle(p, pos.x + jitter(level, 0.55), pos.y + jitter(level, 0.65),
+							pos.z + jitter(level, 0.55), jitter(level, 0.05), 0.02 + jitter(level, 0.03), jitter(level, 0.05));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("freeze", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case FREEZE_NOVA -> {
+				DustParticleOptions ice = new DustParticleOptions(0x7DE3FF, particleScale(0.55 * tier.glowScale()));
+				double maxR = tier.level() >= 3 ? 6.0 : 3.0;
+				if (!reduceMotion) {
+					int rings = tier.level() >= 3 ? 3 : 2;
+					for (int r = 0; r < rings; r++) {
+						double radius = maxR * ((r + 1.0) / rings);
+						int pts = reserve(16 + r * 8, tier.particleBudget(), dist, now);
+						if (pts <= 0) {
+							break;
+						}
+						for (double[] off : FxEmitters.ring(radius, pts, 0.0, 1.0, 0.0, phase + r * 0.5)) {
+							level.addParticle(r % 2 == 0 ? ice : ParticleTypes.SNOWFLAKE,
+									pos.x + off[0], pos.y + 0.15 + off[1], pos.z + off[2],
+									off[0] * 0.04, 0.03, off[2] * 0.04);
+						}
+					}
+				}
+				int burst = reserve(reduceMotion ? 8 : 24 + tier.level() * 8, tier.particleBudget(), dist, now);
+				for (int i = 0; i < burst; i++) {
+					level.addParticle(ParticleTypes.SNOWFLAKE,
+							pos.x + jitter(level, maxR * 0.5), pos.y + jitter(level, 0.7), pos.z + jitter(level, maxR * 0.5),
+							jitter(level, 0.06), 0.04, jitter(level, 0.06));
+				}
+				if (withShake && tier.level() >= 3 && !reduceMotion) {
+					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("freeze", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case FREEZE_THAW -> {
+				int count = reserve(reduceMotion ? 4 : 14, tier.particleBudget(), dist, now);
+				for (int i = 0; i < count; i++) {
+					ParticleOptions p = (i % 2 == 0) ? ParticleTypes.POOF : ParticleTypes.SNOWFLAKE;
+					level.addParticle(p, pos.x + jitter(level, 0.6), pos.y + jitter(level, 0.6), pos.z + jitter(level, 0.6),
+							jitter(level, 0.02), 0.06, jitter(level, 0.02));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("freeze", FxSoundSpec.Phase.TRAVEL, spellLevel));
+				}
+			}
+			case PORTAL_SWIRL -> {
+				DustParticleOptions indigo = new DustParticleOptions(0x7B2CFF, particleScale(0.42 * tier.glowScale()));
+				DustParticleOptions cyan = new DustParticleOptions(0x38D6FF, particleScale(0.32 * tier.glowScale()));
+				int pts = reserve(reduceMotion ? 4 : 14, tier.particleBudget(), dist, now);
+				if (pts > 0) {
+					for (double[] off : SpellBookVfxSpec.spiralOffsets(1.05, 0.8, 2.0, pts, phase)) {
+						level.addParticle((Math.abs(off[1]) > 0.25) ? ParticleTypes.PORTAL : (off[0] >= 0 ? indigo : cyan),
+								pos.x + off[0], pos.y + off[1], pos.z + off[2],
+								-off[2] * 0.08, 0.02, off[0] * 0.08);
+					}
+				}
+			}
+			case PORTAL_TRAVEL -> {
+				int count = reserve(reduceMotion ? 5 : 18, tier.particleBudget(), dist, now);
+				for (int i = 0; i < count; i++) {
+					level.addParticle((i % 2 == 0) ? ParticleTypes.PORTAL : ParticleTypes.END_ROD,
+							pos.x + jitter(level, 0.45), pos.y + jitter(level, 0.85), pos.z + jitter(level, 0.45),
+							jitter(level, 0.14), jitter(level, 0.10), jitter(level, 0.14));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("worm_hole", FxSoundSpec.Phase.TRAVEL, spellLevel));
+				}
+			}
+			case PORTAL_CLOSE -> {
+				DustParticleOptions frost = new DustParticleOptions(0x7DE3FF, particleScale(0.42));
+				int count = reserve(reduceMotion ? 6 : 20, tier.particleBudget(), dist, now);
+				for (int i = 0; i < count; i++) {
+					ParticleOptions p = (i % 3 == 0) ? frost : (i % 2 == 0 ? ParticleTypes.SNOWFLAKE : ParticleTypes.POOF);
+					level.addParticle(p, pos.x + jitter(level, 0.65), pos.y + jitter(level, 0.65), pos.z + jitter(level, 0.65),
+							jitter(level, 0.10), 0.05, jitter(level, 0.10));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("worm_hole", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case TONGUE_BEAM -> {
+				// dir encodes (end - start) delta for beam rendering.
+				DustParticleOptions pink = new DustParticleOptions(0xFF4D8D, particleScale(0.42 * tier.glowScale()));
+				DustParticleOptions slime = new DustParticleOptions(0xC9184A, particleScale(0.32 * tier.glowScale()));
+				double len = dir.length();
+				int steps = Math.max(4, Math.min(36, (int) Math.ceil(len * 2.0)));
+				int allowed = reserve(reduceMotion ? Math.max(3, steps / 3) : steps, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					double t = allowed <= 1 ? 0.0 : (double) i / (allowed - 1);
+					double x = pos.x + dir.x * t;
+					double y = pos.y + dir.y * t;
+					double z = pos.z + dir.z * t;
+					level.addParticle((i % 2 == 0) ? pink : slime, x, y, z, 0.0, 0.01, 0.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("sticky_tongue", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case TONGUE_HIT -> {
+				DustParticleOptions pink = new DustParticleOptions(0xFF4D8D, particleScale(0.40));
+				int count = reserve(reduceMotion ? 4 : 12, tier.particleBudget(), dist, now);
+				for (int i = 0; i < count; i++) {
+					level.addParticle((i % 3 == 0) ? ParticleTypes.POOF : pink,
+							pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.35), pos.z + jitter(level, 0.35),
+							jitter(level, 0.08), 0.05, jitter(level, 0.08));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("sticky_tongue", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
 		}
 	}
 
@@ -583,12 +705,22 @@ public final class ClientFxEngine {
 			case "blaze_shoot" -> unwrap(SoundEvents.BLAZE_SHOOT);
 			case "generic_explode" -> unwrap(SoundEvents.GENERIC_EXPLODE);
 			case "fire_ambient" -> unwrap(SoundEvents.FIRE_AMBIENT);
-			case "glass_break" -> unwrap(SoundEvents.AMETHYST_BLOCK_CHIME);
+			case "glass_break" -> optionalSound("block.glass.break", unwrap(SoundEvents.AMETHYST_BLOCK_CHIME));
+			case "portal_ambient" -> optionalSound("block.portal.ambient", unwrap(SoundEvents.AMETHYST_BLOCK_RESONATE));
+			case "enderman_teleport" -> optionalSound("entity.enderman.teleport", unwrap(SoundEvents.WIND_CHARGE_BURST));
+			case "slime_attack" -> optionalSound("entity.slime.attack", unwrap(SoundEvents.CANDLE_EXTINGUISH));
+			case "bobber_throw" -> optionalSound("entity.fishing_bobber.throw", unwrap(SoundEvents.WIND_CHARGE_BURST));
 			case "lightning_thunder" -> unwrap(SoundEvents.LIGHTNING_BOLT_THUNDER);
 			case "warden_heartbeat" -> unwrap(SoundEvents.WARDEN_HEARTBEAT);
 			case "beacon_activate" -> unwrap(SoundEvents.BEACON_ACTIVATE);
 			default -> null;
 		};
+	}
+
+	private static SoundEvent optionalSound(String vanillaPath, SoundEvent fallback) {
+		return BuiltInRegistries.SOUND_EVENT
+				.getOptional(Identifier.fromNamespaceAndPath("minecraft", vanillaPath))
+				.orElse(fallback);
 	}
 
 	private static SoundEvent unwrap(SoundEvent event) {

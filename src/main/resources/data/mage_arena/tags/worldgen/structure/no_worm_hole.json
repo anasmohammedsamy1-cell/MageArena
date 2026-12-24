@@ -1,0 +1,11 @@
+{
+	"replace": false,
+	"values": [
+		{ "id": "mage_arena:hollow_titan_oak", "required": false },
+		{ "id": "mage_arena:sunken_toad_temple", "required": false },
+		{ "id": "mage_arena:crystal_cathedral", "required": false },
+		{ "id": "mage_arena:lava_castle", "required": false },
+		{ "id": "mage_arena:mausoleum_catacombs", "required": false },
+		{ "id": "mage_arena:obsidian_fortress", "required": false }
+	]
+}

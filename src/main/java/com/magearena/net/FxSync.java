@@ -77,6 +77,56 @@ public final class FxSync {
 				caster.getId(), FxEventPayload.FLAG_WITH_SOUND));
 	}
 
+	public static void sendFreezeImpact(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.FREEZE_IMPACT.id(), "freeze", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendFreezeNova(ServerLevel world, int level, Vec3 pos) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | (level >= 3 ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.FREEZE_NOVA.id(), "freeze", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, flags));
+	}
+
+	public static void sendFreezeThaw(ServerLevel world, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.FREEZE_THAW.id(), "freeze", 1,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendPortalSwirl(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PORTAL_SWIRL.id(), "worm_hole", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, 0));
+	}
+
+	public static void sendPortalTravel(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PORTAL_TRAVEL.id(), "worm_hole", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendPortalClose(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PORTAL_CLOSE.id(), "worm_hole", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendTongueBeam(ServerLevel world, int level, Vec3 start, Vec3 end) {
+		Vec3 delta = end.subtract(start);
+		broadcastAround(world, start, new FxEventPayload(
+				FxKind.TONGUE_BEAM.id(), "sticky_tongue", level,
+				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendTongueHit(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.TONGUE_HIT.id(), "sticky_tongue", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
 	/** Sends a single explosion shake event to every player within {@code maxRadius} blocks. */
 	public static void sendExplosionShake(ServerLevel world, Vec3 pos, float power, double maxRadius) {
 		if (world == null || power <= 0.0F || maxRadius <= 0.0) {

@@ -16,7 +16,9 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.util.datafix.DataFixTypes;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Temporary block system (spec 05 Freeze and Rock, spec 06). Changes are saved, have a restore timer, drop no items,
@@ -91,6 +93,53 @@ public final class TempBlocks {
 			done.add(e);
 		}
 		done.forEach(data::remove);
+	}
+
+	/** Immediately restores specific temporary blocks if they still match what was placed (used by Freeze thaw). */
+	public static int restorePositionsNow(ServerLevel level, Collection<BlockPos> positions) {
+		if (positions == null || positions.isEmpty()) {
+			return 0;
+		}
+		TempBlockData data = data(level.getServer());
+		Identifier dim = level.dimension().identifier();
+		List<TempBlockData.Entry> done = new ArrayList<>();
+		int restored = 0;
+		for (TempBlockData.Entry e : data.entries()) {
+			if (!e.dimension().equals(dim) || !positions.contains(e.pos())) {
+				continue;
+			}
+			if (level.isLoaded(e.pos()) && level.getBlockState(e.pos()).equals(e.placed())) {
+				level.setBlock(e.pos(), e.original(), FLAGS);
+				restored++;
+			}
+			done.add(e);
+		}
+		done.forEach(data::remove);
+		return restored;
+	}
+
+	/** Immediately restores matching temporary blocks within {@code radius} of {@code center} (used by ThawHook). */
+	public static int restoreInRadius(ServerLevel level, BlockPos center, double radius, Predicate<BlockState> matcher) {
+		TempBlockData data = data(level.getServer());
+		Identifier dim = level.dimension().identifier();
+		double rSq = radius * radius;
+		List<TempBlockData.Entry> done = new ArrayList<>();
+		int restored = 0;
+		for (TempBlockData.Entry e : data.entries()) {
+			if (!e.dimension().equals(dim) || !matcher.test(e.placed())) {
+				continue;
+			}
+			if (e.pos().distSqr(center) > rSq) {
+				continue;
+			}
+			if (level.isLoaded(e.pos()) && level.getBlockState(e.pos()).equals(e.placed())) {
+				level.setBlock(e.pos(), e.original(), FLAGS);
+				restored++;
+			}
+			done.add(e);
+		}
+		done.forEach(data::remove);
+		return restored;
 	}
 
 	/** Number of temporary changes still saved. Used by tests. */
