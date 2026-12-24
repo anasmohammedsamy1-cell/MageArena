@@ -1,5 +1,5 @@
 node_modules/
-build/
+/build/
 dist/
 coverage/
 .DS_Store
@@ -9,7 +9,6 @@ coverage/
 
 # Gradle and Loom
 .gradle/
-build/
 
 # Local run directories (game data, logs, eula.txt). Never commit these.
 run/
