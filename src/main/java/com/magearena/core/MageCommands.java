@@ -35,6 +35,7 @@ import com.magearena.world.build.DeadForestTerraformer;
 import com.magearena.world.build.Palette;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.build.ProceduralBuilder;
+import com.magearena.world.dungeon.FlagSiteGenerator;
 import com.magearena.world.dungeon.TestDungeonBuilder;
 import com.magearena.world.flag.CompassTargetService;
 import com.magearena.world.flag.FlagChainMath;
@@ -42,6 +43,9 @@ import com.magearena.world.flag.FlagChainService;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagProgress;
 import com.magearena.world.flag.FlagSite;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.Level;
+import java.util.Set;
 
 /**
  * Root command /mage.
@@ -131,6 +135,10 @@ public final class MageCommands {
 					.then(Commands.literal("arch").executes(ctx -> placePiece(ctx, "arch")))
 					.then(Commands.literal("spiral").executes(ctx -> placePiece(ctx, "spiral")))
 					.then(Commands.literal("dead_forest_patch").executes(ctx -> placePiece(ctx, "dead_forest_patch"))));
+			mage.then(Commands.literal("tp_flag")
+					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+					.then(Commands.argument("index", IntegerArgument.integer(1, 5))
+							.executes(ctx -> tpToFlag(ctx, IntegerArgument.getInteger(ctx, "index")))));
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -253,8 +261,16 @@ public final class MageCommands {
 			Component flagName = Component.translatable(FlagDefinition.byIndex(site.index()).nameKey());
 			Component status = Component.translatable(site.clearedOnce()
 					? "mage_arena.command.locate.cleared"
-					: (site.structurePlaced() ? "mage_arena.command.locate.placed" : "mage_arena.command.locate.unplaced"));
-			String biomeLabel = site.biomeFallback() ? (site.biomeId() + " [fallback]") : site.biomeId();
+					: (site.isPlaced()
+							? "mage_arena.command.locate.placed"
+							: (site.isPlacing()
+									? "mage_arena.command.locate.placing"
+									: "mage_arena.command.locate.unplaced")));
+			String structId = site.structureId().isEmpty()
+					? FlagSiteGenerator.structureIdFor(site.index())
+					: site.structureId();
+			String biomeLabel = (site.biomeFallback() ? (site.biomeId() + " [fallback]") : site.biomeId())
+					+ " | " + structId;
 			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.locate.entry",
 					site.index(), flagName, site.dimensionId(), site.x(), site.y(), site.z(), biomeLabel, status), false);
 		}
@@ -344,6 +360,33 @@ public final class MageCommands {
 				player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms)));
 		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
 				piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
+		return 1;
+	}
+
+	/** Dev-only OP command: loads target site chunks, ensures the dungeon is generated, and teleports safely to its entrance. */
+	private static int tpToFlag(CommandContext<CommandSourceStack> ctx, int flagIndex) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		var server = ctx.getSource().getServer();
+		FlagChainService.ensureInitialized(server);
+		var optSite = MageArenaWorldData.get(server).findFlagSite(flagIndex);
+		if (optSite.isEmpty()) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.missing_site", flagIndex));
+			return 0;
+		}
+		FlagSite site = optSite.get();
+		boolean isNether = FlagDefinition.NETHER_ID.equals(site.dimensionId());
+		ServerLevel targetLevel = server.getLevel(isNether ? Level.NETHER : Level.OVERWORLD);
+		if (targetLevel == null) {
+			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.missing_dim", site.dimensionId()));
+			return 0;
+		}
+		BlockPos landing = FlagSiteGenerator.ensureGeneratedForTeleport(targetLevel, flagIndex);
+		player.teleportTo(targetLevel,
+				landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
+				Set.<Relative>of(), 0.0F, 0.0F, true);
+		Component flagName = Component.translatable(FlagDefinition.byIndex(flagIndex).nameKey());
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.done",
+				flagIndex, flagName, site.dimensionId(), landing.getX(), landing.getY(), landing.getZ()), false);
 		return 1;
 	}
 }

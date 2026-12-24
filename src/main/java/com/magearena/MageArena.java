@@ -22,6 +22,7 @@ import com.magearena.items.SpellBook;
 import com.magearena.block.MageBlocks;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.dungeon.DungeonEngine;
+import com.magearena.world.dungeon.FlagSiteGenerator;
 import com.magearena.world.flag.FlagChainService;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -70,6 +71,10 @@ public final class MageArena implements ModInitializer {
 			CastService.forget(handler.getPlayer());
 			VoiceNetworking.forget(handler.getPlayer());
 		});
+		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
+				FlagSiteGenerator.onChunkLoad(world,
+						chunk.getPos().getMinBlockX() >> 4,
+						chunk.getPos().getMinBlockZ() >> 4));
 		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
 				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos()));
 		ServerLifecycleEvents.SERVER_STARTED.register(FlagChainService::ensureInitialized);
@@ -79,6 +84,7 @@ public final class MageArena implements ModInitializer {
 			MissileManager.clear();
 			FireBallManager.clear(server);
 			PlacementScheduler.clear();
+			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",

@@ -738,3 +738,35 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - No JDK 25, Gradle, display, or `.git` remote is available in this container — cannot compile Java, run JUnit/GameTests, push, or link a live GitHub Actions run.
   - **EULA boundary:** Minecraft EULA has NOT been accepted (`run/eula.txt` stays `eula=false`), so dedicated-server fixed-seed worldgen testing was NOT run here and must be run manually by the human via `docs/checklists/S05.md`.
   - Run static checks and push to GitHub Actions to build/verify all 5 variant jars and run `S05WorldGameTests`.
+
+## S05 Fix Pass — Autosave Crash & Automatic Flag-Site Generation (2026-12-24)
+- **Problem 1 fixed — `SavedDataStorage.encodeUnchecked` NPE (`codec is null`):**
+  - Root cause: in `MageArenaWorldData.java`, `private static final SavedDataType<MageArenaWorldData> TYPE` was declared *before* `public static final Codec<MageArenaWorldData> CODEC`, so Java top-to-bottom static initialization passed `null` into `SavedDataType`.
+  - Fix: declared `CODEC` above `TYPE` and exposed `MageArenaWorldData.type()` and `TempBlocks.type()` for direct non-null codec assertions.
+  - **Repo-wide static type/codec audit:**
+    - `MageArenaWorldData.java`: **BUG FOUND & FIXED** (`TYPE` before `CODEC`).
+    - `TempBlocks.java` / `TempBlockData.java`: safe (`CODEC` lives in a separate class; `Entry.CODEC` before `TempBlockData.CODEC`).
+    - `MageAttachments.java` / `PlayerMageData.java`: safe (`CODEC` lives in a separate class).
+    - `FlagSite.java`: safe (single `CODEC`, no `TYPE`).
+    - `DungeonState.java`: safe (`ChamberState.CODEC` & `LayoutPositions.CODEC` declared before `DungeonState.CODEC`).
+    - All 9 `*Payload.java` classes: safe (`CustomPacketPayload.Type` wraps only an `Identifier`, not `CODEC`).
+  - **Why old S05 GameTests passed while autosave crashed (honest):**
+    - `SavedDataType` accepts a `null` codec at construction time and `computeIfAbsent(TYPE)` returns a live in-memory instance. GameTests finish quickly without triggering Minecraft's periodic autosave (`SavedDataStorage.encodeUnchecked`), and no S05 test previously called `server.saveEverything(...)` or ran `MageArenaWorldData.CODEC`.
+    - Persistence paths that had **never** been saved/reloaded in any test before this fix: `MageArenaWorldData` (flag sites, dungeon states including chambers/waves/boss UUID/positions, and per-player chest claims) and `PlayerMageData.flagProgress` with real `flag_1..flag_5` keys (the older unit test used `"flag1"`).
+- **Problem 2 fixed — Automatic generation at all 5 flag sites:**
+  - **Generation mechanism decision:** Investigated vanilla custom `StructurePlacement` vs lazy chunk-load generation. In MC 26.4.1, `StructurePlacement` runs inside `ChunkGenerator.createStructures` before a `ServerLevel`, spawn position, or `SavedData` exists, so it cannot consume the persisted cross-dimension 5-flag chain computed via `findClosestBiome3d` or split placement across ticks. Selected **chunk-load / explore-triggered idempotent generation** (`ServerChunkEvents.CHUNK_LOAD` -> `FlagSiteGenerator`), with persisted `UNPLACED -> PLACING -> PLACED` state on `FlagSite` plus a swappable `"structure id per flag"` hook (`FlagSiteGenerator.register(flagIndex, structureId, provider)`). S16–S21 can swap each placeholder for a bespoke dungeon (or registered structure) per flag.
+  - **Crash safety, idempotence & chunk-boundary fix:**
+    - `FlagSite` gained optional persisted `placement_state` (`UNPLACED` / `PLACING` / `PLACED`) and `structure_id` (legacy 10-field JSON still decodes cleanly).
+    - Fixed a cross-chunk bug in `PlacementScheduler`: ops in unloaded chunks are now **deferred** and retried every 20 ticks (no dropped blocks, no force-loading) instead of being skipped forever. Added `enqueueIfAbsent` and `cancelJob`.
+    - Terrain adaptation: `FlagSiteGenerator.resolveSafeOriginY(...)` resolves real surface height from loaded Overworld chunks (`MOTION_BLOCKING_NO_LEAVES`) and searches Nether `y=34..96` for solid ground with headroom (avoiding lava sea and bedrock roof). `TestDungeonBuilder` supports foundations up to 16 blocks downward and clears entrance courtyard headroom.
+    - When restarting after a crash mid-placement (`PLACING`), `FlagSiteGenerator` clears transient `ACTIVE_JOBS` on stop and resumes idempotently at the **saved** `originY`; `PLACED` and `clearedOnce` sites never re-place or overwrite cleared dungeons.
+    - All 5 sites share the S05 3-chamber layout with **5 distinct placeholder palettes** (`hollow_titan_oak` mossy oak, `sunken_toad_temple` prismarine/mud, `crystal_cathedral` calcite/amethyst, `lava_castle` nether brick/blackstone/soul lantern, `mausoleum_catacombs` deepslate tile/basalt/bone/soul lantern) and full Talking Mirror + gate locking via existing `FlagProgress`.
+  - **Commands:** `/mage locate` now shows `structureId` and `Unplaced`/`Placing`/`Placed`/`Cleared`. Added dev-only OP **`/mage tp_flag <1..5>`** (loads the compact ~2×4 chunk footprint, ensures the dungeon is built completely before arrival, and teleports cleanly to the entrance facing `+Z` in Overworld or Nether). `/mage place test_dungeon` remains available.
+- **New tests added:**
+  - JUnit `WorldPersistenceCodecTest`: `FlagSite` full 12-field + legacy 10-field JSON round-trip, `PlayerMageData` realistic `flag_1..flag_5` round-trip, unique deterministic placeholder `structureId`s.
+  - GameTests in `S05WorldGameTests`: `savedDataAndAttachmentCodecsAreNonNull`, `worldDataRoundTripsAndFullServerSaveSucceeds` (JsonOps + NbtOps + `server.saveEverything(true, true, true)`), `flagSitePlacementIsIdempotentAndGated` (idempotent after `clearTransient()` + Talking Mirror + Flag 2 gate), `perFlagPalettesAndStructureIdsAreDistinct`.
+- **Verified vs unverified (honest):**
+  - *Verified locally in sandbox:* Java/JSON static checks, `compile_applet` + `lint_applet` (web preview wrapper only).
+  - *Needs GitHub Actions CI run (no JDK 25 / Gradle / `.git` remote in this container):* full Java compile, JUnit suite, all 6 GameTest batches (incl. new S05 save/reload/idempotence tests), release-mode compile check, and all 5 variant jars.
+  - *Not run (EULA boundary):* full dedicated-server fixed-seed world generation (Minecraft EULA is NOT accepted; `run/eula.txt` remains `eula=false`), real-player exploration visuals, Nether terrain placement visuals, and LAN multi-player chest claim test — verify in-game via `docs/checklists/S05.md`.
+

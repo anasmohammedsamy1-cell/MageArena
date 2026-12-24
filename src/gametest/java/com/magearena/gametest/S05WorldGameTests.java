@@ -174,4 +174,129 @@ public class S05WorldGameTests {
 				"Cleared dungeon must never reset");
 		h.succeed();
 	}
+
+	@GameTest(structure = EMPTY, maxTicks = 40)
+	public void savedDataAndAttachmentCodecsAreNonNull(GameTestHelper h) {
+		h.assertTrue(MageArenaWorldData.type() != null && MageArenaWorldData.type().codec() != null,
+				"MageArenaWorldData SavedDataType codec must never be null (static init order check)");
+		h.assertTrue(com.magearena.block.TempBlocks.type() != null && com.magearena.block.TempBlocks.type().codec() != null,
+				"TempBlocks SavedDataType codec must never be null");
+		h.assertTrue(com.magearena.core.MageAttachments.PLAYER_DATA.persistenceCodec() != null,
+				"PLAYER_DATA attachment persistence codec must never be null");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 80)
+	public void worldDataRoundTripsAndFullServerSaveSucceeds(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+
+		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
+		TestDungeonBuilder.buildImmediate(level, origin, 2, 9876L);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		DungeonState origDungeon = data.findDungeonByFlag(2).orElseThrow();
+
+		// Mutate realistic progress: dungeon wave active, boss UUID, two independent chest claims, placed site.
+		DungeonState mutated = origDungeon
+				.withGateOpen(true)
+				.withActive(true, level.getGameTime())
+				.withChamber(origDungeon.chambers().get(0).withWave(2, List.of(UUID.randomUUID().toString())))
+				.withBossSpawned(UUID.randomUUID().toString());
+		data.putDungeon(mutated);
+		UUID playerA = UUID.randomUUID();
+		UUID playerB = UUID.randomUUID();
+		data.tryClaimChest(mutated.chestId(), playerA);
+		data.tryClaimChest(mutated.chestId(), playerB);
+		data.findFlagSite(2).ifPresent(s ->
+				data.updateFlagSite(s.withPlacement(FlagSite.STATE_PLACED, FlagDefinition.byIndex(2).placeholderStructureId(), origin.getY())));
+
+		// Round-trip the entire MageArenaWorldData through JsonOps AND NbtOps.
+		var json = MageArenaWorldData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, data).getOrThrow();
+		MageArenaWorldData fromJson = MageArenaWorldData.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+		h.assertTrue(fromJson.isInitialized(), "Decoded world data must remain initialized");
+		h.assertTrue(fromJson.flagSites().size() == 5, "Decoded world data must retain 5 flag sites");
+		h.assertTrue(fromJson.findFlagSite(2).orElseThrow().isPlaced(), "Decoded flag site 2 must remain PLACED");
+		DungeonState decodedDungeon = fromJson.findDungeonByFlag(2).orElseThrow();
+		h.assertTrue(decodedDungeon.gateOpen() && decodedDungeon.bossSpawned(), "Decoded dungeon state mismatch");
+		h.assertTrue(decodedDungeon.chambers().get(0).currentWave() == 2, "Decoded chamber wave mismatch");
+		h.assertTrue(fromJson.hasClaimedChest(mutated.chestId(), playerA), "Decoded claim A missing");
+		h.assertTrue(fromJson.hasClaimedChest(mutated.chestId(), playerB), "Decoded claim B missing");
+
+		var nbt = MageArenaWorldData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, data).getOrThrow();
+		MageArenaWorldData fromNbt = MageArenaWorldData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, nbt).getOrThrow();
+		h.assertTrue(fromNbt.claimedCount(mutated.chestId()) == 2, "NBT round-trip must preserve 2 chest claims");
+
+		// Round-trip per-player attachment data with real flag_1..flag_5 keys.
+		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		FlagProgress.resetAll(player);
+		FlagProgress.grantFlag(player, 1);
+		FlagProgress.grantFlag(player, 2);
+		com.magearena.core.PlayerMageData pData = player.getAttachedOrCreate(com.magearena.core.MageAttachments.PLAYER_DATA);
+		var pNbt = com.magearena.core.PlayerMageData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, pData).getOrThrow();
+		com.magearena.core.PlayerMageData pBack = com.magearena.core.PlayerMageData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, pNbt).getOrThrow();
+		h.assertTrue(pBack.equals(pData), "PlayerMageData NBT round-trip mismatch");
+
+		// Exact autosave crash path from Problem 1: force a full server save to disk.
+		data.setDirty();
+		boolean saved = server.saveEverything(true, true, true);
+		h.assertTrue(saved, "Full server.saveEverything(true, true, true) must succeed without codec NPE");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 80)
+	public void flagSitePlacementIsIdempotentAndGated(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
+		String dimId = level.dimension().identifier().toString();
+
+		// Prepare a deterministic single site positioned inside the loaded GameTest structure.
+		FlagSite testSite2 = new FlagSite(
+				2, "sunken_toad_temple", dimId,
+				origin.getX(), origin.getY(), origin.getZ(),
+				"minecraft:swamp", false, false, false,
+				FlagSite.STATE_UNPLACED, "");
+		data.updateFlagSite(testSite2);
+		com.magearena.world.dungeon.FlagSiteGenerator.clearTransient();
+
+		// Guarantee generation via teleport helper (same path as /mage tp_flag 2).
+		BlockPos landing = com.magearena.world.dungeon.FlagSiteGenerator.ensureGeneratedForTeleport(level, 2);
+		h.assertTrue(landing.getZ() < origin.getZ(), "Entrance landing must sit in front of the gate");
+		FlagSite afterFirst = data.findFlagSite(2).orElseThrow();
+		h.assertTrue(afterFirst.isPlaced(), "Site must be marked PLACED after generation");
+
+		// Simulate server restart / chunk reload: clearing transient set must NOT cause a second placement.
+		com.magearena.world.dungeon.FlagSiteGenerator.clearTransient();
+		boolean requeued = com.magearena.world.dungeon.FlagSiteGenerator.onChunkLoad(level,
+				origin.getX() >> 4, origin.getZ() >> 4);
+		h.assertFalse(requeued, "Already-PLACED site must never re-queue on reload");
+
+		// Verify Talking Mirror & gate gating at the generated Flag 2 structure.
+		DungeonState state = data.findDungeonByFlagAndOrigin(2, new BlockPos(afterFirst.x(), afterFirst.y(), afterFirst.z()))
+				.orElseThrow();
+		ServerPlayer player = h.makeMockPlayer(GameType.SURVIVAL);
+		FlagProgress.resetAll(player);
+		h.assertFalse(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must start locked without Flag 1");
+		h.assertTrue(level.getBlockState(state.positions().mirrorPos()).is(MageBlocks.TALKING_MIRROR),
+				"Talking Mirror must exist at generated site");
+
+		FlagProgress.grantFlag(player, 1);
+		h.assertTrue(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must open after Flag 1 progress");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 40)
+	public void perFlagPalettesAndStructureIdsAreDistinct(GameTestHelper h) {
+		java.util.Set<String> themes = new java.util.HashSet<>();
+		java.util.Set<String> ids = new java.util.HashSet<>();
+		for (int i = 1; i <= 5; i++) {
+			themes.add(TestDungeonBuilder.paletteForFlag(i).themeId());
+			ids.add(com.magearena.world.dungeon.FlagSiteGenerator.structureIdFor(i));
+		}
+		h.assertTrue(themes.size() == 5, "Expected 5 distinct per-flag dungeon palettes, got " + themes.size());
+		h.assertTrue(ids.size() == 5, "Expected 5 distinct registered structure ids, got " + ids.size());
+		h.succeed();
+	}
 }

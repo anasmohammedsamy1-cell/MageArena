@@ -26,12 +26,6 @@ import java.util.UUID;
  * Mirrors the verified {@code TempBlocks} / {@code TempBlockData} pattern in MC 26.4.1.
  */
 public final class MageArenaWorldData extends SavedData {
-	private static final SavedDataType<MageArenaWorldData> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "world_data"),
-			MageArenaWorldData::new,
-			MageArenaWorldData.CODEC,
-			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
-
 	public static final Codec<MageArenaWorldData> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.BOOL.optionalFieldOf("initialized", false).forGetter(d -> d.initialized),
 			Codec.LONG.optionalFieldOf("world_seed", 0L).forGetter(d -> d.worldSeed),
@@ -41,6 +35,13 @@ public final class MageArenaWorldData extends SavedData {
 					.optionalFieldOf("claimed_chests", Map.of())
 					.forGetter(MageArenaWorldData::exportClaims)
 	).apply(i, MageArenaWorldData::new));
+
+	// Must be declared AFTER CODEC so Java static initialization does not capture a null codec.
+	private static final SavedDataType<MageArenaWorldData> TYPE = new SavedDataType<>(
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "world_data"),
+			MageArenaWorldData::new,
+			CODEC,
+			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
 	private boolean initialized;
 	private long worldSeed;
@@ -70,6 +71,10 @@ public final class MageArenaWorldData extends SavedData {
 			out.put(e.getKey(), List.copyOf(e.getValue()));
 		}
 		return out;
+	}
+
+	public static SavedDataType<MageArenaWorldData> type() {
+		return TYPE;
 	}
 
 	public static MageArenaWorldData get(MinecraftServer server) {
@@ -161,6 +166,32 @@ public final class MageArenaWorldData extends SavedData {
 		for (int i = 0; i < dungeons.size(); i++) {
 			if (dungeons.get(i).flagIndex() == state.flagIndex()
 					&& dungeons.get(i).origin().equals(state.origin())) {
+				dungeons.set(i, state);
+				setDirty();
+				return;
+			}
+		}
+		dungeons.add(state);
+		setDirty();
+	}
+
+	public Optional<DungeonState> findDungeonByFlagAndOrigin(int flagIndex, net.minecraft.core.BlockPos origin) {
+		for (DungeonState d : dungeons) {
+			if (d.flagIndex() == flagIndex && d.origin().equals(origin)) {
+				return Optional.of(d);
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** Registers a natural flag-site dungeon without overwriting an already-cleared instance at the same origin. */
+	public void putNaturalDungeon(DungeonState state) {
+		for (int i = 0; i < dungeons.size(); i++) {
+			DungeonState existing = dungeons.get(i);
+			if (existing.flagIndex() == state.flagIndex() && existing.origin().equals(state.origin())) {
+				if (existing.cleared()) {
+					return;
+				}
 				dungeons.set(i, state);
 				setDirty();
 				return;

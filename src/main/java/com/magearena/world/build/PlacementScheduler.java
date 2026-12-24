@@ -10,28 +10,34 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.LongConsumer;
 
 /**
  * Chunk-safe incremental block placement scheduler.
- * Places at most {@code world.maxBlocksPerPlacementTick} blocks per server tick, skips unloaded chunks
- * (retrying later without force-loading), and reports total generation/placement time in milliseconds.
+ * Places at most {@code world.maxBlocksPerPlacementTick} blocks per server tick, defers ops whose
+ * chunks are not yet loaded (never dropping blocks and never force-loading chunks), deduplicates
+ * active jobs by name, and reports total placement time in milliseconds on completion.
  */
 public final class PlacementScheduler {
+	private static final int RETRY_INTERVAL_TICKS = 20;
+
 	private static final class Job {
 		final String name;
 		final Identifier dimensionId;
-		final List<BlockOp> ops;
+		final int totalOps;
 		final long startTimeNs;
 		final LongConsumer onCompleteMs;
-		int cursor = 0;
+		List<BlockOp> pending;
+		int retryCooldown = 0;
 
 		Job(String name, Identifier dimensionId, List<BlockOp> ops, LongConsumer onCompleteMs) {
 			this.name = name;
 			this.dimensionId = dimensionId;
-			this.ops = ops;
+			this.totalOps = ops.size();
+			this.pending = ops;
 			this.startTimeNs = System.nanoTime();
 			this.onCompleteMs = onCompleteMs;
 		}
@@ -55,6 +61,28 @@ public final class PlacementScheduler {
 		return sorted.size();
 	}
 
+	/** Enqueues only if no job with {@code name} is currently queued (prevents duplicate scheduling). */
+	public static int enqueueIfAbsent(String name, ServerLevel level, BuildBuffer buffer, LongConsumer onCompleteMs) {
+		if (hasJob(name)) {
+			return 0;
+		}
+		return enqueue(name, level, buffer, onCompleteMs);
+	}
+
+	public static boolean hasJob(String name) {
+		for (Job j : QUEUE) {
+			if (j.name.equals(name)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Removes any queued job with the given name (used when immediate placement completes a teleport target). */
+	public static void cancelJob(String name) {
+		QUEUE.removeIf(j -> j.name.equals(name));
+	}
+
 	public static int pendingJobs() {
 		return QUEUE.size();
 	}
@@ -70,27 +98,48 @@ public final class PlacementScheduler {
 		}
 		int budget = Math.max(16, ConfigManager.get().world.maxBlocksPerPlacementTick);
 		int placed = 0;
-		while (!QUEUE.isEmpty() && placed < budget) {
-			Job job = QUEUE.peekFirst();
-			ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, job.dimensionId));
-			if (level == null) {
-				QUEUE.pollFirst();
+		int jobsToVisit = QUEUE.size();
+		for (int i = 0; i < jobsToVisit && placed < budget && !QUEUE.isEmpty(); i++) {
+			Job job = QUEUE.pollFirst();
+			if (job.retryCooldown > 0) {
+				job.retryCooldown--;
+				QUEUE.addLast(job);
 				continue;
 			}
-			while (job.cursor < job.ops.size() && placed < budget) {
-				BlockOp op = job.ops.get(job.cursor++);
+			ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, job.dimensionId));
+			if (level == null) {
+				continue;
+			}
+			List<BlockOp> deferred = new ArrayList<>();
+			int placedThisJob = 0;
+			int idx = 0;
+			while (idx < job.pending.size() && placed < budget) {
+				BlockOp op = job.pending.get(idx++);
 				if (level.isLoaded(op.pos())) {
 					level.setBlock(op.pos(), op.state(), Block.UPDATE_CLIENTS);
 					placed++;
+					placedThisJob++;
+				} else {
+					deferred.add(op);
 				}
 			}
-			if (job.cursor >= job.ops.size()) {
-				QUEUE.pollFirst();
+			while (idx < job.pending.size()) {
+				deferred.add(job.pending.get(idx++));
+			}
+
+			if (deferred.isEmpty()) {
 				long ms = (System.nanoTime() - job.startTimeNs) / 1_000_000L;
-				MageArena.LOGGER.info("Placed structure '{}' ({} ops) in {} ms", job.name, job.ops.size(), ms);
+				MageArena.LOGGER.info("Placed structure '{}' ({} ops) in {} ms", job.name, job.totalOps, ms);
 				if (job.onCompleteMs != null) {
 					job.onCompleteMs.accept(ms);
 				}
+			} else {
+				job.pending = deferred;
+				if (placedThisJob == 0) {
+					// All remaining ops are in unloaded chunks; retry lazily without spinning every tick.
+					job.retryCooldown = RETRY_INTERVAL_TICKS;
+				}
+				QUEUE.addLast(job);
 			}
 		}
 	}

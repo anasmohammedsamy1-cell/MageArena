@@ -35,6 +35,10 @@ public final class TempBlocks {
 	private TempBlocks() {
 	}
 
+	public static SavedDataType<TempBlockData> type() {
+		return TYPE;
+	}
+
 	/**
 	 * Places a temporary block. Returns false (and changes nothing) when the budget is empty, the chunk is not loaded,
 	 * the actor is under spawn protection, the target cannot be replaced, or a temporary change already exists there.

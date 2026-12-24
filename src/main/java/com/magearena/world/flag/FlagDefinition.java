@@ -50,6 +50,11 @@ public record FlagDefinition(
 		return "flag_" + index;
 	}
 
+	/** Default S05 placeholder structure identifier per flag (swapped for real dungeons in S16–S21). */
+	public String placeholderStructureId() {
+		return "mage_arena:test_dungeon_" + id;
+	}
+
 	/** True if this flag is placed in the Nether under {@code netherFlagCount} (1 = Flag 4; 2 = Flags 4 and 3). */
 	public static boolean isNetherForConfig(int index, int netherFlagCount) {
 		if (netherFlagCount >= 2) {
