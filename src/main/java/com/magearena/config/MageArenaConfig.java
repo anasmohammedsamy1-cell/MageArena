@@ -20,6 +20,36 @@ public final class MageArenaConfig {
 	public Chat chat = new Chat();
 	public Voice voice = new Voice();
 	public Spells spells = new Spells();
+	public World world = new World();
+
+	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
+	public static final class World {
+		/** Distance range from world spawn to Flag 1 (spec 11.1: 1500..2500). */
+		public double flagFirstMinDistance = 1500.0;
+		public double flagFirstMaxDistance = 2500.0;
+		/** Target distance between consecutive Overworld flags (spec 11.1: ~2000). */
+		public double flagSpacing = 2000.0;
+		/** Deterministic seeded jitter applied to flag spacing (blocks). */
+		public double flagSpacingVariance = 250.0;
+		/** Number of flags placed in the Nether (1 default = Flag 4; config allows up to 2). */
+		public int netherFlagCount = 1;
+		/** Distance range from Nether origin (0,0) to a Nether flag (spec 11.1: 700..900). */
+		public double netherFlagMinDistance = 700.0;
+		public double netherFlagMaxDistance = 900.0;
+		/** Radius and horizontal step used when searching for a suitable biome near a flag target. */
+		public int biomeSearchRadius = 2048;
+		public int biomeSearchStep = 32;
+		/** Minutes a non-cleared dungeon may remain empty before resetting (spec 11.2: 20). */
+		public int dungeonResetMinutes = 20;
+		/** Max blocks placed per server tick by the chunk-safe placement scheduler. */
+		public int maxBlocksPerPlacementTick = 256;
+		/** Duration in ticks of the Flag Altar rising animation. */
+		public int flagRiseTicks = 60;
+		/** Radius (blocks) around a dungeon center where players count as inside for UI/reset rules. */
+		public double dungeonDetectRadius = 48.0;
+		/** Global multiplier applied to placeholder/dungeon boss max HP. */
+		public double bossDefaultHpMultiplier = 1.0;
+	}
 
 	public static final class Accessibility {
 		/** Disables screen shake and strong flashes (spec 01). */

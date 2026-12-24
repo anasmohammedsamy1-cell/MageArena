@@ -1,0 +1,12 @@
+{
+  "multipart": [
+    {
+      "when": { "active": "false" },
+      "apply": { "model": "mage_arena:block/flag_altar" }
+    },
+    {
+      "when": { "active": "true" },
+      "apply": { "model": "mage_arena:block/flag_altar_active" }
+    }
+  ]
+}

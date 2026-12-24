@@ -688,3 +688,51 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - `FireBallVisualClient`: removed opaque center dust blobs obscuring the 3D models while keeping roaring flames, lava drops, outer heat ring, billowing smoke/ash tail, and micro-explosions.
 - **Tests & CI:** Updated `ordinaryBlocksAreNotIgnitedOrChanged` to Level II; added `levelThreeBreaksBlocksLikeTnt` GameTest and `levelThreeCraterProtectsHardBlocksAndBreaksCore` JUnit test; added new assets & `mage_arena.mixins.json` to CI jar verification list and `net.minecraft.world.entity.Display` to `javap` probe.
 - **Verification limits:** Local container has no JDK 25 / Gradle / `.git` remote; Java compile, JUnit, and GameTests must run on GitHub Actions after pushing.
+
+## S04 FINAL: closed, accepted by the human (2026-12-23)
+- **Status:** **Accepted by the human** — everything works in game.
+- **Final Fire Ball behaviour & values:**
+  - Crafting the Spell Book (shaped 3×3 `" A " / "PPP" / "LLL"` with amethyst shard, paper, leather) teaches starter spell `fire_ball` at Level I. Recipe is now **final**.
+  - Levels I–II: arcing projectiles (`speedBlocksPerTick = 0.85`, `upwardBoost = 0.08`, `gravityPerTick = 0.035`), mana `20` (×1.25 L2 / ×1.5 L3), cooldown `5.0s` (×1.0 L2 / ×0.8 L3 = `4.0s`), direct damage `16 HP` (×1.5 L2 / ×2.0 L3), burn `5s`, blast/glass/melt radius `2.5 / 3.4 / 4.4`. Ordinary blocks remain protected at Levels I–II; sand/red sand → glass, snow → air, snow block/ice → water, TNT ignites instantly.
+  - Level III ("walking meteor"): slow straight crosshair-homing projectile (`level3SpeedBlocksPerTick = 0.28`, `level3LockRange = 32.0`, `level3TurnRateDegrees = 18.0`) with TNT-style crater breaking (`level3BreakBlocks = true`, `level3CraterRadius = 3.2`, `level3DropBlocks = true`; hard blocks obsidian/crying obsidian/deepslate/bedrock remain protected; respects `mobGriefing = false` and spawn protection).
+  - Real 3D glowing `Display.ItemDisplay` orb (`fire_ball_orb`) + Level III counter-rotating halo ring (`fire_ball_ring`), dynamic light (`projectileLightLevel = 12`, Level III `15`, cap `64`), cast & TNT-grade impact camera shake (strictly `0` under `reduceMotion`), and layered explosions/smoke/SFX.
+  - Creeper power escalation (`8 / 10 / 12` + Arcane Rank `+0.1`/pt max `+2.0` + charged bonus `+2.0`, hard cap `16`), self-damage `-70%`, boss damage `50%`, `#mage_arena:nether_mobs` immunity.
+  - First-person Spell Book camera follow fixed (`bookDefaultsVersion = 8`: `pitchFollow = 1.0`, `yawFollow = 1.0`).
+- **CI job history (from screenshots provided before acceptance):**
+  - *Run before 3D model commit:* `package-universal` **PASS**, `S00BootstrapGameTests` **PASS**, `S01SpellGameTests` **PASS**, `S01MissileGameTests` **PASS**, `S03BookGameTests` **PASS**, `zombie-flakiness-10x` **PASS**, `S04FireBallGameTests` **FAIL** (exit code 1; concurrent `FireBallManager.clear()` fixed in repo).
+  - *Run after 3D model commit:* `package-universal` **FAIL** on 1 compile error (`display.setInvulnerable(true)` on `ItemDisplay` in `FireBallManager.java`; also 2 deprecation warnings on `builtInRegistryHolder()` in `SpellRules.java`). Downstream steps/jobs did not pass (`Report the Fire Ball recording test` failed because no XML was generated; all 6 downstream GameTest/zombie jobs failed). `display.setInvulnerable(true)` was removed immediately after.
+  - Human subsequently tested and accepted S04 in game (2026-12-23).
+- **Known gaps & placeholders after S04:**
+  - Temporary Spell Book recipe (`A / PPP / LLL`) is now **final** (no longer a placeholder).
+  - Voice sensitivity numbers (`voice.vadPreRollMillis = 500`, `fire_ball` `boost = 1.0` / `threshold = 0.15`, other spells `boost = 2.0` / `threshold = 0.25–0.35`) remain **proposals** pending S24 Training Grounds calibration.
+  - `"fire bowl"` synthetic false positive (85%) remains an accepted trade-off (Open Question 15).
+  - Magic Missile projectile core is still particles-only (no 3D `ItemDisplay` orb yet).
+
+## S05: World Foundation Vertical Slice (2026-12-23)
+- **Dead Forest Biome Strategy Decision (spec 11.4):**
+  - Evaluated options:
+    - *(a) Data-driven custom biome JSON without hard deps:* risky on MC 26.4.1 because overworld multi-noise biome injection without a region library requires fragile vanilla JSON overwrites or loader hacks that risk breaking vanilla terrain/biomes across minor updates.
+    - *(b) Optional lightweight dependency (e.g., TerraBlender):* rejected — **requires human approval and adds a new dependency** (AGENTS rule 10).
+    - *(c) Structure-scale terraforming & decoration over vanilla `dark_forest` (fallback any forest):* **SELECTED.** Zero new dependencies, completely resilient across MC 26.4.x, deterministic, fast, and reuses the exact same `ProceduralBuilder` toolkit used by all 5 dungeons.
+  - Working prototype implemented in `com.magearena.world.build.DeadForestTerraformer` (`/mage place dead_forest_patch`); full-scale Dead Forest build for Flag 5 (Mausoleum & Catacombs) arrives in **S21**.
+- **Implemented:**
+  - **Config & tunables (`world.*`, 14 new registered keys, clamped in `ConfigValidator`):** `flagFirstMinDistance` (1500), `flagFirstMaxDistance` (2500), `flagSpacing` (2000), `flagSpacingVariance` (250), `netherFlagCount` (1, clamped 1..2), `netherFlagMinDistance` (700), `netherFlagMaxDistance` (900), `biomeSearchRadius` (2048), `biomeSearchStep` (32), `dungeonResetMinutes` (20), `maxBlocksPerPlacementTick` (256), `flagRiseTicks` (60), `dungeonDetectRadius` (48), `bossDefaultHpMultiplier` (1.0).
+  - **Deterministic flag chain & persistence:** `FlagDefinition`, `FlagSite`, `FlagChainMath` (pure, testable with fake `BiomeFinder`), `FlagChainService` (`getRespawnData().pos()` + `findClosestBiome3d`), `FlagProgress` (backed by existing `PlayerMageData.flagProgress`), `CompassTargetService` (next uncaptured flag + cross-dimension `BEYOND_PORTAL` + Nether-only compass rules; items arrive in S13), and unified `MageArenaWorldData` (`SavedData` on overworld storing sites, dungeons, and vault-like chest claims).
+  - **Procedural structure authoring toolkit (`com.magearena.world.build`):** `Palette<T>`, pure `GeometryMath` (sphere, cylinder, arch, spiral, 2D value noise, X/Z/4-way symmetry), `BlockOp`, chunk-sorted `BuildBuffer`, `ProceduralBuilder` (with `adaptTerrainFoundation`), `RoomPiece`, `ModularLayout`, `DeadForestTerraformer`, and chunk-safe `PlacementScheduler` (reports generation/placement time in ms).
+  - **Blocks, items, textures & announcer:** `flag_altar` (`ACTIVE`, `RISE_STAGE` 0..3), `dungeon_chest` (`UNLOCKED`, vault-like independent once-per-player rewards), `talking_mirror` (`FACING`, static prop), `dungeon_note` item (`DataComponents.LORE`, readable body), 6 crisp 16×16 RGBA textures, blockstates/models/`items/*.json`, and `ArchmagusAnnouncer` (server-wide broadcast + `SoundEvents.BEACON_ACTIVATE`).
+  - **Dungeon engine & test dungeon:** `DungeonState`, pure `DungeonRules`, `TestDungeonBuilder` (3 modular chambers, courtyard, Talking Mirror, iron-bar entrance/exit gates, altar, chest), and `DungeonEngine` (runs every 20 ticks over persisted records, zero world scans; entrance gating, 2 waves/chamber, action-bar `"Seals X/3"` via `ClientboundSetActionBarTextPacket`, placeholder armored Zombie boss 80 HP, rising `Display.ItemDisplay` `NETHER_STAR` emblem, Archmagus broadcast, per-player flag grant, chest unlock, 20-min empty reset rule, cleared persistence).
+  - **Commands:** `/mage locate` (OP) and dev-only (`DevBuildFlags.DEV_TOOLS`) `/mage flag grant|reset|status` and `/mage place test_dungeon|sphere|cylinder|arch|spiral|dead_forest_patch`. All literal subcommands (no `StringArgumentType`).
+  - **Tests & CI:** Added JUnit tests (`FlagChainMathTest`, `DungeonRulesTest`, `ProceduralBuilderTest`) and `S05WorldGameTests` (registered in `fabric.mod.json` and `.github/workflows/build.yml` matrix); expanded CI jar checks for all 19 new S05 asset entries and `javap` probe (`SavedDataType`, `ClientboundSetActionBarTextPacket`); added `docs/checklists/S05.md`.
+- **Unchanged (per scope discipline):** All voice files/defaults, spell implementations (`FireBall*`, `MagicMissile*`), and tuned book/hand defaults (`bookDefaultsVersion = 8`) were left completely untouched.
+- **Placeholders introduced in S05 (to replace):**
+  - 3-chamber `TestDungeonBuilder` (vanilla stone/deepslate) → replaced by the 5 bespoke Flag Dungeons in **S16–S21**.
+  - Placeholder vanilla dungeon mobs (Zombie / Skeleton waves) → replaced by dungeon-specific mobs in **S16–S21**.
+  - Placeholder `Sanctum Warden` boss (armored Zombie, 80 HP) → replaced by 5 custom bosses in **S16–S21**.
+  - Static `TalkingMirrorBlock` reply → replaced by voice-phrase gate interaction in **S14/S15**.
+  - Simple `ArchmagusAnnouncer` chat+sound hook → replaced by full Goblin Archmagus NPC/dialogue in **S14/S15**.
+  - Test chest reward (`dungeon_note` + fire charges + blaze powder) → replaced by final dungeon loot tables in **S16–S21**.
+  - Dead Forest Option (c) prototype patch (`DeadForestTerraformer`) → expanded to full Flag 5 Dead Forest build in **S21**.
+- **Verification limits (honest):**
+  - No JDK 25, Gradle, display, or `.git` remote is available in this container — cannot compile Java, run JUnit/GameTests, push, or link a live GitHub Actions run.
+  - **EULA boundary:** Minecraft EULA has NOT been accepted (`run/eula.txt` stays `eula=false`), so dedicated-server fixed-seed worldgen testing was NOT run here and must be run manually by the human via `docs/checklists/S05.md`.
+  - Run static checks and push to GitHub Actions to build/verify all 5 variant jars and run `S05WorldGameTests`.

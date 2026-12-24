@@ -161,7 +161,26 @@ jobs:
               "assets/mage_arena/voice/keywords.tsv" \
               "data/mage_arena/tags/entity_type/bosses.json" \
               "data/mage_arena/tags/entity_type/nether_mobs.json" \
-              "data/mage_arena/recipe/spell_book.json"; do
+              "data/mage_arena/recipe/spell_book.json" \
+              "assets/mage_arena/blockstates/flag_altar.json" \
+              "assets/mage_arena/blockstates/dungeon_chest.json" \
+              "assets/mage_arena/blockstates/talking_mirror.json" \
+              "assets/mage_arena/models/block/flag_altar.json" \
+              "assets/mage_arena/models/block/flag_altar_active.json" \
+              "assets/mage_arena/models/block/dungeon_chest.json" \
+              "assets/mage_arena/models/block/dungeon_chest_unlocked.json" \
+              "assets/mage_arena/models/block/talking_mirror.json" \
+              "assets/mage_arena/models/item/dungeon_note.json" \
+              "assets/mage_arena/items/flag_altar.json" \
+              "assets/mage_arena/items/dungeon_chest.json" \
+              "assets/mage_arena/items/talking_mirror.json" \
+              "assets/mage_arena/items/dungeon_note.json" \
+              "assets/mage_arena/textures/block/flag_altar.png" \
+              "assets/mage_arena/textures/block/flag_altar_active.png" \
+              "assets/mage_arena/textures/block/dungeon_chest.png" \
+              "assets/mage_arena/textures/block/dungeon_chest_unlocked.png" \
+              "assets/mage_arena/textures/block/talking_mirror.png" \
+              "assets/mage_arena/textures/item/dungeon_note.png"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -184,6 +203,7 @@ jobs:
           cp outputs/deliveries/S04/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
+          cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -271,6 +291,8 @@ jobs:
             filter: "mage_arena_gametest:s03book_game_tests_*"
           - name: S04FireBallGameTests
             filter: "mage_arena_gametest:s04fire_ball_game_tests_*"
+          - name: S05WorldGameTests
+            filter: "mage_arena_gametest:s05world_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -329,6 +351,8 @@ jobs:
               net.minecraft.world.entity.EntityTypes \
               net.minecraft.world.item.crafting.RecipeManager \
               net.minecraft.server.level.ServerLevel \
+              net.minecraft.world.level.saveddata.SavedDataType \
+              net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket \
               net.minecraft.sounds.SoundEvents \
               net.minecraft.client.model.object.book.BookModel \
               'net.minecraft.client.model.object.book.BookModel$State' \

@@ -24,8 +24,24 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import com.magearena.world.MageArenaWorldData;
+import com.magearena.world.build.BuildBuffer;
+import com.magearena.world.build.DeadForestTerraformer;
+import com.magearena.world.build.Palette;
+import com.magearena.world.build.PlacementScheduler;
+import com.magearena.world.build.ProceduralBuilder;
+import com.magearena.world.dungeon.TestDungeonBuilder;
+import com.magearena.world.flag.CompassTargetService;
+import com.magearena.world.flag.FlagChainMath;
+import com.magearena.world.flag.FlagChainService;
+import com.magearena.world.flag.FlagDefinition;
+import com.magearena.world.flag.FlagProgress;
+import com.magearena.world.flag.FlagSite;
 
 /**
  * Root command /mage.
@@ -76,6 +92,9 @@ public final class MageCommands {
 						.executes(MageCommands::showMana)
 						.then(Commands.argument("amount", IntegerArgument.integer(0, 200))
 								.executes(ctx -> setMana(ctx, IntegerArgument.getInteger(ctx, "amount")))));
+		mage.then(Commands.literal("locate")
+				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(MageCommands::locateFlags));
 		mage.then(Commands.literal("voice").executes(MageCommands::openVoice));
 		if (DevBuildFlags.DEV_TOOLS) {
 			// Dev builds only: give a Spell Book, open live tuning panel, and preview spell FX (no cost, no cooldown).
@@ -97,6 +116,21 @@ public final class MageCommands {
 												.executes(ctx -> sendFxPreview(ctx, id, IntegerArgument.getInteger(ctx, "level"), true, true))))));
 			}
 			mage.then(fx);
+			mage.then(Commands.literal("flag")
+					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+					.then(Commands.literal("grant")
+							.then(Commands.argument("index", IntegerArgument.integer(1, 5))
+									.executes(ctx -> flagGrant(ctx, IntegerArgument.getInteger(ctx, "index")))))
+					.then(Commands.literal("reset").executes(MageCommands::flagReset))
+					.then(Commands.literal("status").executes(MageCommands::flagStatus)));
+			mage.then(Commands.literal("place")
+					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+					.then(Commands.literal("test_dungeon").executes(ctx -> placePiece(ctx, "test_dungeon")))
+					.then(Commands.literal("sphere").executes(ctx -> placePiece(ctx, "sphere")))
+					.then(Commands.literal("cylinder").executes(ctx -> placePiece(ctx, "cylinder")))
+					.then(Commands.literal("arch").executes(ctx -> placePiece(ctx, "arch")))
+					.then(Commands.literal("spiral").executes(ctx -> placePiece(ctx, "spiral")))
+					.then(Commands.literal("dead_forest_patch").executes(ctx -> placePiece(ctx, "dead_forest_patch"))));
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -207,5 +241,109 @@ public final class MageCommands {
 		ServerPlayer player = player(ctx);
 		CastResult result = CastService.tryCast(player, spellId, CastSource.DEV_CHAT);
 		return result == CastResult.SUCCESS ? 1 : 0;
+	}
+
+	/** OP command: prints all 5 deterministic flag sites and their current state. */
+	private static int locateFlags(CommandContext<CommandSourceStack> ctx) {
+		var server = ctx.getSource().getServer();
+		var sites = FlagChainService.ensureInitialized(server);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.locate.header",
+				MageArenaWorldData.get(server).worldSeed()), false);
+		for (FlagSite site : sites) {
+			Component flagName = Component.translatable(FlagDefinition.byIndex(site.index()).nameKey());
+			Component status = Component.translatable(site.clearedOnce()
+					? "mage_arena.command.locate.cleared"
+					: (site.structurePlaced() ? "mage_arena.command.locate.placed" : "mage_arena.command.locate.unplaced"));
+			String biomeLabel = site.biomeFallback() ? (site.biomeId() + " [fallback]") : site.biomeId();
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.locate.entry",
+					site.index(), flagName, site.dimensionId(), site.x(), site.y(), site.z(), biomeLabel, status), false);
+		}
+		if (ctx.getSource().getEntity() instanceof ServerPlayer player) {
+			FlagChainMath.CompassResolution res = CompassTargetService.resolveFlagCompass(player);
+			if (res.status() == FlagChainMath.CompassResolution.Status.BEYOND_PORTAL) {
+				ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.compass.beyond_portal"), false);
+			} else if (res.status() == FlagChainMath.CompassResolution.Status.ALL_CAPTURED) {
+				ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.compass.all_captured"), false);
+			} else if (res.status() == FlagChainMath.CompassResolution.Status.TRACKING) {
+				ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.compass.tracking",
+						res.flagIndex(), res.x(), res.y(), res.z()), false);
+			}
+		}
+		return sites.size();
+	}
+
+	private static int flagGrant(CommandContext<CommandSourceStack> ctx, int flagIndex) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		FlagProgress.grantFlag(player, flagIndex);
+		Component flagName = Component.translatable(FlagDefinition.byIndex(flagIndex).nameKey());
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.flag.granted", flagIndex, flagName), false);
+		return 1;
+	}
+
+	private static int flagReset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		FlagProgress.resetAll(player);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.flag.reset"), false);
+		return 1;
+	}
+
+	private static int flagStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		int count = FlagProgress.countCaptured(player);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.flag.status.header", count, FlagDefinition.ALL.size()), false);
+		for (FlagDefinition def : FlagDefinition.ALL) {
+			boolean captured = FlagProgress.hasFlag(player, def.index());
+			boolean open = FlagProgress.canEnter(player, def.index());
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.flag.status.entry",
+					def.index(), Component.translatable(def.nameKey()),
+					Component.translatable(captured ? "mage_arena.command.flag.yes" : "mage_arena.command.flag.no"),
+					Component.translatable(open ? "mage_arena.command.flag.open" : "mage_arena.command.flag.locked")), false);
+		}
+		return 1;
+	}
+
+	private static int placePiece(CommandContext<CommandSourceStack> ctx, String piece) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		ServerLevel level = player.level();
+		BlockPos origin = player.blockPosition().offset(0, 0, 8);
+		long seed = level.getSeed() ^ origin.asLong();
+
+		if ("test_dungeon".equals(piece)) {
+			int ops = TestDungeonBuilder.schedule(level, origin, 1, seed, ms ->
+					player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms)));
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
+					piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
+			return 1;
+		}
+		if ("dead_forest_patch".equals(piece)) {
+			BuildBuffer buf = DeadForestTerraformer.generatePatch(level, player.blockPosition().offset(0, 0, 6), 14, seed);
+			int ops = PlacementScheduler.enqueue(piece, level, buf, ms ->
+					player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms)));
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
+					piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
+			return 1;
+		}
+
+		BuildBuffer buf = new BuildBuffer();
+		ProceduralBuilder b = new ProceduralBuilder(buf, seed);
+		Palette<net.minecraft.world.level.block.state.BlockState> stone = Palette.<net.minecraft.world.level.block.state.BlockState>builder()
+				.add(Blocks.STONE_BRICKS.defaultBlockState(), 5)
+				.add(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(), 2)
+				.add(Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3)
+				.build();
+		switch (piece) {
+			case "sphere" -> b.sphere(origin.above(5), 4, true, stone);
+			case "cylinder" -> b.cylinder(origin, 4, 8, true, stone);
+			case "arch" -> b.arch(origin, 5, 1, 2, false, stone);
+			case "spiral" -> b.spiral(origin, 3.5, 14, 2.5, stone);
+			default -> {
+				return 0;
+			}
+		}
+		int ops = PlacementScheduler.enqueue(piece, level, buf, ms ->
+				player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms)));
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
+				piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
+		return 1;
 	}
 }

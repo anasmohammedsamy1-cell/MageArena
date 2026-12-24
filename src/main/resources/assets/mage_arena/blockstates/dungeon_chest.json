@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "unlocked=false": { "model": "mage_arena:block/dungeon_chest" },
+    "unlocked=true": { "model": "mage_arena:block/dungeon_chest_unlocked" }
+  }
+}

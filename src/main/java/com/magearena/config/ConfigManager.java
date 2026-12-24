@@ -357,6 +357,34 @@ public final class ConfigManager {
 			TUNABLES.register("voice.spells." + spellId + ".threshold", "Keyword threshold for " + spellId + " (proposal)",
 					d.threshold, () -> spellOr(spellId, d).threshold);
 		}
+		TUNABLES.register("world.flagFirstMinDistance", "Min distance from spawn to Flag 1 (blocks)",
+				defaults.world.flagFirstMinDistance, () -> get().world.flagFirstMinDistance);
+		TUNABLES.register("world.flagFirstMaxDistance", "Max distance from spawn to Flag 1 (blocks)",
+				defaults.world.flagFirstMaxDistance, () -> get().world.flagFirstMaxDistance);
+		TUNABLES.register("world.flagSpacing", "Target spacing between consecutive flags (blocks)",
+				defaults.world.flagSpacing, () -> get().world.flagSpacing);
+		TUNABLES.register("world.flagSpacingVariance", "Seeded jitter on flag spacing (blocks)",
+				defaults.world.flagSpacingVariance, () -> get().world.flagSpacingVariance);
+		TUNABLES.register("world.netherFlagCount", "Number of flags placed in the Nether (1 or 2)",
+				defaults.world.netherFlagCount, () -> get().world.netherFlagCount);
+		TUNABLES.register("world.netherFlagMinDistance", "Min distance from Nether origin to a Nether flag (blocks)",
+				defaults.world.netherFlagMinDistance, () -> get().world.netherFlagMinDistance);
+		TUNABLES.register("world.netherFlagMaxDistance", "Max distance from Nether origin to a Nether flag (blocks)",
+				defaults.world.netherFlagMaxDistance, () -> get().world.netherFlagMaxDistance);
+		TUNABLES.register("world.biomeSearchRadius", "Biome suitability search radius around target (blocks)",
+				defaults.world.biomeSearchRadius, () -> get().world.biomeSearchRadius);
+		TUNABLES.register("world.biomeSearchStep", "Biome suitability horizontal search step (blocks)",
+				defaults.world.biomeSearchStep, () -> get().world.biomeSearchStep);
+		TUNABLES.register("world.dungeonResetMinutes", "Minutes an empty non-cleared dungeon waits before resetting",
+				defaults.world.dungeonResetMinutes, () -> get().world.dungeonResetMinutes);
+		TUNABLES.register("world.maxBlocksPerPlacementTick", "Max blocks placed per tick by the placement scheduler",
+				defaults.world.maxBlocksPerPlacementTick, () -> get().world.maxBlocksPerPlacementTick);
+		TUNABLES.register("world.flagRiseTicks", "Duration of Flag Altar rising animation (ticks)",
+				defaults.world.flagRiseTicks, () -> get().world.flagRiseTicks);
+		TUNABLES.register("world.dungeonDetectRadius", "Radius around dungeon center for player presence checks (blocks)",
+				defaults.world.dungeonDetectRadius, () -> get().world.dungeonDetectRadius);
+		TUNABLES.register("world.bossDefaultHpMultiplier", "Global multiplier for dungeon boss max HP",
+				defaults.world.bossDefaultHpMultiplier, () -> get().world.bossDefaultHpMultiplier);
 	}
 
 	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {

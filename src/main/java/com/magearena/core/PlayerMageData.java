@@ -84,6 +84,18 @@ public record PlayerMageData(
 		return withCounter(key, counter(key) + 1);
 	}
 
+	/** Copy with one flag progress entry updated. */
+	public PlayerMageData withFlagProgress(String flagKey, int stage) {
+		var next = new java.util.HashMap<>(flagProgress);
+		next.put(flagKey, Math.max(0, stage));
+		return new PlayerMageData(mana, learnedSpells, armorRankCache, next, wizardRank, relicSockets, advancementCounters);
+	}
+
+	/** Copy with all flag progress cleared (dev reset command). */
+	public PlayerMageData withoutFlags() {
+		return new PlayerMageData(mana, learnedSpells, armorRankCache, Map.of(), wizardRank, relicSockets, advancementCounters);
+	}
+
 	public PlayerMageData {
 		learnedSpells = Map.copyOf(learnedSpells);
 		flagProgress = Map.copyOf(flagProgress);

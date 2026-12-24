@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "mage_arena:block/talking_mirror" },
+    "facing=south": { "model": "mage_arena:block/talking_mirror", "y": 180 },
+    "facing=west":  { "model": "mage_arena:block/talking_mirror", "y": 270 },
+    "facing=east":  { "model": "mage_arena:block/talking_mirror", "y": 90 }
+  }
+}

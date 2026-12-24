@@ -104,6 +104,9 @@ public final class ConfigValidator {
 		if (c.voice.spells == null) {
 			c.voice.spells = MageArenaConfig.defaultSpells();
 		}
+		if (c.world == null) {
+			c.world = new MageArenaConfig.World();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -247,6 +250,22 @@ public final class ConfigValidator {
 			k.boost = clampDouble("voice.spells." + spellId + ".boost", k.boost, 0.0, 10.0, warnings);
 			k.threshold = clampDouble("voice.spells." + spellId + ".threshold", k.threshold, 0.0, 1.0, warnings);
 		}
+
+		MageArenaConfig.World w = c.world;
+		w.flagFirstMinDistance = clampDouble("world.flagFirstMinDistance", w.flagFirstMinDistance, 100.0, 20_000.0, warnings);
+		w.flagFirstMaxDistance = clampDouble("world.flagFirstMaxDistance", w.flagFirstMaxDistance, w.flagFirstMinDistance, 25_000.0, warnings);
+		w.flagSpacing = clampDouble("world.flagSpacing", w.flagSpacing, 200.0, 20_000.0, warnings);
+		w.flagSpacingVariance = clampDouble("world.flagSpacingVariance", w.flagSpacingVariance, 0.0, 2_000.0, warnings);
+		w.netherFlagCount = clampInt("world.netherFlagCount", w.netherFlagCount, 1, 2, warnings);
+		w.netherFlagMinDistance = clampDouble("world.netherFlagMinDistance", w.netherFlagMinDistance, 100.0, 10_000.0, warnings);
+		w.netherFlagMaxDistance = clampDouble("world.netherFlagMaxDistance", w.netherFlagMaxDistance, w.netherFlagMinDistance, 12_000.0, warnings);
+		w.biomeSearchRadius = clampInt("world.biomeSearchRadius", w.biomeSearchRadius, 64, 8_192, warnings);
+		w.biomeSearchStep = clampInt("world.biomeSearchStep", w.biomeSearchStep, 8, 256, warnings);
+		w.dungeonResetMinutes = clampInt("world.dungeonResetMinutes", w.dungeonResetMinutes, 1, 240, warnings);
+		w.maxBlocksPerPlacementTick = clampInt("world.maxBlocksPerPlacementTick", w.maxBlocksPerPlacementTick, 16, 4_096, warnings);
+		w.flagRiseTicks = clampInt("world.flagRiseTicks", w.flagRiseTicks, 10, 400, warnings);
+		w.dungeonDetectRadius = clampDouble("world.dungeonDetectRadius", w.dungeonDetectRadius, 8.0, 128.0, warnings);
+		w.bossDefaultHpMultiplier = clampDouble("world.bossDefaultHpMultiplier", w.bossDefaultHpMultiplier, 0.25, 4.0, warnings);
 		return warnings;
 	}
 

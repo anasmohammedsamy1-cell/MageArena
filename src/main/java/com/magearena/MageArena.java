@@ -16,8 +16,13 @@ import com.magearena.spell.fireball.FireBallSpell;
 import com.magearena.spell.missile.MagicMissileSpell;
 import com.magearena.spell.missile.MissileManager;
 import com.magearena.core.PlayerMana;
+import com.magearena.items.DungeonItems;
 import com.magearena.items.FireBallVisualItems;
 import com.magearena.items.SpellBook;
+import com.magearena.block.MageBlocks;
+import com.magearena.world.build.PlacementScheduler;
+import com.magearena.world.dungeon.DungeonEngine;
+import com.magearena.world.flag.FlagChainService;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.api.ModInitializer;
@@ -47,6 +52,8 @@ public final class MageArena implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(OpenBookTuningPayload.TYPE, OpenBookTuningPayload.CODEC);
 		SpellBook.register();
 		FireBallVisualItems.register();
+		MageBlocks.register();
+		DungeonItems.register();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
 				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));
@@ -65,11 +72,14 @@ public final class MageArena implements ModInitializer {
 		});
 		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
 				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos()));
+		ServerLifecycleEvents.SERVER_STARTED.register(FlagChainService::ensureInitialized);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			BookDynamicLight.clearAll(server);
 			ProjectileDynamicLight.clearAll(server);
 			MissileManager.clear();
 			FireBallManager.clear(server);
+			PlacementScheduler.clear();
+			DungeonEngine.clearTransientVisuals();
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
 				ConfigManager.tunables().size(), SpellRegistry.all().size());
@@ -78,6 +88,8 @@ public final class MageArena implements ModInitializer {
 	private static void onServerTick(MinecraftServer server) {
 		MissileManager.tick(server);
 		FireBallManager.tick(server);
+		PlacementScheduler.tick(server);
+		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {
 			BookDynamicLight.tick(server);
 		}
@@ -93,5 +105,6 @@ public final class MageArena implements ModInitializer {
 			}
 		}
 		TempBlocks.tick(server);
+		DungeonEngine.tick(server);
 	}
 }
