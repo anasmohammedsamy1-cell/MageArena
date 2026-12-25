@@ -39,6 +39,7 @@ public final class DragonsBreathManager {
 
 	private static final List<BreathStream> STREAMS = new ArrayList<>();
 	private static final List<BreathCloud> CLOUDS = new ArrayList<>();
+	private static int coneFxEventCount = 0;
 
 	private DragonsBreathManager() {
 	}
@@ -51,9 +52,15 @@ public final class DragonsBreathManager {
 		return CLOUDS.size();
 	}
 
+	/** Lightweight counter of emitted BREATH_CONE FX events (for automated verification without log spam). */
+	public static int coneFxEventCount() {
+		return coneFxEventCount;
+	}
+
 	public static void clear() {
 		STREAMS.clear();
 		CLOUDS.clear();
+		coneFxEventCount = 0;
 	}
 
 	public static void forgetPlayer(UUID playerId) {
@@ -114,6 +121,9 @@ public final class DragonsBreathManager {
 			stream.lastOrigin = caster.getEyePosition();
 			stream.lastDir = normalizeOrForward(caster.getLookAngle());
 
+			if (stream.elapsedTicks % DragonsBreathMath.CONE_FX_INTERVAL_TICKS == 0) {
+				emitConeFx(world, stream, false);
+			}
 			if (stream.elapsedTicks % stream.tickInterval == 0) {
 				pulseStream(world, caster, stream, false);
 			}
@@ -144,10 +154,26 @@ public final class DragonsBreathManager {
 		}
 	}
 
+	private static void emitConeFx(ServerLevel world, BreathStream stream, boolean withSound) {
+		Vec3 origin = stream.lastOrigin;
+		Vec3 dir = stream.lastDir;
+		double[] fxOrigin = DragonsBreathMath.coneFxOrigin(
+				origin.x, origin.y, origin.z,
+				dir.x, dir.y, dir.z,
+				DragonsBreathMath.CONE_FX_FORWARD_OFFSET,
+				DragonsBreathMath.CONE_FX_DOWN_OFFSET);
+		FxSync.sendBreathCone(world, stream.level.number(),
+				new Vec3(fxOrigin[0], fxOrigin[1], fxOrigin[2]),
+				dir.scale(stream.range), withSound);
+		coneFxEventCount++;
+	}
+
 	private static void pulseStream(ServerLevel world, ServerPlayer caster, BreathStream stream, boolean withSound) {
 		Vec3 origin = stream.lastOrigin;
 		Vec3 dir = stream.lastDir;
-		FxSync.sendBreathCone(world, stream.level.number(), origin, dir.scale(stream.range), withSound);
+		if (withSound) {
+			emitConeFx(world, stream, true);
+		}
 
 		if (stream.damagePerPulse <= 0.0F) {
 			return;

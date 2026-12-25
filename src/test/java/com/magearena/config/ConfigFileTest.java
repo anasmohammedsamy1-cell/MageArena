@@ -58,4 +58,44 @@ class ConfigFileTest {
 		assertEquals(0.15, fireBall.get("threshold").getAsDouble(), 1e-6, "the file must show the value in use");
 		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, voice.get("voiceDefaultsVersion").getAsInt());
 	}
+
+	@Test
+	void legacyPixieDustHoverConfigMigratesToTenSecondMobilityWithoutClampingOrOverwritingCustomValues() throws IOException {
+		Path file = dir.resolve("legacy_pixie.json");
+		Files.writeString(file, """
+				{
+				  "schemaVersion": 1,
+				  "mana": {"regenPerSecond": 9},
+				  "spells": {
+				    "dragonsBreath": {"totalDamage": 14.0},
+				    "pixieDust": {
+				      "buffSecondsLevel1": 8.0,
+				      "hoverSeconds": 3.0,
+				      "maxHoverSeconds": 4.0
+				    }
+				  }
+				}
+				""");
+
+		ConfigManager.load(file);
+
+		MageArenaConfig c = ConfigManager.get();
+		assertEquals(10.0, c.spells.pixieDust.mobilityDurationSeconds, 1e-6);
+		assertEquals(0.5, c.spells.pixieDust.flightSpeedMultiplier, 1e-6);
+		assertEquals(3.0, c.spells.pixieDust.groundSpeedMultiplier, 1e-6);
+		assertEquals(ConfigValidator.PIXIE_DEFAULTS_VERSION, c.spells.pixieDust.pixieDefaultsVersion);
+
+		// Unrelated custom settings must remain untouched.
+		assertEquals(9, c.mana.regenPerSecond);
+		assertEquals(14.0, c.spells.dragonsBreath.totalDamage, 1e-6);
+		assertEquals(8.0, c.spells.pixieDust.buffSecondsLevel1, 1e-6);
+
+		// Saved file must now record the new mobility tunables so subsequent loads use them directly.
+		JsonObject pixie = JsonParser.parseString(Files.readString(file))
+				.getAsJsonObject().getAsJsonObject("spells").getAsJsonObject("pixieDust");
+		assertEquals(10.0, pixie.get("mobilityDurationSeconds").getAsDouble(), 1e-6);
+		assertEquals(0.5, pixie.get("flightSpeedMultiplier").getAsDouble(), 1e-6);
+		assertEquals(3.0, pixie.get("groundSpeedMultiplier").getAsDouble(), 1e-6);
+		assertEquals(ConfigValidator.PIXIE_DEFAULTS_VERSION, pixie.get("pixieDefaultsVersion").getAsInt());
+	}
 }

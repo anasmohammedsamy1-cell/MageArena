@@ -1,9 +1,11 @@
 package com.magearena.spell.pixie;
 
+import com.magearena.MageArena;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.net.FxSync;
 import com.magearena.spell.SpellLevel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +15,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
@@ -26,27 +31,61 @@ import java.util.UUID;
 
 /**
  * Server-authoritative manager for Pixie Dust buffs, hostile blinding, ally healing trails (II+),
- * and controlled hover (III) with guaranteed gravity/movement restoration on exit (S07, spec 05 / 06).
+ * and Level III 10-second dual-mode mobility (directional 0.5x airborne flight / Speed-I-compensated
+ * 3.0x grounded speed) with guaranteed restoration on every exit path (S07, spec 05 / 06).
  */
 public final class PixieDustManager {
-	private static final int HOVER_FX_INTERVAL = 4;
+	private static final int MOBILITY_FX_INTERVAL = 4;
+	private static final double DEFAULT_BASE_MOVEMENT_SPEED = 0.1;
 
-	private static final Map<UUID, HoverState> HOVERS = new HashMap<>();
+	/** Transient modifier applied ONLY while grounded during Level III mobility; never saved to NBT. */
+	public static final Identifier GROUND_SPEED_MODIFIER_ID =
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "pixie_dust_ground_speed");
+
+	private static final Map<UUID, MobilityState> MOBILITY = new HashMap<>();
 	private static final Map<UUID, TrailState> TRAILS = new HashMap<>();
 
 	private PixieDustManager() {
 	}
 
+	public static int activeMobilityCount() {
+		return MOBILITY.size();
+	}
+
+	/** @deprecated Use {@link #activeMobilityCount()}. */
+	@Deprecated
 	public static int activeHoverCount() {
-		return HOVERS.size();
+		return activeMobilityCount();
 	}
 
 	public static int activeTrailCount() {
 		return TRAILS.size();
 	}
 
+	public static boolean isMobilityActive(UUID playerId) {
+		return playerId != null && MOBILITY.containsKey(playerId);
+	}
+
+	/** @deprecated Use {@link #isMobilityActive(UUID)}. */
+	@Deprecated
 	public static boolean isHovering(UUID playerId) {
-		return playerId != null && HOVERS.containsKey(playerId);
+		return isMobilityActive(playerId);
+	}
+
+	public static boolean isFlying(UUID playerId) {
+		if (playerId == null) {
+			return false;
+		}
+		MobilityState state = MOBILITY.get(playerId);
+		return state != null && state.airborneMode;
+	}
+
+	public static int remainingMobilityTicks(UUID playerId) {
+		if (playerId == null) {
+			return 0;
+		}
+		MobilityState state = MOBILITY.get(playerId);
+		return state != null ? state.remainingTicks : 0;
 	}
 
 	/** Casts Pixie Dust on the server thread. */
@@ -82,27 +121,28 @@ public final class PixieDustManager {
 			));
 		}
 
-		// Level III: controlled hover (gravity off safely, hard-capped duration).
-		if (PixieDustMath.grantsHover(level)) {
-			HoverState existing = HOVERS.get(caster.getUUID());
+		// Level III: 10-second dual-mode mobility (0.5x directional flight airborne, 3.0x speed grounded).
+		if (PixieDustMath.grantsMobility(level)) {
+			MobilityState existing = MOBILITY.get(caster.getUUID());
 			boolean originalNoGravity = PixieDustMath.effectiveOriginalNoGravity(
 					caster.isNoGravity(), existing != null ? existing.originalNoGravity : null);
-			int hoverTicks = PixieDustMath.hoverDurationTicks(cfg);
-			caster.setNoGravity(true);
-			caster.resetFallDistance();
-			HOVERS.put(caster.getUUID(), new HoverState(
+			int durationTicks = PixieDustMath.mobilityDurationTicks(cfg);
+			MobilityState state = new MobilityState(
 					world.dimension(),
-					hoverTicks,
+					durationTicks,
 					originalNoGravity,
-					0
-			));
+					0,
+					!caster.onGround()
+			);
+			MOBILITY.put(caster.getUUID(), state);
+			applyMobilityMode(caster, state, cfg);
 		}
 
 		FxSync.sendPixieBurst(world, level.number(), caster.position().add(0.0, 1.0, 0.0));
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (HOVERS.isEmpty() && TRAILS.isEmpty()) {
+		if (MOBILITY.isEmpty() && TRAILS.isEmpty()) {
 			return;
 		}
 		MageArenaConfig.PixieDust cfg = ConfigManager.get().spells.pixieDust;
@@ -130,74 +170,119 @@ public final class PixieDustManager {
 			}
 		}
 
-		Iterator<Map.Entry<UUID, HoverState>> hit = HOVERS.entrySet().iterator();
-		while (hit.hasNext()) {
-			Map.Entry<UUID, HoverState> entry = hit.next();
+		Iterator<Map.Entry<UUID, MobilityState>> mit = MOBILITY.entrySet().iterator();
+		while (mit.hasNext()) {
+			Map.Entry<UUID, MobilityState> entry = mit.next();
 			UUID playerId = entry.getKey();
-			HoverState hover = entry.getValue();
+			MobilityState state = entry.getValue();
 			ServerPlayer caster = server.getPlayerList().getPlayer(playerId);
 			if (caster == null) {
-				hit.remove();
+				mit.remove();
 				continue;
 			}
-			if (!caster.isAlive() || caster.isRemoved() || caster.level().dimension() != hover.dimension) {
-				restoreHover(caster, hover, cfg, false);
-				hit.remove();
+			if (!caster.isAlive() || caster.isRemoved() || caster.level().dimension() != state.dimension) {
+				restoreMobility(caster, state, cfg, false);
+				mit.remove();
 				continue;
 			}
-			hover.remainingTicks--;
-			hover.elapsedTicks++;
-			caster.setNoGravity(true);
-			caster.resetFallDistance();
-
-			Vec3 vel = caster.getDeltaMovement();
-			double targetVy = caster.getXRot() < -20.0F ? cfg.hoverUpwardSpeed : Math.max(-0.02, vel.y * 0.5);
-			double[] clamped = PixieDustMath.clampHoverVelocity(
-					vel.x, targetVy, vel.z, cfg.hoverMaxHorizontalSpeed, cfg.hoverUpwardSpeed);
-			caster.setDeltaMovement(clamped[0], clamped[1], clamped[2]);
-			caster.syncVelocity = true;
-
-			if (hover.elapsedTicks % HOVER_FX_INTERVAL == 0) {
+			state.remainingTicks--;
+			state.elapsedTicks++;
+			if (state.remainingTicks <= 0) {
+				restoreMobility(caster, state, cfg, true);
+				mit.remove();
+				continue;
+			}
+			applyMobilityMode(caster, state, cfg);
+			if (state.airborneMode && state.elapsedTicks % MOBILITY_FX_INTERVAL == 0) {
 				FxSync.sendPixieHover((ServerLevel) caster.level(), 3, caster.position().add(0.0, 0.25, 0.0));
-			}
-			if (hover.remainingTicks <= 0) {
-				restoreHover(caster, hover, cfg, true);
-				hit.remove();
 			}
 		}
 	}
 
-	/** Restores gravity/trail state for a single player (logout, death, respawn, dimension change). */
+	/** Restores gravity, ground speed modifier, and trail state for a single player. */
 	public static void endForPlayer(ServerPlayer player, boolean grantSafeFall) {
 		if (player == null) {
 			return;
 		}
 		UUID id = player.getUUID();
 		TRAILS.remove(id);
-		HoverState hover = HOVERS.remove(id);
-		if (hover != null) {
-			restoreHover(player, hover, ConfigManager.get().spells.pixieDust, grantSafeFall);
+		MobilityState state = MOBILITY.remove(id);
+		if (state != null) {
+			restoreMobility(player, state, ConfigManager.get().spells.pixieDust, grantSafeFall);
+		} else {
+			removeGroundSpeedModifier(player);
 		}
 	}
 
-	/** Clears all active hovers and trails and restores every online player's gravity flag. */
+	/** Clears all active mobility/trail states and restores every online player's gravity & speed modifier. */
 	public static void clear(MinecraftServer server) {
 		if (server != null) {
 			MageArenaConfig.PixieDust cfg = ConfigManager.get().spells.pixieDust;
-			for (Map.Entry<UUID, HoverState> entry : HOVERS.entrySet()) {
+			for (Map.Entry<UUID, MobilityState> entry : MOBILITY.entrySet()) {
 				ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 				if (player != null) {
-					restoreHover(player, entry.getValue(), cfg, true);
+					restoreMobility(player, entry.getValue(), cfg, true);
 				}
 			}
 		}
-		HOVERS.clear();
+		MOBILITY.clear();
 		TRAILS.clear();
 	}
 
-	private static void restoreHover(ServerPlayer player, HoverState hover,
+	private static void applyMobilityMode(ServerPlayer player, MobilityState state, MageArenaConfig.PixieDust cfg) {
+		boolean airborne = !player.onGround();
+		state.airborneMode = airborne;
+		if (airborne) {
+			// Airborne: directional 3D flight at flightSpeedMultiplier * vanilla walk baseline.
+			removeGroundSpeedModifier(player);
+			player.setNoGravity(true);
+			player.resetFallDistance();
+			double baseAttr = baseMovementSpeed(player);
+			Vec3 look = player.getLookAngle();
+			double[] vel = PixieDustMath.flightVelocity(
+					look.x, look.y, look.z, baseAttr, cfg.flightSpeedMultiplier);
+			player.setDeltaMovement(vel[0], vel[1], vel[2]);
+			player.syncVelocity = true;
+		} else {
+			// Grounded: normal gravity/jump/WASD input, Speed-I-compensated 3.0x movement speed modifier.
+			player.setNoGravity(state.originalNoGravity);
+			player.resetFallDistance();
+			applyGroundSpeedModifier(player, cfg);
+		}
+	}
+
+	private static void applyGroundSpeedModifier(ServerPlayer player, MageArenaConfig.PixieDust cfg) {
+		AttributeInstance attr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		if (attr == null) {
+			return;
+		}
+		// Remove our own modifier FIRST so we never compound across ticks and always measure Speed I cleanly.
+		attr.removeModifier(GROUND_SPEED_MODIFIER_ID);
+		double base = attr.getBaseValue();
+		double currentWithoutOurs = attr.getValue();
+		double amount = PixieDustMath.groundSpeedModifierAmount(base, currentWithoutOurs, cfg.groundSpeedMultiplier);
+		if (Math.abs(amount) > 1e-6) {
+			attr.addTransientModifier(new AttributeModifier(
+					GROUND_SPEED_MODIFIER_ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+		}
+	}
+
+	private static void removeGroundSpeedModifier(ServerPlayer player) {
+		AttributeInstance attr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		if (attr != null) {
+			attr.removeModifier(GROUND_SPEED_MODIFIER_ID);
+		}
+	}
+
+	private static double baseMovementSpeed(ServerPlayer player) {
+		AttributeInstance attr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		return attr != null ? attr.getBaseValue() : DEFAULT_BASE_MOVEMENT_SPEED;
+	}
+
+	private static void restoreMobility(ServerPlayer player, MobilityState state,
 			MageArenaConfig.PixieDust cfg, boolean grantSafeFall) {
-		player.setNoGravity(hover.originalNoGravity);
+		removeGroundSpeedModifier(player);
+		player.setNoGravity(state.originalNoGravity);
 		player.resetFallDistance();
 		if (grantSafeFall && player.isAlive()) {
 			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, PixieDustMath.safeFallTicks(cfg), 0));
@@ -233,17 +318,20 @@ public final class PixieDustManager {
 		return false;
 	}
 
-	private static final class HoverState {
+	private static final class MobilityState {
 		final ResourceKey<Level> dimension;
 		int remainingTicks;
 		final boolean originalNoGravity;
 		int elapsedTicks;
+		boolean airborneMode;
 
-		HoverState(ResourceKey<Level> dimension, int remainingTicks, boolean originalNoGravity, int elapsedTicks) {
+		MobilityState(ResourceKey<Level> dimension, int remainingTicks, boolean originalNoGravity,
+				int elapsedTicks, boolean airborneMode) {
 			this.dimension = dimension;
 			this.remainingTicks = remainingTicks;
 			this.originalNoGravity = originalNoGravity;
 			this.elapsedTicks = elapsedTicks;
+			this.airborneMode = airborneMode;
 		}
 	}
 

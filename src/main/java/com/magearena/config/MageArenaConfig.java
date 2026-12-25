@@ -307,15 +307,27 @@ public final class MageArenaConfig {
 		public int trailIntervalTicks = 10;
 		/** Level II+ trail duration in seconds. Proposal. */
 		public double trailDurationSeconds = 10.0;
-		/** Level III controlled hover duration in seconds (spec 05: 3 s). */
+		/** Version of Pixie Dust Level III defaults (1 = 10 s dual-mode mobility). Older files trigger migration. */
+		public int pixieDefaultsVersion = 0;
+		/** Level III dual-mode mobility duration in seconds (10 s = 200 ticks). */
+		public double mobilityDurationSeconds = 10.0;
+		/** Level III airborne directional flight speed relative to normal vanilla walking speed baseline (0.5x). */
+		public double flightSpeedMultiplier = 0.5;
+		/** Level III grounded walking speed relative to normal vanilla walking speed baseline (3.0x, Speed I compensated). */
+		public double groundSpeedMultiplier = 3.0;
+		/** @deprecated Legacy hover field kept for old JSON compatibility; no longer governs Level III. */
+		@Deprecated
 		public double hoverSeconds = 3.0;
-		/** Hard cap on hover duration in seconds (anti-exploit). */
+		/** @deprecated Legacy hover cap kept for old JSON compatibility; does not clamp mobilityDurationSeconds. */
+		@Deprecated
 		public double maxHoverSeconds = 4.0;
-		/** Controlled vertical climb speed while holding jump during hover (blocks/tick). Proposal. */
+		/** @deprecated Legacy hover climb speed kept for old JSON compatibility. */
+		@Deprecated
 		public double hoverUpwardSpeed = 0.06;
-		/** Maximum horizontal velocity allowed during hover (blocks/tick, anti-exploit). Proposal. */
+		/** @deprecated Legacy hover horizontal clamp kept for old JSON compatibility. */
+		@Deprecated
 		public double hoverMaxHorizontalSpeed = 0.45;
-		/** Safe Slow Falling duration granted whenever hover ends (seconds). Proposal. */
+		/** Safe Slow Falling duration granted whenever Level III mobility ends (seconds). Proposal. */
 		public double safeFallSeconds = 4.0;
 	}
 

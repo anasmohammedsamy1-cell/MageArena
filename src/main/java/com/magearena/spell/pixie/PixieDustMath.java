@@ -9,6 +9,12 @@ import com.magearena.spell.SpellLevel;
  */
 public final class PixieDustMath {
 	private static final int TICKS_PER_SECOND = 20;
+	/**
+	 * Vanilla horizontal walking speed (~4.317 blocks/s = 0.21585 blocks/tick) divided by the default
+	 * {@code Attributes.MOVEMENT_SPEED} base value (0.1). Multiplying any entity's base movement speed attribute
+	 * by this constant yields its true vanilla walking speed baseline in blocks/tick.
+	 */
+	public static final double VANILLA_WALK_BLOCKS_PER_TICK_PER_ATTR = 2.1585;
 
 	private PixieDustMath() {
 	}
@@ -33,12 +39,24 @@ public final class PixieDustMath {
 		return level == SpellLevel.II || level == SpellLevel.III;
 	}
 
-	/** Whether the spell level grants controlled hover (III only). */
-	public static boolean grantsHover(SpellLevel level) {
+	/** Whether the spell level grants Level III dual-mode mobility (10 s flight + 3x ground speed). */
+	public static boolean grantsMobility(SpellLevel level) {
 		return level == SpellLevel.III;
 	}
 
-	/** Hover duration in ticks, strictly clamped to {@code maxHoverSeconds} (anti-exploit). */
+	/** @deprecated Use {@link #grantsMobility(SpellLevel)}. */
+	@Deprecated
+	public static boolean grantsHover(SpellLevel level) {
+		return grantsMobility(level);
+	}
+
+	/** Level III dual-mode mobility duration in ticks (default 10.0 s = 200 ticks, independent of legacy maxHoverSeconds). */
+	public static int mobilityDurationTicks(MageArenaConfig.PixieDust cfg) {
+		return Math.max(1, (int) Math.round(Math.max(0.0, cfg.mobilityDurationSeconds) * TICKS_PER_SECOND));
+	}
+
+	/** @deprecated Legacy hover duration helper kept only for backward compatibility. */
+	@Deprecated
 	public static int hoverDurationTicks(MageArenaConfig.PixieDust cfg) {
 		double capped = Math.max(0.0, Math.min(cfg.hoverSeconds, cfg.maxHoverSeconds));
 		return Math.max(1, (int) Math.round(capped * TICKS_PER_SECOND));
@@ -49,15 +67,62 @@ public final class PixieDustMath {
 		return Math.max(1, (int) Math.round(cfg.trailDurationSeconds * TICKS_PER_SECOND));
 	}
 
-	/** Safe Slow Falling ticks applied after hover ends so the caster never takes sudden fall damage. */
+	/** Safe Slow Falling ticks applied after mobility ends so the caster never takes sudden fall damage. */
 	public static int safeFallTicks(MageArenaConfig.PixieDust cfg) {
 		return Math.max(1, (int) Math.round(cfg.safeFallSeconds * TICKS_PER_SECOND));
 	}
 
+	/** Normalizes a full 3D look vector (including pitch); falls back to +Z if degenerate. */
+	public static double[] normalizedLookVector(double dx, double dy, double dz) {
+		double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (len < 1e-6) {
+			return new double[]{0.0, 0.0, 1.0};
+		}
+		return new double[]{dx / len, dy / len, dz / len};
+	}
+
+	/** Computes directional flight speed in blocks/tick relative to the player's vanilla base movement speed attribute. */
+	public static double flightSpeedBlocksPerTick(double vanillaBaseAttrSpeed, double flightSpeedMultiplier) {
+		double baseWalk = Math.max(0.0, vanillaBaseAttrSpeed) * VANILLA_WALK_BLOCKS_PER_TICK_PER_ATTR;
+		return baseWalk * Math.max(0.0, flightSpeedMultiplier);
+	}
+
 	/**
-	 * Clamps horizontal velocity components to {@code maxHorizontalSpeed} while preventing flight speed exploits,
-	 * and caps vertical velocity to a gentle hover range.
+	 * Computes the exact non-compounding 3D velocity vector for Level III airborne directional flight.
+	 * Uses the normalized look vector (including pitch), so diagonals never move faster than axial flight.
 	 */
+	public static double[] flightVelocity(
+			double lookX, double lookY, double lookZ,
+			double vanillaBaseAttrSpeed, double flightSpeedMultiplier) {
+		double[] dir = normalizedLookVector(lookX, lookY, lookZ);
+		double speed = flightSpeedBlocksPerTick(vanillaBaseAttrSpeed, flightSpeedMultiplier);
+		return new double[]{dir[0] * speed, dir[1] * speed, dir[2] * speed};
+	}
+
+	/**
+	 * Computes the {@code ADD_MULTIPLIED_TOTAL} modifier amount on {@code Attributes.MOVEMENT_SPEED} so that
+	 * the player's effective ground speed equals {@code targetGroundMultiplier * vanillaBaseAttrSpeed} WITHOUT
+	 * accidentally stacking on top of Speed I (1.2x) or other active speed effects.
+	 *
+	 * <p>Callers must remove the Pixie Dust modifier BEFORE reading {@code currentAttrWithoutOurs}.
+	 * Returns {@code 0.0} when already at or above the target multiplier.
+	 */
+	public static double groundSpeedModifierAmount(
+			double vanillaBaseAttrSpeed, double currentAttrWithoutOurs, double targetGroundMultiplier) {
+		if (vanillaBaseAttrSpeed <= 1e-6 || currentAttrWithoutOurs <= 1e-6) {
+			return 0.0;
+		}
+		double effectMult = currentAttrWithoutOurs / vanillaBaseAttrSpeed;
+		if (effectMult <= 1e-6 || effectMult >= targetGroundMultiplier) {
+			return 0.0;
+		}
+		return (targetGroundMultiplier / effectMult) - 1.0;
+	}
+
+	/**
+	 * @deprecated Legacy hover velocity clamp kept for backward compatibility.
+	 */
+	@Deprecated
 	public static double[] clampHoverVelocity(double vx, double vy, double vz,
 			double maxHorizontalSpeed, double maxUpwardSpeed) {
 		double hMax = Math.max(0.0, maxHorizontalSpeed);
@@ -74,7 +139,7 @@ public final class PixieDustMath {
 		return new double[]{outX, outY, outZ};
 	}
 
-	/** Preserves the player's true pre-hover {@code noGravity} flag even when Pixie Dust is recast mid-hover. */
+	/** Preserves the player's true pre-ability {@code noGravity} flag even when Pixie Dust is recast mid-flight. */
 	public static boolean effectiveOriginalNoGravity(boolean currentEntityNoGravity, Boolean existingSavedFlag) {
 		return existingSavedFlag != null ? existingSavedFlag : currentEntityNoGravity;
 	}

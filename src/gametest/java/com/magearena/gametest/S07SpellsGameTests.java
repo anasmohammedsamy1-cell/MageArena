@@ -12,6 +12,7 @@ import com.magearena.spell.SpellLevel;
 import com.magearena.spell.breath.DragonsBreathManager;
 import com.magearena.spell.breath.DragonsBreathSpell;
 import com.magearena.spell.pixie.PixieDustManager;
+import com.magearena.spell.pixie.PixieDustMath;
 import com.magearena.spell.pixie.PixieDustSpell;
 import com.magearena.spell.polymorph.PolymorphManager;
 import com.magearena.spell.polymorph.PolymorphSpell;
@@ -22,6 +23,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -87,6 +89,8 @@ public class S07SpellsGameTests {
 			}
 			h.assertTrue(DragonsBreathManager.activeStreamCount() == 0, "Stream must end after duration");
 			h.assertTrue(DragonsBreathManager.activeCloudCount() == 1, "Lingering cloud must spawn at end of stream");
+			h.assertTrue(DragonsBreathManager.coneFxEventCount() >= 30,
+					"Level III 4s breath stream must emit continuous BREATH_CONE FX events every 2 ticks");
 
 			// Move a fresh zombie into the lingering pool and confirm damage over time.
 			Zombie poolVictim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
@@ -129,26 +133,78 @@ public class S07SpellsGameTests {
 			}
 			h.assertTrue(ally.getHealth() > 10.0F, "Level II healing trail must heal nearby ally");
 
-			// Level III: hover disables gravity safely, recast preserves original false, expiry restores false.
-			caster.setNoGravity(false);
-			PixieDustManager.cast(caster, SpellLevel.III);
-			h.assertTrue(caster.isNoGravity(), "Level III must disable gravity during hover");
-			h.assertTrue(PixieDustManager.isHovering(caster.getUUID()), "Hover state must be active");
+			// Level III: 10 s (200 tick) dual-mode mobility (0.5x airborne directional flight, 3.0x grounded speed).
+			var moveAttr = caster.getAttribute(Attributes.MOVEMENT_SPEED);
+			double baseSpeed = moveAttr != null ? moveAttr.getBaseValue() : 0.1;
+			double expectedFlight = PixieDustMath.flightSpeedBlocksPerTick(
+					baseSpeed, ConfigManager.get().spells.pixieDust.flightSpeedMultiplier);
+			int mobilityTicks = PixieDustMath.mobilityDurationTicks(ConfigManager.get().spells.pixieDust);
+			h.assertTrue(mobilityTicks == 200, "Default Level III mobility duration must be 200 ticks (10 s)");
 
-			// Recast mid-hover must NOT capture true as the original gravity flag.
+			// Start airborne: disables gravity, sets normalized 3D flight velocity along pitch.
+			caster.setNoGravity(false);
+			caster.setOnGround(false);
+			caster.setXRot(-90.0F); // looking straight up
 			PixieDustManager.cast(caster, SpellLevel.III);
-			int hoverTicks = (int) Math.round(ConfigManager.get().spells.pixieDust.hoverSeconds * 20.0);
-			for (int i = 0; i < hoverTicks + 5; i++) {
+			h.assertTrue(PixieDustManager.isMobilityActive(caster.getUUID()), "Mobility state must be active");
+			h.assertTrue(PixieDustManager.isFlying(caster.getUUID()), "Airborne caster must be in flight mode");
+			h.assertTrue(caster.isNoGravity(), "Level III flight must disable gravity while airborne");
+			h.assertTrue(caster.getDeltaMovement().y > expectedFlight * 0.9,
+					"Looking up while airborne must fly upward at ~0.5x vanilla baseline");
+			h.assertTrue(moveAttr == null || moveAttr.getModifier(PixieDustManager.GROUND_SPEED_MODIFIER_ID) == null,
+					"Grounded speed modifier must NOT be active while airborne");
+
+			// Change pitch down: flight velocity must immediately follow downward look vector.
+			caster.setXRot(90.0F);
+			PixieDustManager.tick(level.getServer());
+			h.assertTrue(caster.getDeltaMovement().y < -expectedFlight * 0.9,
+					"Looking down while airborne must immediately fly downward");
+
+			// Land on ground: seamlessly switches to normal gravity + exact 3.0x speed (Speed I accounted for).
+			caster.setOnGround(true);
+			PixieDustManager.tick(level.getServer());
+			h.assertTrue(!PixieDustManager.isFlying(caster.getUUID()), "Grounded caster must switch out of flight mode");
+			h.assertTrue(!caster.isNoGravity(), "Gravity must be restored while grounded");
+			h.assertTrue(moveAttr != null && Math.abs(moveAttr.getValue() - (baseSpeed * 3.0)) < 1e-3,
+					"Grounded movement speed must equal 3.0x vanilla baseline (Speed I must not stack on top)");
+
+			// Walk off ledge / jump again: seamlessly re-enters flight and removes ground modifier.
+			caster.setOnGround(false);
+			caster.setXRot(0.0F);
+			caster.setYRot(-90.0F); // +X
+			PixieDustManager.tick(level.getServer());
+			h.assertTrue(PixieDustManager.isFlying(caster.getUUID()), "Leaving ground must resume flight mode");
+			h.assertTrue(caster.isNoGravity(), "Gravity must disable again when resuming flight");
+			h.assertTrue(caster.getDeltaMovement().x > expectedFlight * 0.9,
+					"Horizontal flight must follow look direction at ~0.5x vanilla baseline");
+			h.assertTrue(moveAttr == null || moveAttr.getModifier(PixieDustManager.GROUND_SPEED_MODIFIER_ID) == null,
+					"Grounded speed modifier must be removed when re-entering flight");
+
+			// Recast mid-flight must NOT capture true as the original gravity flag, and refreshes to 200 ticks.
+			PixieDustManager.cast(caster, SpellLevel.III);
+			h.assertTrue(PixieDustManager.remainingMobilityTicks(caster.getUUID()) == mobilityTicks,
+					"Recasting must refresh mobility duration to full 200 ticks");
+			for (int i = 0; i < mobilityTicks - 1; i++) {
 				PixieDustManager.tick(level.getServer());
 			}
-			h.assertTrue(!PixieDustManager.isHovering(caster.getUUID()), "Hover must expire after capped duration");
-			h.assertTrue(!caster.isNoGravity(), "Gravity must be restored after hover ends (even after recast)");
+			h.assertTrue(PixieDustManager.isMobilityActive(caster.getUUID()),
+					"Mobility must still be active on tick 199");
+			PixieDustManager.tick(level.getServer());
+			h.assertTrue(!PixieDustManager.isMobilityActive(caster.getUUID()),
+					"Mobility must expire cleanly after exactly 200 ticks");
+			h.assertTrue(!caster.isNoGravity(), "Gravity must be restored after expiry (even after recast)");
+			h.assertTrue(moveAttr == null || moveAttr.getModifier(PixieDustManager.GROUND_SPEED_MODIFIER_ID) == null,
+					"Speed modifier must be removed after expiry");
 
-			// Explicit cleanup (logout / respawn / dim change / server stop) must restore gravity immediately.
+			// Explicit cleanup (logout / respawn / dim change / server stop) must restore both gravity and speed.
+			caster.setOnGround(true);
 			PixieDustManager.cast(caster, SpellLevel.III);
-			h.assertTrue(caster.isNoGravity(), "Hover active again");
+			h.assertTrue(moveAttr != null && moveAttr.getModifier(PixieDustManager.GROUND_SPEED_MODIFIER_ID) != null,
+					"Ground speed modifier active before cleanup");
 			PixieDustManager.endForPlayer(caster, true);
 			h.assertTrue(!caster.isNoGravity(), "endForPlayer must restore gravity immediately");
+			h.assertTrue(moveAttr == null || moveAttr.getModifier(PixieDustManager.GROUND_SPEED_MODIFIER_ID) == null,
+					"endForPlayer must remove ground speed modifier immediately");
 		} finally {
 			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
 			PixieDustManager.clear(level.getServer());

@@ -12,6 +12,8 @@ public final class ConfigValidator {
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
 	static final int VOICE_DEFAULTS_VERSION = 1;
+	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
+	static final int PIXIE_DEFAULTS_VERSION = 1;
 
 	private ConfigValidator() {
 	}
@@ -62,6 +64,24 @@ public final class ConfigValidator {
 			k.boost = tuned.boost;
 			k.threshold = tuned.threshold;
 		}
+		return warnings;
+	}
+
+	/**
+	 * Marks older configs that predate Pixie Dust Level III dual-mode mobility so the file is re-saved with the new
+	 * tunable keys (10 s duration, 0.5x flight, 3.0x ground) without altering unrelated custom settings.
+	 */
+	public static List<String> migratePixieDust(MageArenaConfig c) {
+		List<String> warnings = new ArrayList<>();
+		if (c.spells == null || c.spells.pixieDust == null
+				|| c.spells.pixieDust.pixieDefaultsVersion >= PIXIE_DEFAULTS_VERSION) {
+			return warnings;
+		}
+		c.spells.pixieDust.pixieDefaultsVersion = PIXIE_DEFAULTS_VERSION;
+		warnings.add("spells.pixieDust updated to v1 dual-mode Level III mobility (mobilityDurationSeconds="
+				+ c.spells.pixieDust.mobilityDurationSeconds
+				+ ", flightSpeedMultiplier=" + c.spells.pixieDust.flightSpeedMultiplier
+				+ ", groundSpeedMultiplier=" + c.spells.pixieDust.groundSpeedMultiplier + ")");
 		return warnings;
 	}
 
@@ -249,6 +269,9 @@ public final class ConfigValidator {
 		pd.trailHealAmount = clampDouble("spells.pixieDust.trailHealAmount", pd.trailHealAmount, 0.0, 10.0, warnings);
 		pd.trailIntervalTicks = clampInt("spells.pixieDust.trailIntervalTicks", pd.trailIntervalTicks, 5, 100, warnings);
 		pd.trailDurationSeconds = clampDouble("spells.pixieDust.trailDurationSeconds", pd.trailDurationSeconds, 1.0, 30.0, warnings);
+		pd.mobilityDurationSeconds = clampDouble("spells.pixieDust.mobilityDurationSeconds", pd.mobilityDurationSeconds, 1.0, 30.0, warnings);
+		pd.flightSpeedMultiplier = clampDouble("spells.pixieDust.flightSpeedMultiplier", pd.flightSpeedMultiplier, 0.1, 3.0, warnings);
+		pd.groundSpeedMultiplier = clampDouble("spells.pixieDust.groundSpeedMultiplier", pd.groundSpeedMultiplier, 1.0, 6.0, warnings);
 		pd.maxHoverSeconds = clampDouble("spells.pixieDust.maxHoverSeconds", pd.maxHoverSeconds, 0.5, 6.0, warnings);
 		pd.hoverSeconds = clampDouble("spells.pixieDust.hoverSeconds", pd.hoverSeconds, 0.5, pd.maxHoverSeconds, warnings);
 		pd.hoverUpwardSpeed = clampDouble("spells.pixieDust.hoverUpwardSpeed", pd.hoverUpwardSpeed, 0.0, 0.25, warnings);

@@ -9,6 +9,8 @@ import com.magearena.fx.FxTier;
 import com.magearena.fx.SpellBookPalette;
 import com.magearena.fx.SpellBookVfxSpec;
 import com.magearena.net.FxEventPayload;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.breath.DragonsBreathMath;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -34,6 +36,8 @@ import java.util.List;
  */
 public final class ClientFxEngine {
 	private static final FxBudgetTracker BUDGET = new FxBudgetTracker();
+	private static int breathConeRenderCount = 0;
+	private static int lastBreathConeParticleCount = 0;
 
 	private ClientFxEngine() {
 	}
@@ -50,8 +54,20 @@ public final class ClientFxEngine {
 		return BUDGET.lastLod();
 	}
 
+	/** Lightweight client render counter for BREATH_CONE (no noisy logging). */
+	public static int breathConeRenderCount() {
+		return breathConeRenderCount;
+	}
+
+	/** Particle count emitted by the most recent BREATH_CONE render request. */
+	public static int lastBreathConeParticleCount() {
+		return lastBreathConeParticleCount;
+	}
+
 	public static void reset() {
 		BUDGET.reset();
+		breathConeRenderCount = 0;
+		lastBreathConeParticleCount = 0;
 	}
 
 	public static void handle(FxEventPayload payload) {
@@ -605,24 +621,48 @@ public final class ClientFxEngine {
 				}
 			}
 			case BREATH_CONE -> {
-				// dir encodes forward cone vector scaled by reach.
-				DustParticleOptions purple = new DustParticleOptions(0xA64DFF, particleScale(0.48 * tier.glowScale()));
-				DustParticleOptions magenta = new DustParticleOptions(0xE066FF, particleScale(0.36 * tier.glowScale()));
-				double len = Math.max(2.0, dir.length());
-				Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0.0, 0.0, 1.0);
-				double spreadMul = tier.level() == 1 ? 0.36 : (tier.level() == 2 ? 0.56 : 0.64);
-				int req = reduceMotion ? 8 : 20 + tier.level() * 8;
-				int allowed = reserve(req, tier.particleBudget(), dist, now);
-				for (int i = 0; i < allowed; i++) {
-					double frac = 0.15 + level.getRandom().nextDouble() * 0.85;
-					double spread = len * frac * spreadMul;
-					double px = pos.x + fwd.x * len * frac + jitter(level, spread * 0.5);
-					double py = pos.y + fwd.y * len * frac + jitter(level, spread * 0.32);
-					double pz = pos.z + fwd.z * len * frac + jitter(level, spread * 0.5);
-					ParticleOptions p = (i % 4 == 0) ? ParticleTypes.WITCH
-							: (i % 2 == 0 ? purple : magenta);
-					level.addParticle(p, px, py, pz, fwd.x * 0.12, fwd.y * 0.08 + 0.01, fwd.z * 0.12);
+				// dir encodes forward cone vector scaled by reach; origin is already shifted slightly ahead/below eye level.
+				SpellLevel dbLevel = SpellLevel.ofNumber(spellLevel);
+				if (dbLevel == null) {
+					dbLevel = SpellLevel.I;
 				}
+				double halfAngleDeg = DragonsBreathMath.halfAngleDegrees(dbLevel, cfg.spells.dragonsBreath);
+				double len = Math.max(2.0, dir.length());
+				// Scale dust visibly (default fx.particleSize=0.5 yielded 0.18..0.24 specks before, nearly invisible).
+				DustParticleOptions outerPurple = new DustParticleOptions(0x9D4EDD, particleScale(2.40 * tier.glowScale()));
+				DustParticleOptions coreMagenta = new DustParticleOptions(0xE066FF, particleScale(1.90 * tier.glowScale()));
+				DustParticleOptions hotLilac = new DustParticleOptions(0xF5B8FF, particleScale(1.45 * tier.glowScale()));
+
+				int req = reduceMotion
+						? (tier.level() == 1 ? 10 : (tier.level() == 2 ? 14 : 18))
+						: (tier.level() == 1 ? 22 : (tier.level() == 2 ? 32 : 42));
+				double lod = FxBudgetTracker.lodMultiplier(dist);
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				// Never starve the continuous breath cone to zero inside visible range when another burst filled the 1s window.
+				if (lod > 0.0) {
+					int minVisible = reduceMotion ? 6 : Math.max(8, (int) Math.round((8 + tier.level() * 3) * lod));
+					if (allowed < minVisible) {
+						allowed = minVisible;
+					}
+				}
+				List<DragonsBreathMath.ConeParticle> samples = DragonsBreathMath.sampleCone(
+						dir.x, dir.y, dir.z, len, halfAngleDeg, allowed, phase, reduceMotion);
+				for (int i = 0; i < samples.size(); i++) {
+					DragonsBreathMath.ConeParticle pt = samples.get(i);
+					ParticleOptions p;
+					if (pt.accent()) {
+						p = (i % 8 == 0) ? ParticleTypes.PORTAL : ParticleTypes.WITCH;
+					} else if (!pt.outer()) {
+						p = (i % 2 == 0) ? hotLilac : coreMagenta;
+					} else {
+						p = outerPurple;
+					}
+					level.addAlwaysVisibleParticle(p,
+							pos.x + pt.ox(), pos.y + pt.oy(), pos.z + pt.oz(),
+							pt.vx(), pt.vy(), pt.vz());
+				}
+				breathConeRenderCount++;
+				lastBreathConeParticleCount = samples.size();
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("dragons_breath", FxSoundSpec.Phase.CAST, spellLevel));
 				}

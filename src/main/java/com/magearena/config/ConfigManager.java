@@ -110,6 +110,7 @@ public final class ConfigManager {
 			}
 			List<String> warnings = new java.util.ArrayList<>(ConfigValidator.migrateBook(parsed));
 			warnings.addAll(ConfigValidator.migrateVoice(parsed));
+			warnings.addAll(ConfigValidator.migratePixieDust(parsed));
 			boolean migrated = !warnings.isEmpty();
 			warnings.addAll(ConfigValidator.sanitize(parsed));
 			warnings.forEach(w -> MageArena.LOGGER.warn("Config: {}", w));
@@ -120,6 +121,7 @@ public final class ConfigManager {
 	private static void write(Path path, MageArenaConfig config) throws IOException {
 		config.fx.book.bookDefaultsVersion = ConfigValidator.BOOK_DEFAULTS_VERSION;
 		config.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
+		config.spells.pixieDust.pixieDefaultsVersion = ConfigValidator.PIXIE_DEFAULTS_VERSION;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
@@ -366,15 +368,21 @@ public final class ConfigManager {
 				defaults.spells.pixieDust.trailIntervalTicks, () -> get().spells.pixieDust.trailIntervalTicks);
 		TUNABLES.register("spells.pixieDust.trailDurationSeconds", "Pixie Dust level II+ healing trail duration (s)",
 				defaults.spells.pixieDust.trailDurationSeconds, () -> get().spells.pixieDust.trailDurationSeconds);
-		TUNABLES.register("spells.pixieDust.hoverSeconds", "Pixie Dust level III hover duration (s)",
+		TUNABLES.register("spells.pixieDust.mobilityDurationSeconds", "Pixie Dust level III dual-mode mobility duration (s)",
+				defaults.spells.pixieDust.mobilityDurationSeconds, () -> get().spells.pixieDust.mobilityDurationSeconds);
+		TUNABLES.register("spells.pixieDust.flightSpeedMultiplier", "Pixie Dust level III airborne flight speed multiplier vs vanilla walk baseline",
+				defaults.spells.pixieDust.flightSpeedMultiplier, () -> get().spells.pixieDust.flightSpeedMultiplier);
+		TUNABLES.register("spells.pixieDust.groundSpeedMultiplier", "Pixie Dust level III grounded walking speed multiplier vs vanilla walk baseline",
+				defaults.spells.pixieDust.groundSpeedMultiplier, () -> get().spells.pixieDust.groundSpeedMultiplier);
+		TUNABLES.register("spells.pixieDust.hoverSeconds", "Legacy Pixie Dust hover duration (s, unused by Level III)",
 				defaults.spells.pixieDust.hoverSeconds, () -> get().spells.pixieDust.hoverSeconds);
-		TUNABLES.register("spells.pixieDust.maxHoverSeconds", "Hard cap on Pixie Dust level III hover duration (s)",
+		TUNABLES.register("spells.pixieDust.maxHoverSeconds", "Legacy hard cap on Pixie Dust hover duration (s, unused by Level III)",
 				defaults.spells.pixieDust.maxHoverSeconds, () -> get().spells.pixieDust.maxHoverSeconds);
-		TUNABLES.register("spells.pixieDust.hoverUpwardSpeed", "Pixie Dust level III controlled upward speed (blocks/tick)",
+		TUNABLES.register("spells.pixieDust.hoverUpwardSpeed", "Legacy Pixie Dust upward hover speed (blocks/tick, unused by Level III)",
 				defaults.spells.pixieDust.hoverUpwardSpeed, () -> get().spells.pixieDust.hoverUpwardSpeed);
-		TUNABLES.register("spells.pixieDust.hoverMaxHorizontalSpeed", "Pixie Dust level III max horizontal speed (blocks/tick)",
+		TUNABLES.register("spells.pixieDust.hoverMaxHorizontalSpeed", "Legacy Pixie Dust max horizontal hover speed (blocks/tick, unused by Level III)",
 				defaults.spells.pixieDust.hoverMaxHorizontalSpeed, () -> get().spells.pixieDust.hoverMaxHorizontalSpeed);
-		TUNABLES.register("spells.pixieDust.safeFallSeconds", "Safe Slow Falling applied after hover ends (s)",
+		TUNABLES.register("spells.pixieDust.safeFallSeconds", "Safe Slow Falling applied after Level III mobility ends (s)",
 				defaults.spells.pixieDust.safeFallSeconds, () -> get().spells.pixieDust.safeFallSeconds);
 		TUNABLES.register("spells.polymorph.manaCost", "Polymorph base mana cost",
 				defaults.spells.polymorph.manaCost, () -> get().spells.polymorph.manaCost);
