@@ -15,10 +15,26 @@ public final class DragonsBreathMath {
 	private static final int TICKS_PER_SECOND = 20;
 	/** Interval between client cone FX packets (ticks) for a continuous breathing stream (10 Hz). */
 	public static final int CONE_FX_INTERVAL_TICKS = 2;
+	/** Interval between lingering active-pool FX packets for Level III (10 Hz boiling hazard). */
+	public static final int LEVEL3_CLOUD_FX_INTERVAL_TICKS = 2;
 	/** Visual forward offset from eye position so the cone erupts visibly ahead of the first-person camera. */
 	public static final double CONE_FX_FORWARD_OFFSET = 0.65;
 	/** Visual downward offset from eye position so the cone originates near the chest/Spell Book height. */
 	public static final double CONE_FX_DOWN_OFFSET = 0.25;
+	/** Target particle count per 2-tick pulse for the epic Level III volumetric breath cone. */
+	public static final int EPIC_LEVEL3_MAX_PARTICLES = 96;
+	/** Reduced-motion calm particle count per 2-tick pulse for Level III. */
+	public static final int EPIC_LEVEL3_REDUCED_PARTICLES = 24;
+
+	/** Visual layer tag for Level III epic volumetric Dragon's Breath sampling (no MC imports). */
+	public enum BreathLayer {
+		CORE,
+		INNER_HELIX,
+		OUTER_WALL,
+		SHOCK_RING,
+		EMBER,
+		SMOKE
+	}
 
 	/** Pure sampled cone particle offset + velocity + visual layer flags (no MC imports). */
 	public record ConeParticle(
@@ -26,6 +42,14 @@ public final class DragonsBreathMath {
 			double vx, double vy, double vz,
 			boolean outer,
 			boolean accent
+	) {
+	}
+
+	/** Pure layered particle sample for the epic Level III Dragon's Breath cone. */
+	public record EpicConeParticle(
+			double ox, double oy, double oz,
+			double vx, double vy, double vz,
+			BreathLayer layer
 	) {
 	}
 
@@ -171,30 +195,10 @@ public final class DragonsBreathMath {
 		if (limit == 0 || length <= 0.0) {
 			return List.of();
 		}
-		double len = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
-		double fx = len < 1e-6 ? 0.0 : dirX / len;
-		double fy = len < 1e-6 ? 0.0 : dirY / len;
-		double fz = len < 1e-6 ? 1.0 : dirZ / len;
-
-		// Build orthonormal right (u) and up (v) axes perpendicular to forward (f).
-		double refX = Math.abs(fy) > 0.9 ? 1.0 : 0.0;
-		double refY = Math.abs(fy) > 0.9 ? 0.0 : 1.0;
-		double ux = refY * fz;
-		double uy = -refX * fz;
-		double uz = refX * fy - refY * fx;
-		double uLen = Math.sqrt(ux * ux + uy * uy + uz * uz);
-		if (uLen < 1e-6) {
-			ux = 1.0;
-			uy = 0.0;
-			uz = 0.0;
-		} else {
-			ux /= uLen;
-			uy /= uLen;
-			uz /= uLen;
-		}
-		double vx = fy * uz - fz * uy;
-		double vy = fz * ux - fx * uz;
-		double vz = fx * uy - fy * ux;
+		double[][] basis = coneBasis(dirX, dirY, dirZ);
+		double fx = basis[0][0], fy = basis[0][1], fz = basis[0][2];
+		double ux = basis[1][0], uy = basis[1][1], uz = basis[1][2];
+		double vx = basis[2][0], vy = basis[2][1], vz = basis[2][2];
 
 		double safeLen = Math.max(1.0, length);
 		// Visual outer envelope uses a softened 0.72 factor of tan(halfAngle) so wide II/III cones read clearly as a dense stream.
@@ -246,5 +250,195 @@ public final class DragonsBreathMath {
 			}
 		}
 		return out;
+	}
+
+	/**
+	 * Produces an epic, menacing 6-layer volumetric cone for Dragon's Breath Level III:
+	 * incandescent white-violet core, dual counter-rotating plasma helices, dense billowing outer wall,
+	 * traveling forward shockwave rings, volatile whipping embers, and dark trailing ash/smoke.
+	 */
+	public static List<EpicConeParticle> sampleEpicLevel3Cone(
+			double dirX, double dirY, double dirZ,
+			double length, double halfAngleDeg,
+			int maxPoints, double phaseRad, boolean reduceMotion) {
+		int limit = Math.max(0, maxPoints);
+		if (limit == 0 || length <= 0.0) {
+			return List.of();
+		}
+		double[][] basis = coneBasis(dirX, dirY, dirZ);
+		double fx = basis[0][0], fy = basis[0][1], fz = basis[0][2];
+		double ux = basis[1][0], uy = basis[1][1], uz = basis[1][2];
+		double vx = basis[2][0], vy = basis[2][1], vz = basis[2][2];
+
+		double safeLen = Math.max(2.0, length);
+		double visualAngle = Math.max(14.0, Math.min(62.0, halfAngleDeg * 0.78));
+		double spin = reduceMotion ? 0.0 : phaseRad;
+		double push = reduceMotion ? 0.05 : 0.20;
+
+		List<EpicConeParticle> out = new ArrayList<>(limit);
+
+		// 1. High-pressure glowing core jet down the center axis (14% of budget).
+		int coreCount = Math.max(3, Math.min(14, (int) Math.round(limit * 0.14)));
+		for (int i = 0; i < coreCount && out.size() < limit; i++) {
+			double t = 0.04 + 0.94 * (coreCount == 1 ? 0.5 : (double) i / (coreCount - 1));
+			double along = safeLen * t;
+			double r = reduceMotion ? 0.0 : coneRadiusAt(along, visualAngle) * 0.08;
+			double a = spin * 2.1 + i * 1.4;
+			double rx = ux * Math.cos(a) + vx * Math.sin(a);
+			double ry = uy * Math.cos(a) + vy * Math.sin(a);
+			double rz = uz * Math.cos(a) + vz * Math.sin(a);
+			out.add(new EpicConeParticle(
+					fx * along + rx * r,
+					fy * along + ry * r,
+					fz * along + rz * r,
+					fx * (push * 1.35),
+					fy * (push * 1.35),
+					fz * (push * 1.35),
+					BreathLayer.CORE
+			));
+		}
+
+		// 2. Dual counter-rotating plasma helices twisting inside the cone (18% of budget).
+		if (!reduceMotion && limit >= 16) {
+			int helixPerStrand = Math.max(4, Math.min(9, (int) Math.round(limit * 0.09)));
+			for (int strand = 0; strand < 2; strand++) {
+				double sign = strand == 0 ? 1.0 : -1.0;
+				double strandPhase = strand * Math.PI;
+				for (int i = 0; i < helixPerStrand && out.size() < limit; i++) {
+					double t = 0.08 + 0.90 * (helixPerStrand == 1 ? 0.5 : (double) i / (helixPerStrand - 1));
+					double along = safeLen * t;
+					double r = coneRadiusAt(along, visualAngle) * 0.52;
+					double a = strandPhase + sign * (t * 3.0 * Math.PI + spin * 1.8);
+					double rx = ux * Math.cos(a) + vx * Math.sin(a);
+					double ry = uy * Math.cos(a) + vy * Math.sin(a);
+					double rz = uz * Math.cos(a) + vz * Math.sin(a);
+					out.add(new EpicConeParticle(
+							fx * along + rx * r,
+							fy * along + ry * r,
+							fz * along + rz * r,
+							fx * (push * 1.1) + rx * 0.04,
+							fy * (push * 1.1) + ry * 0.04,
+							fz * (push * 1.1) + rz * 0.04,
+							BreathLayer.INNER_HELIX
+					));
+				}
+			}
+		}
+
+		// 3. Two traveling forward shockwave pressure rings for visceral forward force (20% of budget).
+		if (!reduceMotion && limit >= 24) {
+			int ringCount = 2;
+			int ptsPerRing = Math.max(5, Math.min(10, (int) Math.round(limit * 0.10)));
+			for (int rIdx = 0; rIdx < ringCount; rIdx++) {
+				double t = ((phaseRad * 0.32) + rIdx * 0.5) % 1.0;
+				t = 0.12 + t * 0.84;
+				double along = safeLen * t;
+				double rad = coneRadiusAt(along, visualAngle) * 0.96;
+				for (int i = 0; i < ptsPerRing && out.size() < limit; i++) {
+					double a = (2.0 * Math.PI * i / ptsPerRing) + spin * (rIdx == 0 ? 1.0 : -1.0);
+					double rx = ux * Math.cos(a) + vx * Math.sin(a);
+					double ry = uy * Math.cos(a) + vy * Math.sin(a);
+					double rz = uz * Math.cos(a) + vz * Math.sin(a);
+					out.add(new EpicConeParticle(
+							fx * along + rx * rad,
+							fy * along + ry * rad,
+							fz * along + rz * rad,
+							fx * (push * 1.45) + rx * 0.08,
+							fy * (push * 1.45) + ry * 0.08,
+							fz * (push * 1.45) + rz * 0.08,
+							BreathLayer.SHOCK_RING
+					));
+				}
+			}
+		}
+
+		// 4. Dense outer volumetric dragon-fire wall + whipping embers & dark smoke (remaining budget).
+		int remaining = limit - out.size();
+		if (remaining > 0) {
+			int slices = reduceMotion ? 4 : 6;
+			int placed = 0;
+			for (int s = 0; s < slices && out.size() < limit; s++) {
+				double t = 0.07 + 0.92 * ((double) s / (slices - 1));
+				double along = safeLen * t;
+				double wallRadius = coneRadiusAt(along, visualAngle);
+				int remSlices = slices - s;
+				int slicePts = Math.max(2, (limit - out.size()) / remSlices);
+				slicePts = Math.min(slicePts, limit - out.size());
+				double slicePhase = spin * 0.9 + s * 0.72;
+				for (int i = 0; i < slicePts && out.size() < limit; i++) {
+					double a = slicePhase + (2.0 * Math.PI * i / slicePts);
+					double rx = ux * Math.cos(a) + vx * Math.sin(a);
+					double ry = uy * Math.cos(a) + vy * Math.sin(a);
+					double rz = uz * Math.cos(a) + vz * Math.sin(a);
+
+					BreathLayer layer;
+					double radMul;
+					double radialVel;
+					double upLift = 0.0;
+					if (reduceMotion) {
+						layer = BreathLayer.OUTER_WALL;
+						radMul = 0.92;
+						radialVel = 0.01;
+					} else if (placed % 5 == 0) {
+						layer = BreathLayer.EMBER;
+						radMul = 1.06;
+						radialVel = 0.11;
+						upLift = 0.03;
+					} else if (placed % 4 == 0) {
+						layer = BreathLayer.SMOKE;
+						radMul = 1.12;
+						radialVel = 0.05;
+						upLift = 0.05;
+					} else {
+						layer = BreathLayer.OUTER_WALL;
+						radMul = (placed % 2 == 0) ? 0.96 : 0.76;
+						radialVel = 0.04;
+					}
+					double r = wallRadius * radMul;
+					out.add(new EpicConeParticle(
+							fx * along + rx * r,
+							fy * along + ry * r,
+							fz * along + rz * r,
+							fx * push + rx * radialVel,
+							fy * push + ry * radialVel + upLift,
+							fz * push + rz * radialVel,
+							layer
+					));
+					placed++;
+				}
+			}
+		}
+		return out;
+	}
+
+	private static double[][] coneBasis(double dirX, double dirY, double dirZ) {
+		double len = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+		double fx = len < 1e-6 ? 0.0 : dirX / len;
+		double fy = len < 1e-6 ? 0.0 : dirY / len;
+		double fz = len < 1e-6 ? 1.0 : dirZ / len;
+
+		double refX = Math.abs(fy) > 0.9 ? 1.0 : 0.0;
+		double refY = Math.abs(fy) > 0.9 ? 0.0 : 1.0;
+		double ux = refY * fz;
+		double uy = -refX * fz;
+		double uz = refX * fy - refY * fx;
+		double uLen = Math.sqrt(ux * ux + uy * uy + uz * uz);
+		if (uLen < 1e-6) {
+			ux = 1.0;
+			uy = 0.0;
+			uz = 0.0;
+		} else {
+			ux /= uLen;
+			uy /= uLen;
+			uz /= uLen;
+		}
+		double vx = fy * uz - fz * uy;
+		double vy = fz * ux - fx * uz;
+		double vz = fx * uy - fy * ux;
+		return new double[][]{
+				{fx, fy, fz},
+				{ux, uy, uz},
+				{vx, vy, vz}
+		};
 	}
 }

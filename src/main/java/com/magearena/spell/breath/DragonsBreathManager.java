@@ -142,7 +142,10 @@ public final class DragonsBreathManager {
 				continue;
 			}
 			cloud.remainingTicks--;
-			if (cloud.remainingTicks % CLOUD_FX_INTERVAL == 0) {
+			int cloudFxInterval = cloud.level == SpellLevel.III
+					? DragonsBreathMath.LEVEL3_CLOUD_FX_INTERVAL_TICKS
+					: CLOUD_FX_INTERVAL;
+			if (cloud.remainingTicks % cloudFxInterval == 0) {
 				FxSync.sendBreathCloud(world, cloud.level.number(), cloud.center, cloud.radius);
 			}
 			if (cloud.dealsDamage && cloud.remainingTicks % interval == 0) {

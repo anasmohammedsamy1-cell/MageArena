@@ -131,10 +131,17 @@ public final class FxSoundSpec {
 				default -> List.of(new Layer("slime_attack", 0.30F, 1.15F));
 			};
 			case "dragons_breath" -> switch (phase) {
-				case CAST -> List.of(
-						new Layer("dragon_breath", 0.62F + volLift * 0.5F, 0.88F + pitchLift * 0.3F),
-						new Layer("blaze_shoot", 0.42F + volLift * 0.4F, 0.62F),
-						new Layer("page_turn", 0.58F, 0.92F));
+				case CAST -> level >= 3
+						? List.of(
+								new Layer("dragon_breath", 0.95F, 0.78F),
+								new Layer("blaze_shoot", 0.78F, 0.55F),
+								new Layer("lightning_thunder", 0.42F, 0.70F),
+								new Layer("warden_heartbeat", 0.62F, 0.68F),
+								new Layer("page_turn", 0.58F, 0.85F))
+						: List.of(
+								new Layer("dragon_breath", 0.62F + volLift * 0.5F, 0.88F + pitchLift * 0.3F),
+								new Layer("blaze_shoot", 0.42F + volLift * 0.4F, 0.62F),
+								new Layer("page_turn", 0.58F, 0.92F));
 				case TRAVEL -> List.of(
 						new Layer("dragon_breath", 0.35F + volLift * 0.3F, 0.98F));
 				default -> List.of(

@@ -845,3 +845,16 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
 - **Verification limits (honest):**
   - *Verified locally:* Python static audit on all 12 modified Java files (`en_us.json` valid, balanced braces/parens/brackets, zero banned MC 26.4.1 APIs, pure math classes free of `net.minecraft`, all 3 new tunables present across config/validator/manager).
   - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit suite, `S07SpellsGameTests`, release-mode compile, 5 variant jar builds/SHA-256 checks, and in-game visual/flight/collision testing. Push to GitHub Actions to compile/test/package, then run the focused checks in `docs/checklists/S07.md`.
+
+### Epic Dragon's Breath Level III VFX Upgrade (2026-12-25)
+- **Scope:** Upgraded **Dragon's Breath Level III** visuals, camera shake, lingering hazard pool, and cast audio to feel massive and dangerous. **Levels I & II, Dragon's Breath damage, Pixie Dust, Polymorph, voice files, S06 spells, and `bookDefaultsVersion = 8` were left untouched. S08 not started.**
+- **Changes:**
+  - `DragonsBreathMath`: added `LEVEL3_CLOUD_FX_INTERVAL_TICKS = 2`, `EPIC_LEVEL3_MAX_PARTICLES = 96`, `EPIC_LEVEL3_REDUCED_PARTICLES = 24`, `BreathLayer` enum, `EpicConeParticle` record, `coneBasis(...)` helper, and `sampleEpicLevel3Cone(...)` (6 layers: white-hot core jet, dual counter-rotating plasma helices, 2 traveling forward shockwave rings, dense billowing outer wall, whipping embers, trailing dark smoke/ash).
+  - `DragonsBreathManager`: emits Level III lingering active-pool `BREATH_CLOUD` FX at 10 Hz (`LEVEL3_CLOUD_FX_INTERVAL_TICKS = 2`); Levels I & II remain at `CLOUD_FX_INTERVAL = 5`.
+  - `FxSoundSpec`: upgraded `dragons_breath` `CAST` at `level >= 3` to 5 ominous layers (`dragon_breath`, `blaze_shoot`, `lightning_thunder`, `warden_heartbeat`, `page_turn`); Levels I & II unchanged.
+  - `ClientFxEngine`: branched `BREATH_CONE` (`SpellLevel.III`) to render all 6 layers via `addAlwaysVisibleParticle(...)` with bold high-contrast dust scales (`2.2F–3.8F`), obsidian/crimson/magenta/white palette, opening muzzle `EXPLOSION` + radial shockwave ring + `1.8°` jolt, and continuous `0.28°` rumble (`ScreenShakeService.triggerCustom`, strictly zero under `reduceMotion`), while recording against `FxBudgetTracker` without starving the stream inside 64 blocks. Upgraded `BREATH_CLOUD` (`tier.level() >= 3`) into a boiling dark-void hazard zone (`56` particles scaled by LOD, `16` reduced) ringed by a crisp crimson-violet boundary ring so the lethal perimeter reads clearly.
+  - `DragonsBreathMathTest`: added `epicLevel3ConeIncludesAllLayersWidensAndHonorsCaps()`.
+  - `docs/checklists/S07.md`: updated Level III manual check description.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit on all 5 edited Java files + `en_us.json` (240 keys) passed (balanced braces/parens/brackets, zero banned MC 26.4.1 APIs, pure math class free of `net.minecraft`).
+  - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote):* compilation, JUnit, GameTests, packaging, and in-game visual/audio feel. Push to GitHub Actions to build/test/package, then playtest Level III in-game.

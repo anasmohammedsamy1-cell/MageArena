@@ -116,4 +116,39 @@ class DragonsBreathMathTest {
 		assertTrue(maxSpreadFar > maxSpreadNear, "Sampled cone particles must widen along forward distance");
 		assertEquals(2, DragonsBreathMath.CONE_FX_INTERVAL_TICKS);
 	}
+
+	@Test
+	void epicLevel3ConeIncludesAllLayersWidensAndHonorsCaps() {
+		MageArenaConfig.DragonsBreath cfg = new MageArenaConfig.DragonsBreath();
+		var epic = DragonsBreathMath.sampleEpicLevel3Cone(
+				0, 0, 11, 11.0, cfg.coneHalfAngleLevel3,
+				DragonsBreathMath.EPIC_LEVEL3_MAX_PARTICLES, 1.2, false);
+		assertFalse(epic.isEmpty(), "Epic Level III cone must emit particles");
+		assertTrue(epic.size() <= DragonsBreathMath.EPIC_LEVEL3_MAX_PARTICLES,
+				"Epic Level III cone must obey EPIC_LEVEL3_MAX_PARTICLES");
+
+		var layers = java.util.EnumSet.noneOf(DragonsBreathMath.BreathLayer.class);
+		for (var pt : epic) {
+			layers.add(pt.layer());
+		}
+		assertEquals(DragonsBreathMath.BreathLayer.values().length, layers.size(),
+				"Epic Level III cone must contain all 6 visual layers in normal mode");
+
+		double maxSpreadNear = epic.stream()
+				.filter(p -> p.oz() < 3.5)
+				.mapToDouble(p -> Math.hypot(p.ox(), p.oy()))
+				.max().orElse(0.0);
+		double maxSpreadFar = epic.stream()
+				.filter(p -> p.oz() > 7.5)
+				.mapToDouble(p -> Math.hypot(p.ox(), p.oy()))
+				.max().orElse(0.0);
+		assertTrue(maxSpreadFar > maxSpreadNear, "Epic Level III cone must widen along forward distance");
+
+		var reduced = DragonsBreathMath.sampleEpicLevel3Cone(
+				0, 0, 11, 11.0, cfg.coneHalfAngleLevel3,
+				DragonsBreathMath.EPIC_LEVEL3_REDUCED_PARTICLES, 1.2, true);
+		assertTrue(!reduced.isEmpty() && reduced.size() <= DragonsBreathMath.EPIC_LEVEL3_REDUCED_PARTICLES,
+				"reduceMotion Level III cone must stay visible while honoring reduced cap");
+		assertEquals(2, DragonsBreathMath.LEVEL3_CLOUD_FX_INTERVAL_TICKS);
+	}
 }

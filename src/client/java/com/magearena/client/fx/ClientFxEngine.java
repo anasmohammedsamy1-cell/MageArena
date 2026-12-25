@@ -628,6 +628,100 @@ public final class ClientFxEngine {
 				}
 				double halfAngleDeg = DragonsBreathMath.halfAngleDegrees(dbLevel, cfg.spells.dragonsBreath);
 				double len = Math.max(2.0, dir.length());
+				double lod = FxBudgetTracker.lodMultiplier(dist);
+
+				if (dbLevel == SpellLevel.III) {
+					if (lod <= 0.0) {
+						break;
+					}
+					int target = reduceMotion
+							? DragonsBreathMath.EPIC_LEVEL3_REDUCED_PARTICLES
+							: Math.max(12, (int) Math.round(DragonsBreathMath.EPIC_LEVEL3_MAX_PARTICLES * lod));
+					// Record against budget window without letting concurrent bursts starve the roaring Level III beam to specks.
+					reserve(target, tier.particleBudget(), dist, now);
+
+					DustParticleOptions coreWhite = new DustParticleOptions(0xFFE6FF, 2.2F);
+					DustParticleOptions coreMagenta = new DustParticleOptions(0xF056FF, 2.8F);
+					DustParticleOptions helixCrimson = new DustParticleOptions(0xFF007F, 2.4F);
+					DustParticleOptions helixViolet = new DustParticleOptions(0xC77DFF, 2.2F);
+					DustParticleOptions wallObsidian = new DustParticleOptions(0x3C096C, 3.8F);
+					DustParticleOptions wallDeep = new DustParticleOptions(0x5A189A, 3.4F);
+					DustParticleOptions wallRoyal = new DustParticleOptions(0x9D4EDD, 3.0F);
+					DustParticleOptions ringCrimson = new DustParticleOptions(0xFF006E, 3.0F);
+					DustParticleOptions ringViolet = new DustParticleOptions(0xE066FF, 2.6F);
+
+					List<DragonsBreathMath.EpicConeParticle> samples = DragonsBreathMath.sampleEpicLevel3Cone(
+							dir.x, dir.y, dir.z, len, halfAngleDeg, target, phase * 1.35, reduceMotion);
+					for (int i = 0; i < samples.size(); i++) {
+						DragonsBreathMath.EpicConeParticle pt = samples.get(i);
+						ParticleOptions p = switch (pt.layer()) {
+							case CORE -> (i % 2 == 0) ? coreWhite : coreMagenta;
+							case INNER_HELIX -> switch (i % 3) {
+								case 0 -> helixCrimson;
+								case 1 -> ParticleTypes.END_ROD;
+								default -> helixViolet;
+							};
+							case OUTER_WALL -> switch (i % 3) {
+								case 0 -> wallObsidian;
+								case 1 -> wallDeep;
+								default -> wallRoyal;
+							};
+							case SHOCK_RING -> (i % 2 == 0) ? ringCrimson : ringViolet;
+							case EMBER -> switch (i % 4) {
+								case 0 -> ParticleTypes.SOUL_FIRE_FLAME;
+								case 1 -> ParticleTypes.FLAME;
+								case 2 -> ParticleTypes.ELECTRIC_SPARK;
+								default -> ParticleTypes.PORTAL;
+							};
+							case SMOKE -> switch (i % 3) {
+								case 0 -> ParticleTypes.LARGE_SMOKE;
+								case 1 -> ParticleTypes.ASH;
+								default -> ParticleTypes.WITCH;
+							};
+						};
+						level.addAlwaysVisibleParticle(p,
+								pos.x + pt.ox(), pos.y + pt.oy(), pos.z + pt.oz(),
+								pt.vx(), pt.vy(), pt.vz());
+					}
+
+					int extraCount = 0;
+					if (!reduceMotion) {
+						if (withSound) {
+							// Opening muzzle eruption: violent flash + radial mouth shockwave ring + heavy jolt.
+							level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION,
+									pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
+							extraCount++;
+							List<double[]> mouthRing = FxEmitters.ring(1.15, 16, dir.x, dir.y, dir.z, phase);
+							for (int i = 0; i < mouthRing.size(); i++) {
+								double[] off = mouthRing.get(i);
+								ParticleOptions rp = (i % 2 == 0) ? ringCrimson : wallRoyal;
+								level.addAlwaysVisibleParticle(rp,
+										pos.x + off[0], pos.y + off[1], pos.z + off[2],
+										off[0] * 0.22, off[1] * 0.22, off[2] * 0.22);
+								if (i % 3 == 0) {
+									level.addAlwaysVisibleParticle(
+											(i % 6 == 0) ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.LARGE_SMOKE,
+											pos.x + off[0] * 0.65, pos.y + off[1] * 0.65, pos.z + off[2] * 0.65,
+											off[0] * 0.14, off[1] * 0.14 + 0.03, off[2] * 0.14);
+									extraCount++;
+								}
+								extraCount++;
+							}
+							ScreenShakeService.triggerCustom(viewer, 1.8, 0.35, pos.x, pos.y, pos.z, 22.0);
+						} else {
+							// Continuous low rumble throughout the roaring Level III stream.
+							ScreenShakeService.triggerCustom(viewer, 0.28, 0.12, pos.x, pos.y, pos.z, 14.0);
+						}
+					}
+
+					breathConeRenderCount++;
+					lastBreathConeParticleCount = samples.size() + extraCount;
+					if (withSound) {
+						playLayers(level, pos, FxSoundSpec.layersFor("dragons_breath", FxSoundSpec.Phase.CAST, spellLevel));
+					}
+					break;
+				}
+
 				// Scale dust visibly (default fx.particleSize=0.5 yielded 0.18..0.24 specks before, nearly invisible).
 				DustParticleOptions outerPurple = new DustParticleOptions(0x9D4EDD, particleScale(2.40 * tier.glowScale()));
 				DustParticleOptions coreMagenta = new DustParticleOptions(0xE066FF, particleScale(1.90 * tier.glowScale()));
@@ -636,7 +730,6 @@ public final class ClientFxEngine {
 				int req = reduceMotion
 						? (tier.level() == 1 ? 10 : (tier.level() == 2 ? 14 : 18))
 						: (tier.level() == 1 ? 22 : (tier.level() == 2 ? 32 : 42));
-				double lod = FxBudgetTracker.lodMultiplier(dist);
 				int allowed = reserve(req, tier.particleBudget(), dist, now);
 				// Never starve the continuous breath cone to zero inside visible range when another burst filled the 1s window.
 				if (lod > 0.0) {
@@ -670,6 +763,68 @@ public final class ClientFxEngine {
 			case BREATH_CLOUD -> {
 				// dir.x encodes cloud radius.
 				double r = Math.max(1.0, dir.x > 0.1 ? dir.x : 2.5);
+				if (tier.level() >= 3) {
+					double lod = FxBudgetTracker.lodMultiplier(dist);
+					if (lod <= 0.0) {
+						break;
+					}
+					int total = reduceMotion ? 16 : Math.max(18, (int) Math.round(56 * lod));
+					reserve(total, tier.particleBudget(), dist, now);
+
+					DustParticleOptions edgeCrimson = new DustParticleOptions(0xFF006E, 3.0F);
+					DustParticleOptions edgeViolet = new DustParticleOptions(0x9D4EDD, 2.8F);
+					DustParticleOptions voidDark = new DustParticleOptions(0x240046, 3.8F);
+					DustParticleOptions voidBright = new DustParticleOptions(0x7B2CBF, 3.4F);
+
+					// Crisp crimson-violet boundary ring clearly marking the lethal Level III damage zone.
+					int ringPts = reduceMotion ? 10 : Math.max(12, total / 3);
+					List<double[]> edge = FxEmitters.ring(r, ringPts, 0.0, 1.0, 0.0, phase);
+					for (int i = 0; i < edge.size(); i++) {
+						double[] off = edge.get(i);
+						ParticleOptions ep = (i % 2 == 0) ? edgeCrimson : edgeViolet;
+						level.addAlwaysVisibleParticle(ep,
+								pos.x + off[0], pos.y + 0.12 + off[1], pos.z + off[2],
+								0.0, 0.035, 0.0);
+					}
+
+					// Boiling dark-void interior with soul flames, smoke, ash, and crackling arcane sparks.
+					int interior = Math.max(6, total - ringPts);
+					for (int i = 0; i < interior; i++) {
+						double angle = level.getRandom().nextDouble() * Math.PI * 2.0;
+						double distR = Math.sqrt(level.getRandom().nextDouble()) * r * 0.94;
+						double px = pos.x + Math.cos(angle) * distR;
+						double py = pos.y + 0.08 + level.getRandom().nextDouble() * 0.85;
+						double pz = pos.z + Math.sin(angle) * distR;
+						ParticleOptions p;
+						double vy = 0.04;
+						if (reduceMotion) {
+							p = (i % 2 == 0) ? voidDark : voidBright;
+						} else if (i % 9 == 0) {
+							p = ParticleTypes.ELECTRIC_SPARK;
+							vy = 0.10;
+						} else if (i % 7 == 0) {
+							p = ParticleTypes.SOUL_FIRE_FLAME;
+							vy = 0.08;
+						} else if (i % 6 == 0) {
+							p = ParticleTypes.LARGE_SMOKE;
+							vy = 0.06;
+						} else if (i % 5 == 0) {
+							p = ParticleTypes.ASH;
+							vy = 0.05;
+						} else if (i % 4 == 0) {
+							p = ParticleTypes.PORTAL;
+							vy = 0.04;
+						} else if (i % 3 == 0) {
+							p = ParticleTypes.WITCH;
+							vy = 0.05;
+						} else {
+							p = (i % 2 == 0) ? voidDark : voidBright;
+						}
+						level.addAlwaysVisibleParticle(p, px, py, pz,
+								jitter(level, 0.03), vy, jitter(level, 0.03));
+					}
+					break;
+				}
 				DustParticleOptions cloudDust = new DustParticleOptions(tier.level() >= 3 ? 0xD94DFF : 0x9933FF,
 						particleScale(0.50 * tier.glowScale()));
 				int req = reduceMotion ? 5 : 14 + tier.level() * 4;
