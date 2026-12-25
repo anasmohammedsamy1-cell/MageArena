@@ -217,6 +217,7 @@ jobs:
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
           cp docs/checklists/S06.md delivery-out/S06-checklist.md 2>/dev/null || true
+          cp docs/checklists/S07.md delivery-out/S07-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -310,6 +311,8 @@ jobs:
             filter: "mage_arena_gametest:s05world_game_tests_*"
           - name: S06SpellsGameTests
             filter: "mage_arena_gametest:s06spells_game_tests_*"
+          - name: S07SpellsGameTests
+            filter: "mage_arena_gametest:s07spells_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -379,6 +382,11 @@ jobs:
               net.minecraft.client.model.object.book.BookModel \
               'net.minecraft.client.model.object.book.BookModel$State' \
               net.minecraft.client.renderer.entity.EntityRenderer \
+              net.minecraft.client.renderer.entity.LivingEntityRenderer \
+              net.minecraft.client.model.animal.sheep.SheepModel \
+              net.minecraft.client.model.animal.sheep.SheepFurModel \
+              net.minecraft.client.renderer.entity.state.SheepRenderState \
+              net.minecraft.client.model.geom.ModelLayers \
               net.minecraft.client.renderer.entity.player.AvatarRenderer \
               net.minecraft.client.renderer.entity.state.AvatarRenderState \
               net.minecraft.client.renderer.entity.state.HumanoidRenderState \

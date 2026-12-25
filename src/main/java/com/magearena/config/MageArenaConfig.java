@@ -72,6 +72,9 @@ public final class MageArenaConfig {
 		public Freeze freeze = new Freeze();
 		public WormHole wormHole = new WormHole();
 		public StickyTongue stickyTongue = new StickyTongue();
+		public DragonsBreath dragonsBreath = new DragonsBreath();
+		public PixieDust pixieDust = new PixieDust();
+		public Polymorph polymorph = new Polymorph();
 		public Levels levels = new Levels();
 		/** Chat throttle is in {@link Chat}. */
 	}
@@ -248,6 +251,90 @@ public final class MageArenaConfig {
 		public double grappleLift = 0.36;
 		/** Level II item pull corridor radius around the aim ray (blocks). Proposal. */
 		public double itemPullRadius = 2.5;
+	}
+
+	/** Dragon's Breath tunables (S07, spec 05 / 06). Base values are level I. */
+	public static final class DragonsBreath {
+		/** Base mana cost (spec 05: 40). */
+		public int manaCost = 40;
+		/** Base cooldown in seconds (spec 05: 18). */
+		public double cooldownSeconds = 18.0;
+		/** Total damage distributed across the cone duration at level I (spec 05: ~10 HP). */
+		public double totalDamage = 10.0;
+		/** Cone duration in seconds per level (spec 05: 2 / 3 / 4 s). */
+		public double durationLevel1 = 2.0;
+		public double durationLevel2 = 3.0;
+		public double durationLevel3 = 4.0;
+		/** Forward cone range in blocks per level. Proposal. */
+		public double rangeLevel1 = 8.0;
+		public double rangeLevel2 = 10.0;
+		public double rangeLevel3 = 11.0;
+		/** Half-angle of the forward cone in degrees (wider at II / III). Proposal. */
+		public double coneHalfAngleLevel1 = 26.0;
+		public double coneHalfAngleLevel2 = 40.0;
+		public double coneHalfAngleLevel3 = 44.0;
+		/** Ticks between cone damage pulses (distributes totalDamage smoothly). Proposal. */
+		public int tickInterval = 5;
+		/** Lingering purple cloud duration in seconds (spec 05: 4 s). */
+		public double cloudDurationSeconds = 4.0;
+		/** Lingering cloud radius in blocks per level. Proposal. */
+		public double cloudRadiusLevel1 = 2.5;
+		public double cloudRadiusLevel2 = 3.5;
+		public double cloudRadiusLevel3 = 4.5;
+		/** Level III lingering damage pool DPS (HP/s). Proposal. */
+		public double poolDamagePerSecond = 3.0;
+	}
+
+	/** Pixie Dust tunables (S07, spec 05 / 06). Base values are level I. */
+	public static final class PixieDust {
+		/** Base mana cost (spec 05: 30). */
+		public int manaCost = 30;
+		/** Base cooldown in seconds (spec 05: 12). */
+		public double cooldownSeconds = 12.0;
+		/** Speed I + Slow Falling duration in seconds (spec 05: 6 / 10 / 10 s). */
+		public double buffSecondsLevel1 = 6.0;
+		public double buffSecondsLevel2 = 10.0;
+		public double buffSecondsLevel3 = 10.0;
+		/** Radius around caster in which nearby hostile mobs are blinded. Proposal. */
+		public double blindRadius = 6.0;
+		/** Blindness duration applied to nearby hostile mobs (spec 05: 2 s). */
+		public double blindSeconds = 2.0;
+		/** Level II+ healing trail radius in blocks. Proposal. */
+		public double trailHealRadius = 2.5;
+		/** Level II+ HP healed per ally per trail pulse. Proposal. */
+		public double trailHealAmount = 1.5;
+		/** Level II+ trail pulse interval in ticks. Proposal. */
+		public int trailIntervalTicks = 10;
+		/** Level II+ trail duration in seconds. Proposal. */
+		public double trailDurationSeconds = 10.0;
+		/** Level III controlled hover duration in seconds (spec 05: 3 s). */
+		public double hoverSeconds = 3.0;
+		/** Hard cap on hover duration in seconds (anti-exploit). */
+		public double maxHoverSeconds = 4.0;
+		/** Controlled vertical climb speed while holding jump during hover (blocks/tick). Proposal. */
+		public double hoverUpwardSpeed = 0.06;
+		/** Maximum horizontal velocity allowed during hover (blocks/tick, anti-exploit). Proposal. */
+		public double hoverMaxHorizontalSpeed = 0.45;
+		/** Safe Slow Falling duration granted whenever hover ends (seconds). Proposal. */
+		public double safeFallSeconds = 4.0;
+	}
+
+	/** Polymorph tunables (S07, spec 05 / 06). Base values are level I. */
+	public static final class Polymorph {
+		/** Base mana cost (spec 05: 45). */
+		public int manaCost = 45;
+		/** Base cooldown in seconds (spec 05: 25). */
+		public double cooldownSeconds = 25.0;
+		/** Radius in blocks per level (spec 05: 5 / 8 / 12). */
+		public double radiusLevel1 = 5.0;
+		public double radiusLevel2 = 8.0;
+		public double radiusLevel3 = 12.0;
+		/** Duration in seconds per level (spec 05: 8 / 12 / 12 s). */
+		public double durationLevel1 = 8.0;
+		public double durationLevel2 = 12.0;
+		public double durationLevel3 = 12.0;
+		/** Level III delay before taking damage ends the sheep form (spec 05: 1 s). */
+		public double level3BreakDelaySeconds = 1.0;
 	}
 
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */

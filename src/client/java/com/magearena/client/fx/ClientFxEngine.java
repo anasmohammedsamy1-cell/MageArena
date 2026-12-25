@@ -604,6 +604,110 @@ public final class ClientFxEngine {
 					playLayers(level, pos, FxSoundSpec.layersFor("sticky_tongue", FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
+			case BREATH_CONE -> {
+				// dir encodes forward cone vector scaled by reach.
+				DustParticleOptions purple = new DustParticleOptions(0xA64DFF, particleScale(0.48 * tier.glowScale()));
+				DustParticleOptions magenta = new DustParticleOptions(0xE066FF, particleScale(0.36 * tier.glowScale()));
+				double len = Math.max(2.0, dir.length());
+				Vec3 fwd = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0.0, 0.0, 1.0);
+				double spreadMul = tier.level() == 1 ? 0.36 : (tier.level() == 2 ? 0.56 : 0.64);
+				int req = reduceMotion ? 8 : 20 + tier.level() * 8;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					double frac = 0.15 + level.getRandom().nextDouble() * 0.85;
+					double spread = len * frac * spreadMul;
+					double px = pos.x + fwd.x * len * frac + jitter(level, spread * 0.5);
+					double py = pos.y + fwd.y * len * frac + jitter(level, spread * 0.32);
+					double pz = pos.z + fwd.z * len * frac + jitter(level, spread * 0.5);
+					ParticleOptions p = (i % 4 == 0) ? ParticleTypes.WITCH
+							: (i % 2 == 0 ? purple : magenta);
+					level.addParticle(p, px, py, pz, fwd.x * 0.12, fwd.y * 0.08 + 0.01, fwd.z * 0.12);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("dragons_breath", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case BREATH_CLOUD -> {
+				// dir.x encodes cloud radius.
+				double r = Math.max(1.0, dir.x > 0.1 ? dir.x : 2.5);
+				DustParticleOptions cloudDust = new DustParticleOptions(tier.level() >= 3 ? 0xD94DFF : 0x9933FF,
+						particleScale(0.50 * tier.glowScale()));
+				int req = reduceMotion ? 5 : 14 + tier.level() * 4;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					double angle = level.getRandom().nextDouble() * Math.PI * 2.0;
+					double distR = Math.sqrt(level.getRandom().nextDouble()) * r;
+					double px = pos.x + Math.cos(angle) * distR;
+					double py = pos.y + (level.getRandom().nextDouble() - 0.5) * 0.6;
+					double pz = pos.z + Math.sin(angle) * distR;
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.PORTAL
+							: (tier.level() >= 3 && i % 5 == 0 ? ParticleTypes.WITCH : cloudDust);
+					level.addParticle(p, px, py, pz, 0.0, 0.025, 0.0);
+				}
+			}
+			case PIXIE_BURST -> {
+				DustParticleOptions gold = new DustParticleOptions(0xFFE066, particleScale(0.38 * tier.glowScale()));
+				DustParticleOptions pink = new DustParticleOptions(0xFFA8E2, particleScale(0.34 * tier.glowScale()));
+				int allowed = reserve(reduceMotion ? 6 : 20 + tier.level() * 6, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.END_ROD : (i % 2 == 0 ? gold : pink);
+					level.addParticle(p, pos.x + jitter(level, 0.9), pos.y + jitter(level, 0.9), pos.z + jitter(level, 0.9),
+							jitter(level, 0.06), 0.05 + jitter(level, 0.03), jitter(level, 0.06));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("pixie_dust", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case PIXIE_TRAIL -> {
+				DustParticleOptions gold = new DustParticleOptions(0xFFF0A6, particleScale(0.34));
+				int allowed = reserve(reduceMotion ? 3 : 8, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.HAPPY_VILLAGER : (i % 2 == 0 ? gold : ParticleTypes.END_ROD);
+					level.addParticle(p, pos.x + jitter(level, 0.55), pos.y + jitter(level, 0.3), pos.z + jitter(level, 0.55),
+							0.0, 0.03, 0.0);
+				}
+			}
+			case PIXIE_HOVER -> {
+				DustParticleOptions shimmer = new DustParticleOptions(0xFFCCF2, particleScale(0.30));
+				int allowed = reserve(reduceMotion ? 2 : 7, tier.particleBudget(), dist, now);
+				if (!reduceMotion && allowed >= 4) {
+					for (double[] off : FxEmitters.ring(0.75, allowed, 0.0, 1.0, 0.0, phase)) {
+						level.addParticle(shimmer, pos.x + off[0], pos.y + off[1], pos.z + off[2], 0.0, -0.02, 0.0);
+					}
+				} else {
+					for (int i = 0; i < allowed; i++) {
+						level.addParticle(ParticleTypes.END_ROD, pos.x + jitter(level, 0.4), pos.y, pos.z + jitter(level, 0.4),
+								0.0, -0.02, 0.0);
+					}
+				}
+			}
+			case POLYMORPH_START -> {
+				DustParticleOptions wool = new DustParticleOptions(0xFFFFFF, particleScale(0.46 * tier.glowScale()));
+				DustParticleOptions arcane = new DustParticleOptions(0xD88CFF, particleScale(0.38 * tier.glowScale()));
+				int allowed = reserve(reduceMotion ? 6 : 18 + tier.level() * 4, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.POOF : (i % 2 == 0 ? wool : arcane);
+					level.addParticle(p, pos.x + jitter(level, 0.7), pos.y + jitter(level, 0.7), pos.z + jitter(level, 0.7),
+							jitter(level, 0.08), 0.06, jitter(level, 0.08));
+				}
+				if (withShake && tier.level() >= 3 && !reduceMotion) {
+					ScreenShakeService.trigger(viewer, spellLevel, pos.x, pos.y, pos.z);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("polymorph", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case POLYMORPH_END -> {
+				int allowed = reserve(reduceMotion ? 4 : 12, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 2 == 0) ? ParticleTypes.POOF : ParticleTypes.ENCHANT;
+					level.addParticle(p, pos.x + jitter(level, 0.55), pos.y + jitter(level, 0.55), pos.z + jitter(level, 0.55),
+							jitter(level, 0.05), 0.05, jitter(level, 0.05));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("polymorph", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
 		}
 	}
 
@@ -710,6 +814,8 @@ public final class ClientFxEngine {
 			case "enderman_teleport" -> optionalSound("entity.enderman.teleport", unwrap(SoundEvents.WIND_CHARGE_BURST));
 			case "slime_attack" -> optionalSound("entity.slime.attack", unwrap(SoundEvents.CANDLE_EXTINGUISH));
 			case "bobber_throw" -> optionalSound("entity.fishing_bobber.throw", unwrap(SoundEvents.WIND_CHARGE_BURST));
+			case "dragon_breath" -> optionalSound("entity.ender_dragon.growl", unwrap(SoundEvents.BLAZE_SHOOT));
+			case "sheep_ambient" -> optionalSound("entity.sheep.ambient", unwrap(SoundEvents.AMETHYST_BLOCK_CHIME));
 			case "lightning_thunder" -> unwrap(SoundEvents.LIGHTNING_BOLT_THUNDER);
 			case "warden_heartbeat" -> unwrap(SoundEvents.WARDEN_HEARTBEAT);
 			case "beacon_activate" -> unwrap(SoundEvents.BEACON_ACTIVATE);

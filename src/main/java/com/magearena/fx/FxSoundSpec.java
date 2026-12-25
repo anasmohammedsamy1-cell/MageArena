@@ -130,6 +130,36 @@ public final class FxSoundSpec {
 						new Layer("xp_pickup", 0.22F, 1.35F));
 				default -> List.of(new Layer("slime_attack", 0.30F, 1.15F));
 			};
+			case "dragons_breath" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("dragon_breath", 0.62F + volLift * 0.5F, 0.88F + pitchLift * 0.3F),
+						new Layer("blaze_shoot", 0.42F + volLift * 0.4F, 0.62F),
+						new Layer("page_turn", 0.58F, 0.92F));
+				case TRAVEL -> List.of(
+						new Layer("dragon_breath", 0.35F + volLift * 0.3F, 0.98F));
+				default -> List.of(
+						new Layer("fire_extinguish", 0.40F, 0.72F),
+						new Layer("dragon_breath", 0.25F, 0.82F));
+			};
+			case "pixie_dust" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("amethyst_chime", 0.52F + volLift * 0.4F, 1.75F + pitchLift * 0.5F),
+						new Layer("xp_pickup", 0.30F, 1.85F),
+						new Layer("page_turn", 0.55F, 1.35F));
+				default -> List.of(
+						new Layer("amethyst_resonate", 0.24F, 1.85F + pitchLift * 0.3F));
+			};
+			case "polymorph" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("sheep_ambient", 0.72F + volLift * 0.3F, 1.05F + pitchLift * 0.3F),
+						new Layer("amethyst_chime", 0.45F, 1.45F),
+						new Layer("page_turn", 0.60F, 1.10F));
+				case IMPACT -> List.of(
+						new Layer("amethyst_chime", 0.42F, 0.92F),
+						new Layer("fire_extinguish", 0.28F, 1.35F));
+				default -> List.of(
+						new Layer("sheep_ambient", 0.55F, 0.95F));
+			};
 			case "thunderbolt" -> List.of(new Layer("lightning_thunder", 0.35F + volLift, 1.2F), new Layer("amethyst_chime", 0.3F, 1.95F));
 			case "dark_blast", "doom" -> List.of(new Layer("warden_heartbeat", 0.55F + volLift, 0.75F), new Layer("fire_extinguish", 0.4F, 0.55F));
 			case "divine_light" -> List.of(new Layer("beacon_activate", 0.4F + volLift, 1.35F), new Layer("amethyst_chime", 0.45F, 1.2F));

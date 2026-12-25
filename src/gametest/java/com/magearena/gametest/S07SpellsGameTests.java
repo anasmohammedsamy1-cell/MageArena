@@ -1,0 +1,211 @@
+package com.magearena.gametest;
+
+import com.magearena.config.ConfigManager;
+import com.magearena.core.MageAttachments;
+import com.magearena.core.PlayerMageData;
+import com.magearena.core.PlayerMana;
+import com.magearena.items.SpellBook;
+import com.magearena.spell.CastResult;
+import com.magearena.spell.CastService;
+import com.magearena.spell.CastSource;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.breath.DragonsBreathManager;
+import com.magearena.spell.breath.DragonsBreathSpell;
+import com.magearena.spell.pixie.PixieDustManager;
+import com.magearena.spell.pixie.PixieDustSpell;
+import com.magearena.spell.polymorph.PolymorphManager;
+import com.magearena.spell.polymorph.PolymorphSpell;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * S07 GameTests for Dragon's Breath, Pixie Dust, and Polymorph (spec 05 / 06).
+ */
+public class S07SpellsGameTests {
+	private static final String EMPTY = "fabric-gametest-api-v1:empty";
+
+	@SuppressWarnings("removal")
+	private static ServerPlayer casterWith(GameTestHelper h, Map<String, Integer> spells, double x, double z, float yaw) {
+		ServerPlayer p = h.makeMockServerPlayerInLevel();
+		p.setAttached(MageAttachments.PLAYER_DATA,
+				new PlayerMageData(0, spells, 0, Map.of(), 0, List.of(), Map.of()));
+		p.setPos(h.absoluteVec(new Vec3(x, 2, z)));
+		p.setYRot(yaw);
+		p.setXRot(0);
+		PlayerMana.setMana(p, 200);
+		return p;
+	}
+
+	private static <T extends LivingEntity> T spawnMob(GameTestHelper h, net.minecraft.world.entity.EntityType<T> type,
+			double x, double z) {
+		T e = h.spawn(type, new Vec3(x, 2, z));
+		e.setNoGravity(true);
+		return e;
+	}
+
+	@GameTest(structure = EMPTY)
+	public void dragonsBreathDistributesDamageRespectsPvpAndLeavesPool(GameTestHelper h) {
+		var level = h.getLevel();
+		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
+		level.getGameRules().set(GameRules.PVP, false, level.getServer());
+		DragonsBreathManager.clear();
+		try {
+			// yaw -90 faces +X.
+			ServerPlayer caster = casterWith(h, Map.of(DragonsBreathSpell.ID, 3), 2.5, 2.5, -90.0F);
+			Zombie target = spawnMob(h, EntityTypes.ZOMBIE, 6.5, 2.5);
+			LivingEntity boss = spawnMob(h, EntityTypes.ELDER_GUARDIAN, 7.5, 2.5);
+			ServerPlayer otherPlayer = casterWith(h, Map.of(), 6.5, 2.5, 0.0F);
+
+			float targetHpBefore = target.getHealth();
+			float bossHpBefore = boss.getHealth();
+			float otherHpBefore = otherPlayer.getHealth();
+
+			DragonsBreathManager.startBreath(caster, SpellLevel.III);
+			h.assertTrue(DragonsBreathManager.activeStreamCount() == 1, "Active breath stream must be tracked");
+			h.assertTrue(target.getHealth() < targetHpBefore, "Opening pulse must damage zombie inside cone");
+			h.assertTrue(targetHpBefore - target.getHealth() < 8.0F,
+					"Dragon's Breath must distribute damage over pulses instead of applying full damage at once");
+			h.assertTrue(boss.getHealth() < bossHpBefore, "Bosses take normal damage from Dragon's Breath");
+			h.assertTrue(otherPlayer.getHealth() == otherHpBefore, "PvP=false must protect players from Dragon's Breath");
+
+			// Advance past Level III 4 s (80 ticks) duration to create the active lingering damage pool.
+			for (int i = 0; i < 82; i++) {
+				DragonsBreathManager.tick(level.getServer());
+			}
+			h.assertTrue(DragonsBreathManager.activeStreamCount() == 0, "Stream must end after duration");
+			h.assertTrue(DragonsBreathManager.activeCloudCount() == 1, "Lingering cloud must spawn at end of stream");
+
+			// Move a fresh zombie into the lingering pool and confirm damage over time.
+			Zombie poolVictim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
+			float poolHpBefore = poolVictim.getHealth();
+			for (int i = 0; i < 20; i++) {
+				DragonsBreathManager.tick(level.getServer());
+			}
+			h.assertTrue(poolVictim.getHealth() < poolHpBefore, "Level III lingering pool must damage mobs inside it");
+		} finally {
+			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
+			DragonsBreathManager.clear();
+		}
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY)
+	public void pixieDustBuffsBlindsHealsAlliesAndRestoresHoverGravity(GameTestHelper h) {
+		var level = h.getLevel();
+		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
+		level.getGameRules().set(GameRules.PVP, false, level.getServer());
+		PixieDustManager.clear(level.getServer());
+		try {
+			ServerPlayer caster = casterWith(h, Map.of(PixieDustSpell.ID, 1), 3.5, 3.5, 0.0F);
+			Zombie hostile = spawnMob(h, EntityTypes.ZOMBIE, 5.5, 3.5);
+
+			PixieDustManager.cast(caster, SpellLevel.I);
+			h.assertTrue(caster.hasEffect(MobEffects.SPEED), "Pixie Dust I must grant Speed");
+			h.assertTrue(caster.hasEffect(MobEffects.SLOW_FALLING), "Pixie Dust I must grant Slow Falling");
+			h.assertTrue(hostile.hasEffect(MobEffects.BLINDNESS), "Pixie Dust must blind nearby hostile mobs");
+			h.assertTrue(!PixieDustManager.isHovering(caster.getUUID()), "Level I must not grant hover");
+
+			// Level II+: healing trail heals nearby allied player (when PvP is off).
+			ServerPlayer ally = casterWith(h, Map.of(), 4.0, 3.5, 0.0F);
+			ally.setHealth(10.0F);
+			PixieDustManager.cast(caster, SpellLevel.II);
+			h.assertTrue(PixieDustManager.activeTrailCount() >= 1, "Level II must activate healing trail");
+			int interval = Math.max(1, ConfigManager.get().spells.pixieDust.trailIntervalTicks);
+			for (int i = 0; i < interval + 2; i++) {
+				PixieDustManager.tick(level.getServer());
+			}
+			h.assertTrue(ally.getHealth() > 10.0F, "Level II healing trail must heal nearby ally");
+
+			// Level III: hover disables gravity safely, recast preserves original false, expiry restores false.
+			caster.setNoGravity(false);
+			PixieDustManager.cast(caster, SpellLevel.III);
+			h.assertTrue(caster.isNoGravity(), "Level III must disable gravity during hover");
+			h.assertTrue(PixieDustManager.isHovering(caster.getUUID()), "Hover state must be active");
+
+			// Recast mid-hover must NOT capture true as the original gravity flag.
+			PixieDustManager.cast(caster, SpellLevel.III);
+			int hoverTicks = (int) Math.round(ConfigManager.get().spells.pixieDust.hoverSeconds * 20.0);
+			for (int i = 0; i < hoverTicks + 5; i++) {
+				PixieDustManager.tick(level.getServer());
+			}
+			h.assertTrue(!PixieDustManager.isHovering(caster.getUUID()), "Hover must expire after capped duration");
+			h.assertTrue(!caster.isNoGravity(), "Gravity must be restored after hover ends (even after recast)");
+
+			// Explicit cleanup (logout / respawn / dim change / server stop) must restore gravity immediately.
+			PixieDustManager.cast(caster, SpellLevel.III);
+			h.assertTrue(caster.isNoGravity(), "Hover active again");
+			PixieDustManager.endForPlayer(caster, true);
+			h.assertTrue(!caster.isNoGravity(), "endForPlayer must restore gravity immediately");
+		} finally {
+			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
+			PixieDustManager.clear(level.getServer());
+		}
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY)
+	public void polymorphTransformsFriendsAndMobsIgnoresBossesAndKeepsBookUsable(GameTestHelper h) {
+		var level = h.getLevel();
+		PolymorphManager.clear(level.getServer());
+		try {
+			ServerPlayer caster = casterWith(h, Map.of(PolymorphSpell.ID, 1), 4.5, 4.5, 0.0F);
+			ServerPlayer friend = casterWith(h, Map.of(PixieDustSpell.ID, 1), 6.0, 4.5, 0.0F);
+			Zombie zombie = spawnMob(h, EntityTypes.ZOMBIE, 6.5, 5.0);
+			LivingEntity boss = spawnMob(h, EntityTypes.ELDER_GUARDIAN, 6.5, 4.0);
+			AABB friendBoxBefore = friend.getBoundingBox();
+
+			PolymorphManager.cast(caster, SpellLevel.I);
+			h.assertTrue(!PolymorphManager.isPolymorphed(caster), "Caster is excluded from self-polymorph");
+			h.assertTrue(PolymorphManager.isPolymorphed(friend), "Friends inside radius must be polymorphed");
+			h.assertTrue(PolymorphManager.isPolymorphed(zombie), "Eligible mobs inside radius must be polymorphed");
+			h.assertTrue(!PolymorphManager.isPolymorphed(boss), "Bosses must remain immune to Polymorph");
+			h.assertTrue(Math.abs(friend.getBoundingBox().getYsize() - friendBoxBefore.getYsize()) < 1e-4,
+					"Polymorph must preserve the original player hitbox");
+
+			// Transformed player must still be able to re-select/hold the Spell Book and cast spells.
+			friend.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SpellBook.ITEM));
+			CastResult castWhileSheep = CastService.tryCast(friend, PixieDustSpell.ID, CastSource.VOICE);
+			h.assertTrue(castWhileSheep == CastResult.SUCCESS,
+					"Polymorphed player must still be able to cast spells with the Spell Book");
+
+			// Level I damage break is immediate.
+			PolymorphManager.onDamaged(zombie, 1.0F, level.getServer());
+			h.assertTrue(!PolymorphManager.isPolymorphed(zombie), "Level I Polymorph must break immediately on damage");
+
+			// Entity removed mid-effect cleans up cleanly.
+			zombie.discard();
+			PolymorphManager.applyPolymorph(level, friend, SpellLevel.III, 240);
+			PolymorphManager.onDamaged(friend, 2.0F, level.getServer());
+			h.assertTrue(PolymorphManager.isPolymorphed(friend),
+					"Level III Polymorph must delay damage break by 1 s (20 ticks)");
+			h.assertTrue(PolymorphManager.isBreakPending(friend.getUUID()), "Level III break must be marked pending");
+			for (int i = 0; i < 22; i++) {
+				PolymorphManager.tick(level.getServer());
+			}
+			h.assertTrue(!PolymorphManager.isPolymorphed(friend),
+					"Level III Polymorph must end once the 1 s break delay elapses");
+
+			// clear(server) removes all active entries cleanly.
+			PolymorphManager.applyPolymorph(level, friend, SpellLevel.II, 200);
+			PolymorphManager.clear(level.getServer());
+			h.assertTrue(PolymorphManager.activeCount() == 0, "clear(server) must remove all active polymorphs");
+		} finally {
+			PolymorphManager.clear(level.getServer());
+		}
+		h.succeed();
+	}
+}

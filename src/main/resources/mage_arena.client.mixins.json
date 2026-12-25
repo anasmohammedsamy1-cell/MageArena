@@ -5,7 +5,9 @@
 	"client": [
 		"FirstPersonHandsMixin",
 		"AvatarRenderStateMixin",
-		"AvatarRendererMixin"
+		"AvatarRendererMixin",
+		"LivingEntityRenderStateMixin",
+		"LivingEntityRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

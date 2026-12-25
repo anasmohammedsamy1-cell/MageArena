@@ -95,6 +95,15 @@ public final class ConfigValidator {
 		if (c.spells.stickyTongue == null) {
 			c.spells.stickyTongue = new MageArenaConfig.StickyTongue();
 		}
+		if (c.spells.dragonsBreath == null) {
+			c.spells.dragonsBreath = new MageArenaConfig.DragonsBreath();
+		}
+		if (c.spells.pixieDust == null) {
+			c.spells.pixieDust = new MageArenaConfig.PixieDust();
+		}
+		if (c.spells.polymorph == null) {
+			c.spells.polymorph = new MageArenaConfig.Polymorph();
+		}
 		if (c.spells.levels == null) {
 			c.spells.levels = new MageArenaConfig.Levels();
 		}
@@ -207,6 +216,55 @@ public final class ConfigValidator {
 		st.grappleSpeed = clampDouble("spells.stickyTongue.grappleSpeed", st.grappleSpeed, 0.2, 4.0, warnings);
 		st.grappleLift = clampDouble("spells.stickyTongue.grappleLift", st.grappleLift, 0.0, 1.5, warnings);
 		st.itemPullRadius = clampDouble("spells.stickyTongue.itemPullRadius", st.itemPullRadius, 0.5, 8.0, warnings);
+
+		MageArenaConfig.DragonsBreath db = c.spells.dragonsBreath;
+		db.manaCost = clampInt("spells.dragonsBreath.manaCost", db.manaCost, 0, 200, warnings);
+		db.cooldownSeconds = clampDouble("spells.dragonsBreath.cooldownSeconds", db.cooldownSeconds, 0.0, 600.0, warnings);
+		db.totalDamage = clampDouble("spells.dragonsBreath.totalDamage", db.totalDamage, 0.0, 80.0, warnings);
+		db.durationLevel1 = clampDouble("spells.dragonsBreath.durationLevel1", db.durationLevel1, 0.5, 15.0, warnings);
+		db.durationLevel2 = clampDouble("spells.dragonsBreath.durationLevel2", db.durationLevel2, db.durationLevel1, 20.0, warnings);
+		db.durationLevel3 = clampDouble("spells.dragonsBreath.durationLevel3", db.durationLevel3, db.durationLevel2, 25.0, warnings);
+		db.rangeLevel1 = clampDouble("spells.dragonsBreath.rangeLevel1", db.rangeLevel1, 2.0, 24.0, warnings);
+		db.rangeLevel2 = clampDouble("spells.dragonsBreath.rangeLevel2", db.rangeLevel2, db.rangeLevel1, 28.0, warnings);
+		db.rangeLevel3 = clampDouble("spells.dragonsBreath.rangeLevel3", db.rangeLevel3, db.rangeLevel2, 32.0, warnings);
+		db.coneHalfAngleLevel1 = clampDouble("spells.dragonsBreath.coneHalfAngleLevel1", db.coneHalfAngleLevel1, 5.0, 80.0, warnings);
+		db.coneHalfAngleLevel2 = clampDouble("spells.dragonsBreath.coneHalfAngleLevel2", db.coneHalfAngleLevel2, db.coneHalfAngleLevel1, 85.0, warnings);
+		db.coneHalfAngleLevel3 = clampDouble("spells.dragonsBreath.coneHalfAngleLevel3", db.coneHalfAngleLevel3, db.coneHalfAngleLevel2, 85.0, warnings);
+		db.tickInterval = clampInt("spells.dragonsBreath.tickInterval", db.tickInterval, 1, 20, warnings);
+		db.cloudDurationSeconds = clampDouble("spells.dragonsBreath.cloudDurationSeconds", db.cloudDurationSeconds, 0.5, 30.0, warnings);
+		db.cloudRadiusLevel1 = clampDouble("spells.dragonsBreath.cloudRadiusLevel1", db.cloudRadiusLevel1, 0.5, 12.0, warnings);
+		db.cloudRadiusLevel2 = clampDouble("spells.dragonsBreath.cloudRadiusLevel2", db.cloudRadiusLevel2, db.cloudRadiusLevel1, 14.0, warnings);
+		db.cloudRadiusLevel3 = clampDouble("spells.dragonsBreath.cloudRadiusLevel3", db.cloudRadiusLevel3, db.cloudRadiusLevel2, 16.0, warnings);
+		db.poolDamagePerSecond = clampDouble("spells.dragonsBreath.poolDamagePerSecond", db.poolDamagePerSecond, 0.0, 20.0, warnings);
+
+		MageArenaConfig.PixieDust pd = c.spells.pixieDust;
+		pd.manaCost = clampInt("spells.pixieDust.manaCost", pd.manaCost, 0, 200, warnings);
+		pd.cooldownSeconds = clampDouble("spells.pixieDust.cooldownSeconds", pd.cooldownSeconds, 0.0, 600.0, warnings);
+		pd.buffSecondsLevel1 = clampDouble("spells.pixieDust.buffSecondsLevel1", pd.buffSecondsLevel1, 1.0, 60.0, warnings);
+		pd.buffSecondsLevel2 = clampDouble("spells.pixieDust.buffSecondsLevel2", pd.buffSecondsLevel2, pd.buffSecondsLevel1, 60.0, warnings);
+		pd.buffSecondsLevel3 = clampDouble("spells.pixieDust.buffSecondsLevel3", pd.buffSecondsLevel3, pd.buffSecondsLevel2, 60.0, warnings);
+		pd.blindRadius = clampDouble("spells.pixieDust.blindRadius", pd.blindRadius, 1.0, 24.0, warnings);
+		pd.blindSeconds = clampDouble("spells.pixieDust.blindSeconds", pd.blindSeconds, 0.0, 15.0, warnings);
+		pd.trailHealRadius = clampDouble("spells.pixieDust.trailHealRadius", pd.trailHealRadius, 0.5, 8.0, warnings);
+		pd.trailHealAmount = clampDouble("spells.pixieDust.trailHealAmount", pd.trailHealAmount, 0.0, 10.0, warnings);
+		pd.trailIntervalTicks = clampInt("spells.pixieDust.trailIntervalTicks", pd.trailIntervalTicks, 5, 100, warnings);
+		pd.trailDurationSeconds = clampDouble("spells.pixieDust.trailDurationSeconds", pd.trailDurationSeconds, 1.0, 30.0, warnings);
+		pd.maxHoverSeconds = clampDouble("spells.pixieDust.maxHoverSeconds", pd.maxHoverSeconds, 0.5, 6.0, warnings);
+		pd.hoverSeconds = clampDouble("spells.pixieDust.hoverSeconds", pd.hoverSeconds, 0.5, pd.maxHoverSeconds, warnings);
+		pd.hoverUpwardSpeed = clampDouble("spells.pixieDust.hoverUpwardSpeed", pd.hoverUpwardSpeed, 0.0, 0.25, warnings);
+		pd.hoverMaxHorizontalSpeed = clampDouble("spells.pixieDust.hoverMaxHorizontalSpeed", pd.hoverMaxHorizontalSpeed, 0.1, 0.9, warnings);
+		pd.safeFallSeconds = clampDouble("spells.pixieDust.safeFallSeconds", pd.safeFallSeconds, 0.5, 20.0, warnings);
+
+		MageArenaConfig.Polymorph pm = c.spells.polymorph;
+		pm.manaCost = clampInt("spells.polymorph.manaCost", pm.manaCost, 0, 200, warnings);
+		pm.cooldownSeconds = clampDouble("spells.polymorph.cooldownSeconds", pm.cooldownSeconds, 0.0, 600.0, warnings);
+		pm.radiusLevel1 = clampDouble("spells.polymorph.radiusLevel1", pm.radiusLevel1, 1.0, 24.0, warnings);
+		pm.radiusLevel2 = clampDouble("spells.polymorph.radiusLevel2", pm.radiusLevel2, pm.radiusLevel1, 32.0, warnings);
+		pm.radiusLevel3 = clampDouble("spells.polymorph.radiusLevel3", pm.radiusLevel3, pm.radiusLevel2, 40.0, warnings);
+		pm.durationLevel1 = clampDouble("spells.polymorph.durationLevel1", pm.durationLevel1, 1.0, 60.0, warnings);
+		pm.durationLevel2 = clampDouble("spells.polymorph.durationLevel2", pm.durationLevel2, pm.durationLevel1, 60.0, warnings);
+		pm.durationLevel3 = clampDouble("spells.polymorph.durationLevel3", pm.durationLevel3, pm.durationLevel2, 60.0, warnings);
+		pm.level3BreakDelaySeconds = clampDouble("spells.polymorph.level3BreakDelaySeconds", pm.level3BreakDelaySeconds, 0.0, 10.0, warnings);
 
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);

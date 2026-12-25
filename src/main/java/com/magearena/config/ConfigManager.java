@@ -308,6 +308,92 @@ public final class ConfigManager {
 				defaults.spells.stickyTongue.grappleLift, () -> get().spells.stickyTongue.grappleLift);
 		TUNABLES.register("spells.stickyTongue.itemPullRadius", "Sticky Tongue level II item pull radius (blocks)",
 				defaults.spells.stickyTongue.itemPullRadius, () -> get().spells.stickyTongue.itemPullRadius);
+		TUNABLES.register("spells.dragonsBreath.manaCost", "Dragon's Breath base mana cost",
+				defaults.spells.dragonsBreath.manaCost, () -> get().spells.dragonsBreath.manaCost);
+		TUNABLES.register("spells.dragonsBreath.cooldownSeconds", "Dragon's Breath base cooldown (s)",
+				defaults.spells.dragonsBreath.cooldownSeconds, () -> get().spells.dragonsBreath.cooldownSeconds);
+		TUNABLES.register("spells.dragonsBreath.totalDamage", "Dragon's Breath total distributed cone damage at level I (HP)",
+				defaults.spells.dragonsBreath.totalDamage, () -> get().spells.dragonsBreath.totalDamage);
+		TUNABLES.register("spells.dragonsBreath.durationLevel1", "Dragon's Breath cone duration at level I (s)",
+				defaults.spells.dragonsBreath.durationLevel1, () -> get().spells.dragonsBreath.durationLevel1);
+		TUNABLES.register("spells.dragonsBreath.durationLevel2", "Dragon's Breath cone duration at level II (s)",
+				defaults.spells.dragonsBreath.durationLevel2, () -> get().spells.dragonsBreath.durationLevel2);
+		TUNABLES.register("spells.dragonsBreath.durationLevel3", "Dragon's Breath cone duration at level III (s)",
+				defaults.spells.dragonsBreath.durationLevel3, () -> get().spells.dragonsBreath.durationLevel3);
+		TUNABLES.register("spells.dragonsBreath.rangeLevel1", "Dragon's Breath cone range at level I (blocks)",
+				defaults.spells.dragonsBreath.rangeLevel1, () -> get().spells.dragonsBreath.rangeLevel1);
+		TUNABLES.register("spells.dragonsBreath.rangeLevel2", "Dragon's Breath cone range at level II (blocks)",
+				defaults.spells.dragonsBreath.rangeLevel2, () -> get().spells.dragonsBreath.rangeLevel2);
+		TUNABLES.register("spells.dragonsBreath.rangeLevel3", "Dragon's Breath cone range at level III (blocks)",
+				defaults.spells.dragonsBreath.rangeLevel3, () -> get().spells.dragonsBreath.rangeLevel3);
+		TUNABLES.register("spells.dragonsBreath.coneHalfAngleLevel1", "Dragon's Breath cone half-angle at level I (deg)",
+				defaults.spells.dragonsBreath.coneHalfAngleLevel1, () -> get().spells.dragonsBreath.coneHalfAngleLevel1);
+		TUNABLES.register("spells.dragonsBreath.coneHalfAngleLevel2", "Dragon's Breath cone half-angle at level II (deg)",
+				defaults.spells.dragonsBreath.coneHalfAngleLevel2, () -> get().spells.dragonsBreath.coneHalfAngleLevel2);
+		TUNABLES.register("spells.dragonsBreath.coneHalfAngleLevel3", "Dragon's Breath cone half-angle at level III (deg)",
+				defaults.spells.dragonsBreath.coneHalfAngleLevel3, () -> get().spells.dragonsBreath.coneHalfAngleLevel3);
+		TUNABLES.register("spells.dragonsBreath.tickInterval", "Dragon's Breath damage pulse interval (ticks)",
+				defaults.spells.dragonsBreath.tickInterval, () -> get().spells.dragonsBreath.tickInterval);
+		TUNABLES.register("spells.dragonsBreath.cloudDurationSeconds", "Dragon's Breath lingering cloud duration (s)",
+				defaults.spells.dragonsBreath.cloudDurationSeconds, () -> get().spells.dragonsBreath.cloudDurationSeconds);
+		TUNABLES.register("spells.dragonsBreath.cloudRadiusLevel1", "Dragon's Breath lingering cloud radius at level I (blocks)",
+				defaults.spells.dragonsBreath.cloudRadiusLevel1, () -> get().spells.dragonsBreath.cloudRadiusLevel1);
+		TUNABLES.register("spells.dragonsBreath.cloudRadiusLevel2", "Dragon's Breath lingering cloud radius at level II (blocks)",
+				defaults.spells.dragonsBreath.cloudRadiusLevel2, () -> get().spells.dragonsBreath.cloudRadiusLevel2);
+		TUNABLES.register("spells.dragonsBreath.cloudRadiusLevel3", "Dragon's Breath lingering cloud radius at level III (blocks)",
+				defaults.spells.dragonsBreath.cloudRadiusLevel3, () -> get().spells.dragonsBreath.cloudRadiusLevel3);
+		TUNABLES.register("spells.dragonsBreath.poolDamagePerSecond", "Dragon's Breath level III lingering pool damage per second (HP)",
+				defaults.spells.dragonsBreath.poolDamagePerSecond, () -> get().spells.dragonsBreath.poolDamagePerSecond);
+		TUNABLES.register("spells.pixieDust.manaCost", "Pixie Dust base mana cost",
+				defaults.spells.pixieDust.manaCost, () -> get().spells.pixieDust.manaCost);
+		TUNABLES.register("spells.pixieDust.cooldownSeconds", "Pixie Dust base cooldown (s)",
+				defaults.spells.pixieDust.cooldownSeconds, () -> get().spells.pixieDust.cooldownSeconds);
+		TUNABLES.register("spells.pixieDust.buffSecondsLevel1", "Pixie Dust Speed/Slow Falling duration at level I (s)",
+				defaults.spells.pixieDust.buffSecondsLevel1, () -> get().spells.pixieDust.buffSecondsLevel1);
+		TUNABLES.register("spells.pixieDust.buffSecondsLevel2", "Pixie Dust Speed/Slow Falling duration at level II (s)",
+				defaults.spells.pixieDust.buffSecondsLevel2, () -> get().spells.pixieDust.buffSecondsLevel2);
+		TUNABLES.register("spells.pixieDust.buffSecondsLevel3", "Pixie Dust Speed/Slow Falling duration at level III (s)",
+				defaults.spells.pixieDust.buffSecondsLevel3, () -> get().spells.pixieDust.buffSecondsLevel3);
+		TUNABLES.register("spells.pixieDust.blindRadius", "Pixie Dust hostile blind radius (blocks)",
+				defaults.spells.pixieDust.blindRadius, () -> get().spells.pixieDust.blindRadius);
+		TUNABLES.register("spells.pixieDust.blindSeconds", "Pixie Dust hostile blind duration (s)",
+				defaults.spells.pixieDust.blindSeconds, () -> get().spells.pixieDust.blindSeconds);
+		TUNABLES.register("spells.pixieDust.trailHealRadius", "Pixie Dust level II+ healing trail radius (blocks)",
+				defaults.spells.pixieDust.trailHealRadius, () -> get().spells.pixieDust.trailHealRadius);
+		TUNABLES.register("spells.pixieDust.trailHealAmount", "Pixie Dust level II+ healing per pulse (HP)",
+				defaults.spells.pixieDust.trailHealAmount, () -> get().spells.pixieDust.trailHealAmount);
+		TUNABLES.register("spells.pixieDust.trailIntervalTicks", "Pixie Dust level II+ healing trail pulse interval (ticks)",
+				defaults.spells.pixieDust.trailIntervalTicks, () -> get().spells.pixieDust.trailIntervalTicks);
+		TUNABLES.register("spells.pixieDust.trailDurationSeconds", "Pixie Dust level II+ healing trail duration (s)",
+				defaults.spells.pixieDust.trailDurationSeconds, () -> get().spells.pixieDust.trailDurationSeconds);
+		TUNABLES.register("spells.pixieDust.hoverSeconds", "Pixie Dust level III hover duration (s)",
+				defaults.spells.pixieDust.hoverSeconds, () -> get().spells.pixieDust.hoverSeconds);
+		TUNABLES.register("spells.pixieDust.maxHoverSeconds", "Hard cap on Pixie Dust level III hover duration (s)",
+				defaults.spells.pixieDust.maxHoverSeconds, () -> get().spells.pixieDust.maxHoverSeconds);
+		TUNABLES.register("spells.pixieDust.hoverUpwardSpeed", "Pixie Dust level III controlled upward speed (blocks/tick)",
+				defaults.spells.pixieDust.hoverUpwardSpeed, () -> get().spells.pixieDust.hoverUpwardSpeed);
+		TUNABLES.register("spells.pixieDust.hoverMaxHorizontalSpeed", "Pixie Dust level III max horizontal speed (blocks/tick)",
+				defaults.spells.pixieDust.hoverMaxHorizontalSpeed, () -> get().spells.pixieDust.hoverMaxHorizontalSpeed);
+		TUNABLES.register("spells.pixieDust.safeFallSeconds", "Safe Slow Falling applied after hover ends (s)",
+				defaults.spells.pixieDust.safeFallSeconds, () -> get().spells.pixieDust.safeFallSeconds);
+		TUNABLES.register("spells.polymorph.manaCost", "Polymorph base mana cost",
+				defaults.spells.polymorph.manaCost, () -> get().spells.polymorph.manaCost);
+		TUNABLES.register("spells.polymorph.cooldownSeconds", "Polymorph base cooldown (s)",
+				defaults.spells.polymorph.cooldownSeconds, () -> get().spells.polymorph.cooldownSeconds);
+		TUNABLES.register("spells.polymorph.radiusLevel1", "Polymorph radius at level I (blocks)",
+				defaults.spells.polymorph.radiusLevel1, () -> get().spells.polymorph.radiusLevel1);
+		TUNABLES.register("spells.polymorph.radiusLevel2", "Polymorph radius at level II (blocks)",
+				defaults.spells.polymorph.radiusLevel2, () -> get().spells.polymorph.radiusLevel2);
+		TUNABLES.register("spells.polymorph.radiusLevel3", "Polymorph radius at level III (blocks)",
+				defaults.spells.polymorph.radiusLevel3, () -> get().spells.polymorph.radiusLevel3);
+		TUNABLES.register("spells.polymorph.durationLevel1", "Polymorph duration at level I (s)",
+				defaults.spells.polymorph.durationLevel1, () -> get().spells.polymorph.durationLevel1);
+		TUNABLES.register("spells.polymorph.durationLevel2", "Polymorph duration at level II (s)",
+				defaults.spells.polymorph.durationLevel2, () -> get().spells.polymorph.durationLevel2);
+		TUNABLES.register("spells.polymorph.durationLevel3", "Polymorph duration at level III (s)",
+				defaults.spells.polymorph.durationLevel3, () -> get().spells.polymorph.durationLevel3);
+		TUNABLES.register("spells.polymorph.level3BreakDelaySeconds", "Polymorph level III delay before damage breaks sheep form (s)",
+				defaults.spells.polymorph.level3BreakDelaySeconds, () -> get().spells.polymorph.level3BreakDelaySeconds);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",

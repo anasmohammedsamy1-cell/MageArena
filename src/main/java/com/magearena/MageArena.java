@@ -11,12 +11,18 @@ import com.magearena.net.ManaSync;
 import com.magearena.net.VoiceNetworking;
 import com.magearena.spell.CastService;
 import com.magearena.spell.SpellRegistry;
+import com.magearena.spell.breath.DragonsBreathManager;
+import com.magearena.spell.breath.DragonsBreathSpell;
 import com.magearena.spell.fireball.FireBallManager;
 import com.magearena.spell.fireball.FireBallSpell;
 import com.magearena.spell.freeze.FreezeManager;
 import com.magearena.spell.freeze.FreezeSpell;
 import com.magearena.spell.missile.MagicMissileSpell;
 import com.magearena.spell.missile.MissileManager;
+import com.magearena.spell.pixie.PixieDustManager;
+import com.magearena.spell.pixie.PixieDustSpell;
+import com.magearena.spell.polymorph.PolymorphManager;
+import com.magearena.spell.polymorph.PolymorphSpell;
 import com.magearena.spell.tongue.StickyTongueSpell;
 import com.magearena.spell.ThawHook;
 import com.magearena.spell.wormhole.WormHoleManager;
@@ -33,6 +39,9 @@ import com.magearena.world.flag.FlagChainService;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -69,17 +78,53 @@ public final class MageArena implements ModInitializer {
 		SpellRegistry.register(new FreezeSpell());
 		SpellRegistry.register(new WormHoleSpell());
 		SpellRegistry.register(new StickyTongueSpell());
+		SpellRegistry.register(new DragonsBreathSpell());
+		SpellRegistry.register(new PixieDustSpell());
+		SpellRegistry.register(new PolymorphSpell());
 		ThawHook.register(FreezeManager::onThaw);
 		MageCommands.register();
 
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
+			if (!blocked && damageTaken > 0.0F && entity.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+				PolymorphManager.onDamaged(entity, damageTaken, sl.getServer());
+			}
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) newPlayer.level()).getServer();
+			PixieDustManager.endForPlayer(oldPlayer, false);
+			PixieDustManager.endForPlayer(newPlayer, false);
+			DragonsBreathManager.forgetPlayer(oldPlayer.getUUID());
+			PolymorphManager.restoreEntity(server, oldPlayer);
+			PolymorphManager.restoreEntity(server, newPlayer);
+			PolymorphManager.syncAllToPlayer(newPlayer);
+		});
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
+			MinecraftServer server = destination.getServer();
+			PixieDustManager.endForPlayer(player, false);
+			DragonsBreathManager.forgetPlayer(player.getUUID());
+			PolymorphManager.restoreEntity(server, player);
+			PolymorphManager.syncAllToPlayer(player);
+		});
+		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
+			MinecraftServer server = destination.getServer();
+			PolymorphManager.restoreEntity(server, originalEntity);
+			PolymorphManager.restoreEntity(server, newEntity);
+		});
+
 		ServerTickEvents.END_SERVER_TICK.register(MageArena::onServerTick);
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				ManaSync.send(handler.getPlayer()));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			ManaSync.send(handler.getPlayer());
+			PolymorphManager.syncAllToPlayer(handler.getPlayer());
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			BookDynamicLight.remove(handler.getPlayer());
-			LocalizedMessages.forget(handler.getPlayer());
-			CastService.forget(handler.getPlayer());
-			VoiceNetworking.forget(handler.getPlayer());
+			var player = handler.getPlayer();
+			BookDynamicLight.remove(player);
+			LocalizedMessages.forget(player);
+			CastService.forget(player);
+			VoiceNetworking.forget(player);
+			DragonsBreathManager.forgetPlayer(player.getUUID());
+			PixieDustManager.endForPlayer(player, false);
+			PolymorphManager.restoreEntity(server, player);
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
@@ -95,6 +140,9 @@ public final class MageArena implements ModInitializer {
 			FireBallManager.clear(server);
 			FreezeManager.clear(server);
 			WormHoleManager.clear(server);
+			DragonsBreathManager.clear();
+			PixieDustManager.clear(server);
+			PolymorphManager.clear(server);
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -108,6 +156,9 @@ public final class MageArena implements ModInitializer {
 		FireBallManager.tick(server);
 		FreezeManager.tick(server);
 		WormHoleManager.tick(server);
+		DragonsBreathManager.tick(server);
+		PixieDustManager.tick(server);
+		PolymorphManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {

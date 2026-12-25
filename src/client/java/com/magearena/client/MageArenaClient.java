@@ -44,6 +44,9 @@ public final class MageArenaClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FireBallVisualPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
 						com.magearena.client.fx.FireBallVisualClient.handle(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.PolymorphSyncPayload.TYPE,
+				(payload, context) -> context.client().execute(() ->
+						com.magearena.client.polymorph.ClientPolymorphState.set(payload.entityId(), payload.active())));
 		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
 
@@ -70,6 +73,8 @@ public final class MageArenaClient implements ClientModInitializer {
 			com.magearena.client.book.BookCastState.clear();
 			com.magearena.client.fx.ClientFxEngine.reset();
 			com.magearena.client.fx.FireBallVisualClient.clear();
+			com.magearena.client.polymorph.ClientPolymorphState.clear();
+			com.magearena.client.polymorph.PolymorphSheepRenderer.resetCache();
 			com.magearena.client.fx.FxPreviewController.stop();
 			com.magearena.client.fx.ScreenShakeService.reset(client.player);
 			VoiceController.get().onDisconnect();

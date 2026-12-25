@@ -22,6 +22,7 @@ public final class FxSync {
 		PayloadTypeRegistry.clientboundPlay().register(FxPreviewPayload.TYPE, FxPreviewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ExplosionShakePayload.TYPE, ExplosionShakePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FireBallVisualPayload.TYPE, FireBallVisualPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PolymorphSyncPayload.TYPE, PolymorphSyncPayload.CODEC);
 	}
 
 	public static void sendCastBook(ServerPlayer caster, String spellId, int level, Vec3 bookPos, Vec3 dir, boolean helix) {
@@ -125,6 +126,81 @@ public final class FxSync {
 		broadcastAround(world, pos, new FxEventPayload(
 				FxKind.TONGUE_HIT.id(), "sticky_tongue", level,
 				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendBreathCone(ServerLevel world, int level, Vec3 origin, Vec3 dir, boolean withSound) {
+		int flags = withSound ? FxEventPayload.FLAG_WITH_SOUND : 0;
+		broadcastAround(world, origin, new FxEventPayload(
+				FxKind.BREATH_CONE.id(), "dragons_breath", level,
+				origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, -1, flags));
+	}
+
+	public static void sendBreathCloud(ServerLevel world, int level, Vec3 center, double radius) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.BREATH_CLOUD.id(), "dragons_breath", level,
+				center.x, center.y, center.z, radius, 0.0, 0.0, -1, 0));
+	}
+
+	public static void sendPixieBurst(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PIXIE_BURST.id(), "pixie_dust", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendPixieTrail(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PIXIE_TRAIL.id(), "pixie_dust", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, 0));
+	}
+
+	public static void sendPixieHover(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.PIXIE_HOVER.id(), "pixie_dust", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, 0));
+	}
+
+	public static void sendPolymorphStart(ServerLevel world, int level, Vec3 pos) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | (level >= 3 ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.POLYMORPH_START.id(), "polymorph", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, flags));
+	}
+
+	public static void sendPolymorphEnd(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.POLYMORPH_END.id(), "polymorph", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendPolymorphSync(ServerLevel world, int entityId, boolean active) {
+		if (world == null) {
+			return;
+		}
+		PolymorphSyncPayload payload = new PolymorphSyncPayload(entityId, active);
+		try {
+			for (ServerPlayer player : world.players()) {
+				if (player.connection == null || !ServerPlayNetworking.canSend(player, PolymorphSyncPayload.TYPE)) {
+					continue;
+				}
+				ServerPlayNetworking.send(player, payload);
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
+	}
+
+	public static void sendPolymorphToPlayer(ServerPlayer player, int entityId, boolean active) {
+		if (player == null) {
+			return;
+		}
+		try {
+			if (player.connection == null || !ServerPlayNetworking.canSend(player, PolymorphSyncPayload.TYPE)) {
+				return;
+			}
+			ServerPlayNetworking.send(player, new PolymorphSyncPayload(entityId, active));
+		} catch (RuntimeException ignored) {
+			// Guard against mock players in GameTests lacking full networking state.
+		}
 	}
 
 	/** Sends a single explosion shake event to every player within {@code maxRadius} blocks. */
