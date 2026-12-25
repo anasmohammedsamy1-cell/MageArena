@@ -640,8 +640,8 @@ public final class ClientFxEngine {
 					// Record against budget window without letting concurrent bursts starve the roaring Level III beam to specks.
 					reserve(target, tier.particleBudget(), dist, now);
 
-					DustParticleOptions coreWhite = new DustParticleOptions(0xFFE6FF, 2.2F);
-					DustParticleOptions coreMagenta = new DustParticleOptions(0xF056FF, 2.8F);
+					DustParticleOptions epicCoreWhite = new DustParticleOptions(0xFFE6FF, 2.2F);
+					DustParticleOptions epicCoreMagenta = new DustParticleOptions(0xF056FF, 2.8F);
 					DustParticleOptions helixCrimson = new DustParticleOptions(0xFF007F, 2.4F);
 					DustParticleOptions helixViolet = new DustParticleOptions(0xC77DFF, 2.2F);
 					DustParticleOptions wallObsidian = new DustParticleOptions(0x3C096C, 3.8F);
@@ -655,7 +655,7 @@ public final class ClientFxEngine {
 					for (int i = 0; i < samples.size(); i++) {
 						DragonsBreathMath.EpicConeParticle pt = samples.get(i);
 						ParticleOptions p = switch (pt.layer()) {
-							case CORE -> (i % 2 == 0) ? coreWhite : coreMagenta;
+							case CORE -> (i % 2 == 0) ? epicCoreWhite : epicCoreMagenta;
 							case INNER_HELIX -> switch (i % 3) {
 								case 0 -> helixCrimson;
 								case 1 -> ParticleTypes.END_ROD;
