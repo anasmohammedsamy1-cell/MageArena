@@ -1,4 +1,4 @@
-name: Build, verify, and package (S04)
+name: Build, verify, and package
 
 on:
   push:

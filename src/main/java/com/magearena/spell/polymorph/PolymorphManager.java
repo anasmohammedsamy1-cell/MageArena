@@ -11,7 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -90,7 +90,7 @@ public final class PolymorphManager {
 				}
 				continue;
 			}
-			if (target.getType() == EntityType.SHEEP) {
+			if (target.getType() == EntityTypes.SHEEP) {
 				continue;
 			}
 			applyPolymorph(world, target, level, durationTicks);
