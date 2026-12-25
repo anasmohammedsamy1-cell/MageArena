@@ -100,7 +100,7 @@ public final class PolymorphSheepRenderer {
 						woolModel,
 						sheepState,
 						poseStack,
-						RenderTypes.entityCutoutNoCull(SHEEP_WOOL_TEXTURE),
+						RenderTypes.entityCutout(SHEEP_WOOL_TEXTURE),
 						source.lightCoords,
 						OverlayTexture.NO_OVERLAY,
 						-1,
