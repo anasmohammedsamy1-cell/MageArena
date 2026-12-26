@@ -1,0 +1,55 @@
+name: Deliver jar (manual, on a branch)
+
+# Manual helper: builds the universal jar from any ref and force-pushes it to the
+# `delivery-artifacts` branch so it can be fetched with plain `git fetch` (no artifact
+# download needed). The branch only ever holds the jar plus SHA256SUMS.txt.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.2
+
+      - name: Fetch pinned voice assets
+        run: gradle fetchVoiceAssets --no-daemon
+
+      - name: Build the universal variant jar
+        run: gradle variantJarUniversal --no-daemon
+
+      - name: Verify and stage the jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/deliver"
+          JAR=$(ls build/variants/*-universal.jar | head -1)
+          echo "JAR=$JAR"
+          unzip -p "$JAR" fabric.mod.json | head -20
+          cp "$JAR" "$RUNNER_TEMP/deliver/"
+          ( cd "$RUNNER_TEMP/deliver" && sha256sum ./*.jar > SHA256SUMS.txt && cat SHA256SUMS.txt )
+
+      - name: Push the jar to the delivery-artifacts branch
+        run: |
+          git config user.name "mage-arena-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan delivery-artifacts
+          git rm -rf . > /dev/null
+          cp "$RUNNER_TEMP/deliver"/* .
+          git add -A
+          git commit -m "delivery jar $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push --force origin HEAD:delivery-artifacts
