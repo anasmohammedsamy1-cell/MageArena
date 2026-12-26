@@ -50,13 +50,25 @@ import java.util.UUID;
  * </ul>
  */
 public final class ThunderboltManager {
-	private record PendingStrike(
-			ResourceKey<Level> dimension,
-			UUID casterId,
-			BlockPos targetPos,
-			int spellLevel,
-			long fireAtGameTime
-	) {
+	/**
+	 * A staggered follow-up strike. {@code ticksUntilFire} counts down on every {@link #tick(MinecraftServer)}
+	 * call (one per server tick), so the schedule stays deterministic even when the game clock does not
+	 * advance between calls (GameTests, lag spikes).
+	 */
+	private static final class PendingStrike {
+		final ResourceKey<Level> dimension;
+		final UUID casterId;
+		final BlockPos targetPos;
+		final int spellLevel;
+		int ticksUntilFire;
+
+		PendingStrike(ResourceKey<Level> dimension, UUID casterId, BlockPos targetPos, int spellLevel, int ticksUntilFire) {
+			this.dimension = dimension;
+			this.casterId = casterId;
+			this.targetPos = targetPos;
+			this.spellLevel = spellLevel;
+			this.ticksUntilFire = ticksUntilFire;
+		}
 	}
 
 	private static final List<PendingStrike> PENDING = new ArrayList<>();
@@ -146,7 +158,6 @@ public final class ThunderboltManager {
 
 		// Levels II / III schedule bounded staggered extra strikes around the center spot.
 		int interval = Math.max(1, tb.strikeIntervalTicks);
-		long baseTime = world.getGameTime();
 		synchronized (ThunderboltManager.class) {
 			for (int i = 1; i < offsets.size(); i++) {
 				double[] off = offsets.get(i);
@@ -159,7 +170,7 @@ public final class ThunderboltManager {
 						caster.getUUID(),
 						strikePos,
 						level.number(),
-						baseTime + (long) i * interval));
+						i * interval));
 			}
 		}
 	}
@@ -254,12 +265,11 @@ public final class ThunderboltManager {
 			Iterator<PendingStrike> it = PENDING.iterator();
 			while (it.hasNext()) {
 				PendingStrike s = it.next();
-				ServerLevel level = server.getLevel(s.dimension);
-				if (level == null) {
+				if (server.getLevel(s.dimension) == null) {
 					it.remove();
 					continue;
 				}
-				if (level.getGameTime() >= s.fireAtGameTime) {
+				if (--s.ticksUntilFire <= 0) {
 					due.add(s);
 					it.remove();
 				}

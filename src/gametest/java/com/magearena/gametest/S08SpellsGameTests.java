@@ -84,6 +84,14 @@ public class S08SpellsGameTests {
 		}
 	}
 
+	/**
+	 * True when a living entity is dead. Modern Minecraft keeps a killed entity in the world for its death
+	 * animation, so {@code isAlive()} stays true until the entity is removed; health is the reliable signal.
+	 */
+	private static boolean isDeadOrDying(LivingEntity entity) {
+		return !entity.isAlive() || entity.getHealth() <= 0.01F;
+	}
+
 	// =========================================================================
 	// A. Thunderbolt
 	// =========================================================================
@@ -116,7 +124,7 @@ public class S08SpellsGameTests {
 			h.assertTrue(!FreezeManager.isFrozen(target), "Thunderbolt must thaw Freeze via ThawHook");
 			float expectedDamage = ThunderboltMath.damagePerStrike(ConfigManager.get().spells.thunderbolt.baseDamage,
 					SpellLevel.I, ConfigManager.get().spells.levels, ConfigManager.get().combat.damageMultiplierCap);
-			h.assertTrue(!target.isAlive() || target.getHealth() <= 0.01F,
+			h.assertTrue(isDeadOrDying(target),
 					"Level I Thunderbolt (~20 HP) must eliminate or empty a 20 HP zombie in one strike without double damage: alive="
 							+ target.isAlive() + " hp=" + target.getHealth() + " maxHp=" + target.getMaxHealth()
 							+ " expectedDamage=" + expectedDamage + " strikeRadius="
@@ -226,7 +234,9 @@ public class S08SpellsGameTests {
 			h.assertTrue(level.getBlockState(glassPos).isAir(), "Dark Blast must pierce weak glass when mobGriefing=true");
 			h.assertTrue(level.getBlockState(obsidianPos).is(Blocks.OBSIDIAN), "Dark Blast must NEVER break obsidian");
 			h.assertTrue(res.stoppedEarly(), "Dark Blast must stop on obsidian");
-			h.assertTrue(!z1.isAlive() && !z2.isAlive(), "30 HP Dark Blast must eliminate 20 HP zombies");
+			h.assertTrue(isDeadOrDying(z1) && isDeadOrDying(z2),
+					"30 HP Dark Blast must eliminate 20 HP zombies: z1 alive=" + z1.isAlive() + " hp=" + z1.getHealth()
+							+ " z2 alive=" + z2.isAlive() + " hp=" + z2.getHealth() + " entitiesHit=" + res.entitiesHit());
 
 			// mobGriefing=false prevents breaking weak blocks.
 			level.getGameRules().set(GameRules.MOB_GRIEFING, false, level.getServer());

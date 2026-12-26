@@ -388,14 +388,14 @@ jobs:
             # Escape for the annotation format and clamp to one line.
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
-          # 1) The run summary lines (last 3), 2) the failure lines (last 7).
-          tail -n 3 "$LOG" | while IFS= read -r line; do
-            [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} summary::$(annotate "$line")"
-          done
-          grep -inE 'Failed to run|failed|failure|AssertionError|Exception|required|timeout' "$LOG" \
-            | grep -viE 'deprecat' | tail -n 7 | while IFS= read -r line; do
+          # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
+          grep -inE 'failed at |Failed to run|required tests failed' "$LOG" \
+            | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
                 [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} failure::$(annotate "$line")"
               done
+          tail -n 1 "$LOG" | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} summary::$(annotate "$line")"
+          done
           exit 0
 
       - name: Probe 26.4.1 BookModel, AvatarRenderer, and S04 Fire Ball signatures via javap

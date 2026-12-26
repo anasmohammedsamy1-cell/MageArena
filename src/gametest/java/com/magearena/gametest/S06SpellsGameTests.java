@@ -138,6 +138,7 @@ public class S06SpellsGameTests {
 	@GameTest(structure = EMPTY)
 	public void wormHoleTransportsMobsBlocksBossesAndClosesOnFreeze(GameTestHelper h) {
 		var level = h.getLevel();
+		WormHoleManager.clear(level.getServer());
 		ServerPlayer p = casterWith(h, WormHoleSpell.ID, 3, 2.5, 2.5, 0f);
 		Vec3 ent = h.absoluteVec(new Vec3(3.5, 2.0, 3.5));
 		Vec3 exit = h.absoluteVec(new Vec3(18.5, 2.0, 3.5));
@@ -146,6 +147,9 @@ public class S06SpellsGameTests {
 		Zombie z = spawnMob(h, EntityTypes.ZOMBIE, 3.5, 3.5);
 		LivingEntity boss = spawnMob(h, EntityTypes.ELDER_GUARDIAN, 3.5, 3.5);
 		Vec3 bossStart = boss.position();
+		// Keep the caster clear of the entrance so the mob/boss checks are not affected by his own teleport
+		// (and so he does not enter the portal cooldown that the pass-through check below relies on).
+		p.setPos(ent.x + 6.0, ent.y, ent.z + 6.0);
 
 		WormHoleManager.tick(level.getServer());
 		h.assertTrue(z.position().distanceTo(exit) < 3.0, "Non-boss mob must pass through Worm Hole");
@@ -154,7 +158,9 @@ public class S06SpellsGameTests {
 		// Player passing through Level III portal receives Speed.
 		p.setPos(ent.x, ent.y, ent.z);
 		WormHoleManager.tick(level.getServer());
-		h.assertTrue(p.position().distanceTo(exit) < 3.0, "Player must teleport through Worm Hole");
+		h.assertTrue(p.position().distanceTo(exit) < 3.0,
+				"Player must teleport through Worm Hole: pos=" + p.position() + " entrance=" + ent
+						+ " exit=" + exit + " distance=" + p.position().distanceTo(exit));
 		h.assertTrue(p.hasEffect(MobEffects.SPEED), "Level III Worm Hole must grant Speed to exiting player");
 
 		// Freeze closes the portal and immediately starts the post-closure cooldown.
@@ -170,6 +176,7 @@ public class S06SpellsGameTests {
 	@GameTest(structure = EMPTY)
 	public void wormHoleProjectileGatingAndForbiddenDungeonCheck(GameTestHelper h) {
 		var level = h.getLevel();
+		WormHoleManager.clear(level.getServer());
 		ServerPlayer p = casterWith(h, WormHoleSpell.ID, 1, 2.5, 2.5, 0f);
 		Vec3 ent = h.absoluteVec(new Vec3(3.5, 2.0, 3.5));
 		Vec3 exit = h.absoluteVec(new Vec3(14.5, 2.0, 3.5));
