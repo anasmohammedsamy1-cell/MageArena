@@ -95,15 +95,20 @@ public final class ThunderboltManager {
 		return BlockPos.containing(end);
 	}
 
-	/** Returns true when {@code pos} has a solid roof overhead blocking sky lightning. */
+	/**
+	 * Returns true when {@code pos} has a solid roof overhead blocking sky lightning.
+	 *
+	 * <p>The vertical collision scan runs first: a solid block above the strike spot always blocks the
+	 * bolt, even when the chunk's {@code MOTION_BLOCKING} heightmap is stale (newly generated or
+	 * script-built structures). {@code canSeeSky} is only the fallback when nothing solid was found
+	 * within {@code roofCheckHeight}, so a roof can never be "missed" by the scan.
+	 */
 	public static boolean isBlockedByRoof(ServerLevel level, BlockPos pos) {
 		if (level == null || pos == null || !level.isLoaded(pos)) {
 			return true;
 		}
-		if (level.canSeeSky(pos)) {
-			return false;
-		}
-		int maxScan = Math.min(level.getMaxY() - 1, pos.getY() + ConfigManager.get().spells.thunderbolt.roofCheckHeight);
+		int roofCheckHeight = Math.max(1, ConfigManager.get().spells.thunderbolt.roofCheckHeight);
+		int maxScan = Math.min(level.getMaxY() - 1, pos.getY() + roofCheckHeight);
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(pos.getX(), pos.getY(), pos.getZ());
 		for (int y = pos.getY() + 1; y <= maxScan; y++) {
 			cursor.setY(y);

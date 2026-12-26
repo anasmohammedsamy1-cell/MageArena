@@ -14,6 +14,7 @@ import com.magearena.spell.freeze.FreezeManager;
 import com.magearena.spell.freeze.FreezeSpell;
 import com.magearena.spell.tongue.StickyTongueSpell;
 import com.magearena.spell.wormhole.WormHoleManager;
+import com.magearena.spell.wormhole.WormHoleMath;
 import com.magearena.spell.wormhole.WormHoleSpell;
 import com.magearena.world.MageArenaWorldData;
 import com.magearena.world.dungeon.DungeonState;
@@ -177,14 +178,19 @@ public class S06SpellsGameTests {
 		h.assertTrue(WormHoleManager.openPair(level, p, ent, exit, 1), "Level I portal should open");
 		var arrow1 = h.spawn(EntityTypes.ARROW, new Vec3(3.5, 2.0, 3.5));
 		WormHoleManager.tick(level.getServer());
-		h.assertTrue(arrow1.position().distanceTo(ent) < 2.0, "Level I Worm Hole must not transport projectiles");
+		h.assertTrue(arrow1.position().distanceTo(ent) < 2.0,
+				"Level I Worm Hole must not transport projectiles: pos=" + arrow1.position() + " entrance=" + ent
+						+ " exit=" + exit + " distance=" + arrow1.position().distanceTo(ent)
+						+ " allowsProjectiles=" + WormHoleMath.allowsProjectiles(1));
 		WormHoleManager.clear(level.getServer());
 
 		// Level II allows projectiles.
 		h.assertTrue(WormHoleManager.openPair(level, p, ent, exit, 2), "Level II portal should open");
 		var arrow2 = h.spawn(EntityTypes.ARROW, new Vec3(3.5, 2.0, 3.5));
 		WormHoleManager.tick(level.getServer());
-		h.assertTrue(arrow2.position().distanceTo(exit) < 3.0, "Level II Worm Hole must transport projectiles");
+		h.assertTrue(arrow2.position().distanceTo(exit) < 3.0,
+				"Level II Worm Hole must transport projectiles: pos=" + arrow2.position() + " exit=" + exit
+						+ " distance=" + arrow2.position().distanceTo(exit));
 		WormHoleManager.clear(level.getServer());
 
 		// Forbidden inside flag dungeon bounds (returns CONDITION_FAILED, no mana spent).

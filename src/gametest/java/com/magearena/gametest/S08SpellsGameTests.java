@@ -3,6 +3,7 @@ package com.magearena.gametest;
 import com.magearena.binding.BindingResourceAdapter;
 import com.magearena.binding.BindingResult;
 import com.magearena.binding.BindingService;
+import com.magearena.config.ConfigManager;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
 import com.magearena.core.PlayerMana;
@@ -20,6 +21,7 @@ import com.magearena.spell.freeze.FreezeManager;
 import com.magearena.spell.rock.RockManager;
 import com.magearena.spell.rock.RockSpell;
 import com.magearena.spell.thunderbolt.ThunderboltManager;
+import com.magearena.spell.thunderbolt.ThunderboltMath;
 import com.magearena.spell.thunderbolt.ThunderboltSpell;
 import com.magearena.spell.wisp.WispManager;
 import com.magearena.spell.wisp.WispSpell;
@@ -112,8 +114,19 @@ public class S08SpellsGameTests {
 			h.assertTrue(ThunderboltManager.spawnedBoltCount() == boltsBefore + 1,
 					"Thunderbolt must spawn a real LightningBolt entity");
 			h.assertTrue(!FreezeManager.isFrozen(target), "Thunderbolt must thaw Freeze via ThawHook");
+			float expectedDamage = ThunderboltMath.damagePerStrike(ConfigManager.get().spells.thunderbolt.baseDamage,
+					SpellLevel.I, ConfigManager.get().spells.levels, ConfigManager.get().combat.damageMultiplierCap);
 			h.assertTrue(!target.isAlive() || target.getHealth() <= 0.01F,
-					"Level I Thunderbolt (~20 HP) must eliminate or empty a 20 HP zombie in one strike without double damage");
+					"Level I Thunderbolt (~20 HP) must eliminate or empty a 20 HP zombie in one strike without double damage: alive="
+							+ target.isAlive() + " hp=" + target.getHealth() + " maxHp=" + target.getMaxHealth()
+							+ " expectedDamage=" + expectedDamage + " strikeRadius="
+							+ ConfigManager.get().spells.thunderbolt.strikeRadius
+							+ " zombiePos=" + target.position() + " strikePos=" + strikePos
+							+ " livingNearStrike=" + level.getEntitiesOfClass(LivingEntity.class,
+									AABB.ofSize(new Vec3(strikePos.getX() + 0.5, strikePos.getY(), strikePos.getZ() + 0.5),
+											ConfigManager.get().spells.thunderbolt.strikeRadius * 2.0,
+											ConfigManager.get().spells.thunderbolt.strikeRadius * 2.0 + 2.0,
+											ConfigManager.get().spells.thunderbolt.strikeRadius * 2.0)).size());
 			h.assertTrue(otherPlayer.getHealth() == otherHpBefore,
 					"PvP=false must protect other players from Thunderbolt");
 		} finally {
@@ -136,7 +149,10 @@ public class S08SpellsGameTests {
 			clearArea(h, roofed, 2, 10, 2);
 			level.setBlock(roofed.above(4), Blocks.STONE.defaultBlockState(), 3);
 			h.assertTrue(ThunderboltManager.isBlockedByRoof(level, roofed),
-					"Solid stone roof above target must block Thunderbolt");
+					"Solid stone roof above target must block Thunderbolt: pos=" + roofed
+							+ " roofBlock=" + level.getBlockState(roofed.above(4))
+							+ " canSeeSky=" + level.canSeeSky(roofed)
+							+ " clearSkyTwoAbove=" + level.canSeeSky(roofed.above(2)));
 			h.assertTrue(!ThunderboltManager.strikeAt(level, caster, roofed, SpellLevel.I),
 					"strikeAt under a solid roof must return false");
 
