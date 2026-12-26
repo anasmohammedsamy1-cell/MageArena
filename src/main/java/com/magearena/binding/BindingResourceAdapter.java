@@ -5,7 +5,9 @@ import com.magearena.items.TornPageItem;
 import com.magearena.items.TornPages;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -108,12 +110,14 @@ public interface BindingResourceAdapter {
 				return;
 			}
 			int maxStack = Math.max(1, item.getDefaultMaxStackSize());
+			ServerLevel level = (ServerLevel) player.level();
 			int left = amount;
 			while (left > 0) {
 				int batch = Math.min(left, maxStack);
 				ItemStack stack = new ItemStack(item, batch);
 				if (!player.getInventory().add(stack)) {
-					player.drop(stack, false);
+					ItemEntity entity = new ItemEntity(level, player.getX(), player.getY() + 0.5, player.getZ(), stack);
+					level.addFreshEntity(entity);
 				}
 				left -= batch;
 			}
