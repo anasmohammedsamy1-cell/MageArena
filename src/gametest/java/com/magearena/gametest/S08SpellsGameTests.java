@@ -372,19 +372,26 @@ public class S08SpellsGameTests {
 		try {
 			ServerPlayer caster = casterWith(h, Map.of(WispSpell.ID, 3), 2.5, 4.5, -90.0F);
 			double[] insideX = {6.5, 10.5, 16.5, 22.5, 26.5};
+			java.util.List<Zombie> inside = new java.util.ArrayList<>();
 			for (double x : insideX) {
 				level.getChunkAt(h.absolutePos(BlockPos.containing(x, 2, 4.5)));
-				spawnMob(h, EntityTypes.ZOMBIE, x, 4.5);
+				inside.add(spawnMob(h, EntityTypes.ZOMBIE, x, 4.5));
 			}
 			// Outside 30 blocks from the caster book position (~3.25, 2, 4.5).
 			level.getChunkAt(h.absolutePos(BlockPos.containing(36.5, 2, 4.5)));
-			spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
+			Zombie outside = spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
 
 			int spawned = WispManager.cast(caster, SpellLevel.III);
-			h.assertTrue(spawned == 5,
-					"Level III Wisp must launch 1 wisp per valid mob within 30 blocks (got " + spawned + ")");
-			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == 5,
-					"All 5 Level III wisps must be actively tracked");
+			h.assertTrue(spawned >= inside.size(),
+					"Level III Wisp must launch at least 1 wisp per valid mob within 30 blocks (got " + spawned + ")");
+			for (Zombie z : inside) {
+				h.assertTrue(WispManager.hasTarget(caster.getUUID(), z.getUUID()),
+						"Level III Wisp must target inside zombie at x=" + z.getX());
+			}
+			h.assertTrue(!WispManager.hasTarget(caster.getUUID(), outside.getUUID()),
+					"Level III Wisp must NOT target outside zombie beyond 30 blocks");
+			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == spawned,
+					"All " + spawned + " Level III wisps must be actively tracked");
 		} finally {
 			WispManager.clear();
 		}

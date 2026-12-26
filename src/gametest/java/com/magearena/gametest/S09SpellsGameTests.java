@@ -138,12 +138,12 @@ public class S09SpellsGameTests {
 	@GameTest(structure = EMPTY)
 	public void blinkRejectsVoidDestinationAndQueuesLevel3SecondHop(GameTestHelper h) {
 		BlinkManager.clear();
-		layFloor(h, 0, 32, 1, 0, 6);
-		// Leave empty void area far ahead at x=14..16 only (no floor below)
+		layFloor(h, 0, 24, 1, 0, 6);
+		// Leave empty void pit where hop 2 aims (x=27..32) so hop 1 lands cleanly at x=15.5 and hop 2 safely cancels.
 		var level = h.getLevel();
 		BlockPos absOrigin = h.absolutePos(BlockPos.ZERO);
-		for (int x = 13; x <= 16; x++) {
-			for (int z = 2; z <= 4; z++) {
+		for (int x = 27; x <= 32; x++) {
+			for (int z = 0; z <= 6; z++) {
 				for (int y = level.getMinY(); y <= absOrigin.getY() + 3; y++) {
 					level.setBlock(new BlockPos(absOrigin.getX() + x, y, absOrigin.getZ() + z),
 							Blocks.AIR.defaultBlockState(), 3);
@@ -151,17 +151,19 @@ public class S09SpellsGameTests {
 			}
 		}
 
-		// Verify Blink Level III schedules a second hop and handles safe landing cleanly.
+		// Verify Blink Level III schedules a second hop and handles safe failure cleanly.
 		ServerPlayer caster = casterWith(h, Map.of(BlinkSpell.ID, 3), 1.5, 3.5, -90.0F);
 		boolean castOk = BlinkManager.cast(caster, SpellLevel.III);
 		h.assertTrue(castOk, "Blink III initial hop must succeed over solid floor");
+		double afterHop1X = caster.getX();
 		h.assertTrue(BlinkManager.hasPendingHop(caster.getUUID()), "Blink III must queue a second hop");
 
-		// Drive enough server ticks so the second hop triggers (and safely cancels or lands).
+		// Drive enough server ticks so the second hop triggers over the void pit and safely cancels.
 		for (int i = 0; i < 10; i++) {
 			BlinkManager.tick(level.getServer());
 		}
 		h.assertTrue(!BlinkManager.hasPendingHop(caster.getUUID()), "Second hop must clear after firing/failing safely");
+		h.assertTrue(Math.abs(caster.getX() - afterHop1X) < 0.01, "Failed second hop over void must leave player at safe hop 1 position");
 		BlinkManager.clear();
 		h.succeed();
 	}
@@ -183,14 +185,19 @@ public class S09SpellsGameTests {
 		try {
 			ServerPlayer caster = casterWith(h, Map.of(DoomSpell.ID, 3), 4.5, 4.5, 0.0F);
 			// Verify actual CastService cooldown reduction never drops below 50% (60s * 0.5 = 600 ticks).
+			// DOOM III costs 90 * 1.5 = 135 mana, above default baseMax (100) before Arcane Rank armor exists.
+			int prevBaseMax = ConfigManager.get().mana.baseMax;
 			double prevLevel3Cd = ConfigManager.get().spells.levels.cooldownLevel3;
 			try {
+				ConfigManager.get().mana.baseMax = 200;
 				ConfigManager.get().spells.levels.cooldownLevel3 = 0.1; // try to exceed 50% cap
+				PlayerMana.setMana(caster, 200);
 				CastResult res = CastService.tryCast(caster, DoomSpell.ID, CastSource.VOICE);
-				h.assertTrue(res == CastResult.SUCCESS, "DOOM III cast must succeed");
+				h.assertTrue(res == CastResult.SUCCESS, "DOOM III cast must succeed; got " + res);
 				long cd = CastService.remainingCooldownTicks(caster, DoomSpell.ID);
 				h.assertTrue(cd >= 600L, "DOOM cooldown must respect hard 50% cap (>= 600 ticks); got " + cd);
 			} finally {
+				ConfigManager.get().mana.baseMax = prevBaseMax;
 				ConfigManager.get().spells.levels.cooldownLevel3 = prevLevel3Cd;
 			}
 

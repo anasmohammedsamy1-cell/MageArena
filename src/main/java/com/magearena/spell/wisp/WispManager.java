@@ -76,6 +76,15 @@ public final class WispManager {
 		return n;
 	}
 
+	public static synchronized boolean hasTarget(UUID casterId, UUID targetId) {
+		for (ActiveWisp w : ACTIVE) {
+			if (w.casterId.equals(casterId) && targetId.equals(w.targetId)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static synchronized void clear() {
 		ACTIVE.clear();
 	}
