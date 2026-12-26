@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 1;
+	static final int VOICE_DEFAULTS_VERSION = 2;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 
@@ -53,18 +53,45 @@ public final class ConfigValidator {
 		if (c.voice == null || c.voice.voiceDefaultsVersion >= VOICE_DEFAULTS_VERSION) {
 			return warnings;
 		}
+		int fromVersion = c.voice.voiceDefaultsVersion;
 		c.voice.voiceDefaultsVersion = VOICE_DEFAULTS_VERSION;
-		MageArenaConfig.SpellKeyword k = c.voice.spells == null ? null : c.voice.spells.get("fire_ball");
-		boolean s02Default = k != null && k.threshold == 0.25 && k.boost == 2.0;
-		boolean s04Default = k != null && k.threshold == 0.18 && k.boost == 3.0;
-		if (s02Default || s04Default) {
-			MageArenaConfig.SpellKeyword tuned = MageArenaConfig.defaultSpells().get("fire_ball");
-			warnings.add("voice.spells.fire_ball from an earlier build (boost " + k.boost + ", threshold " + k.threshold
-					+ ") now uses the tuned defaults (boost " + tuned.boost + ", threshold " + tuned.threshold + ")");
+		java.util.Map<String, MageArenaConfig.SpellKeyword> defaults = MageArenaConfig.defaultSpells();
+		if (fromVersion < 1) {
+			MageArenaConfig.SpellKeyword k = c.voice.spells == null ? null : c.voice.spells.get("fire_ball");
+			boolean s02Default = k != null && k.threshold == 0.25 && k.boost == 2.0;
+			boolean s04Default = k != null && k.threshold == 0.18 && k.boost == 3.0;
+			if (s02Default || s04Default) {
+				MageArenaConfig.SpellKeyword tuned = defaults.get("fire_ball");
+				warnings.add("voice.spells.fire_ball from an earlier build (boost " + k.boost + ", threshold " + k.threshold
+						+ ") now uses the tuned defaults (boost " + tuned.boost + ", threshold " + tuned.threshold + ")");
+				k.boost = tuned.boost;
+				k.threshold = tuned.threshold;
+			}
+		}
+		if (fromVersion < 2 && c.voice.spells != null) {
+			migrateKeywordIfDefault(c.voice.spells, defaults, "worm_hole", 0.25, 2.0, warnings);
+			migrateKeywordIfDefault(c.voice.spells, defaults, "worm_hole_exit", 0.35, 2.0, warnings);
+			migrateKeywordIfDefault(c.voice.spells, defaults, "pixie_dust", 0.25, 2.0, warnings);
+			migrateKeywordIfDefault(c.voice.spells, defaults, "polymorph", 0.25, 2.0, warnings);
+			migrateKeywordIfDefault(c.voice.spells, defaults, "doom", 0.35, 2.0, warnings);
+		}
+		return warnings;
+	}
+
+	private static void migrateKeywordIfDefault(java.util.Map<String, MageArenaConfig.SpellKeyword> map,
+			java.util.Map<String, MageArenaConfig.SpellKeyword> defaults, String id,
+			double oldThreshold, double oldBoost, List<String> warnings) {
+		MageArenaConfig.SpellKeyword k = map.get(id);
+		MageArenaConfig.SpellKeyword tuned = defaults.get(id);
+		if (k == null || tuned == null) {
+			return;
+		}
+		if (Math.abs(k.threshold - oldThreshold) < 1e-6 && Math.abs(k.boost - oldBoost) < 1e-6) {
+			warnings.add("voice.spells." + id + " from an earlier build (boost " + k.boost + ", threshold " + k.threshold
+					+ ") now uses the weak-mic defaults (boost " + tuned.boost + ", threshold " + tuned.threshold + ")");
 			k.boost = tuned.boost;
 			k.threshold = tuned.threshold;
 		}
-		return warnings;
 	}
 
 	/**
@@ -420,6 +447,9 @@ public final class ConfigValidator {
 		dm.targetRange = clampDouble("spells.doom.targetRange", dm.targetRange, 2.0, 64.0, warnings);
 		dm.minCooldownMultiplier = clampDouble("spells.doom.minCooldownMultiplier", dm.minCooldownMultiplier, 0.5, 1.0, warnings);
 		dm.maxPullSpeedPerPulse = clampDouble("spells.doom.maxPullSpeedPerPulse", dm.maxPullSpeedPerPulse, 0.05, 1.5, warnings);
+		dm.vfxIntensity = clampDouble("spells.doom.vfxIntensity", dm.vfxIntensity, 0.25, 2.0, warnings);
+		dm.vfxPulseParticles = clampInt("spells.doom.vfxPulseParticles", dm.vfxPulseParticles, 24, 200, warnings);
+		dm.maxPullTrailsPerPulse = clampInt("spells.doom.maxPullTrailsPerPulse", dm.maxPullTrailsPerPulse, 0, 24, warnings);
 
 		MageArenaConfig.Bubble bb = c.spells.bubble;
 		bb.manaCost = clampInt("spells.bubble.manaCost", bb.manaCost, 0, 200, warnings);
@@ -518,6 +548,11 @@ public final class ConfigValidator {
 		c.voice.vadHangoverMillis = clampInt("voice.vadHangoverMillis", c.voice.vadHangoverMillis, 0, 5_000, warnings);
 		c.voice.vadPreRollMillis = clampInt("voice.vadPreRollMillis", c.voice.vadPreRollMillis, 0, 2_000, warnings);
 		c.voice.serverMinIntervalMillis = clampInt("voice.serverMinIntervalMillis", c.voice.serverMinIntervalMillis, 0, 5_000, warnings);
+		c.voice.inputGain = clampDouble("voice.inputGain", c.voice.inputGain, 0.25, 4.0, warnings);
+		c.voice.maxAutoGain = clampDouble("voice.maxAutoGain", c.voice.maxAutoGain, 1.0, 8.0, warnings);
+		c.voice.noiseFloorRms = clampDouble("voice.noiseFloorRms", c.voice.noiseFloorRms, 0.001, 0.15, warnings);
+		c.voice.normalizeTargetPeak = clampDouble("voice.normalizeTargetPeak", c.voice.normalizeTargetPeak, 0.2, 0.95, warnings);
+		c.voice.normalizeTargetRms = clampDouble("voice.normalizeTargetRms", c.voice.normalizeTargetRms, 0.04, 0.40, warnings);
 
 		for (String spellId : List.copyOf(c.voice.spells.keySet())) {
 			MageArenaConfig.SpellKeyword k = c.voice.spells.get(spellId);

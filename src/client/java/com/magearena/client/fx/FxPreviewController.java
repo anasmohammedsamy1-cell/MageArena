@@ -72,20 +72,43 @@ public final class FxPreviewController {
 			FireBallVisualClient.updateSynthetic(PREVIEW_FIREBALL_ID, level, Vec3.ZERO, Vec3.ZERO, false);
 		}
 
-		if (!trailSentThisCycle && elapsed >= cycleSec * 0.32) {
-			trailSentThisCycle = true;
+		if ("doom".equals(spellId)) {
 			Vec3[] originAndDir = previewOriginAndDir(mc.player);
-			Vec3 travelPos = originAndDir[0].add(originAndDir[1].scale(1.8));
-			ClientFxEngine.play(mc.level, mc.player, FxKind.HELIX_PULSE, spellId, level,
-					travelPos, originAndDir[1], level >= 3, false, false);
-		}
-		if (!hitSentThisCycle && elapsed >= cycleSec * 0.62) {
-			hitSentThisCycle = true;
-			Vec3[] originAndDir = previewOriginAndDir(mc.player);
-			Vec3 hitPos = originAndDir[0].add(originAndDir[1].scale(3.6));
-			ClientFxEngine.play(mc.level, mc.player,
-					"fire_ball".equals(spellId) ? FxKind.FIREBALL_IMPACT : FxKind.MISSILE_HIT,
-					spellId, level, hitPos, originAndDir[1], level >= 3, true, false);
+			Vec3 center = originAndDir[0].add(originAndDir[1].scale(7.5));
+			double dmR = switch (level) {
+				case 1 -> ConfigManager.get().spells.doom.radiusLevel1;
+				case 2 -> ConfigManager.get().spells.doom.radiusLevel2;
+				default -> ConfigManager.get().spells.doom.radiusLevel3;
+			};
+			if (!trailSentThisCycle && elapsed >= cycleSec * 0.30) {
+				trailSentThisCycle = true;
+				ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_VORTEX, "doom", level,
+						center, new Vec3(dmR, 0.0, 0.0), false, false, false);
+				Vec3 sampleEntity = center.add(dmR * 0.72, 0.4, 0.0);
+				ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_PULL_TRAIL, "doom", level,
+						sampleEntity, center.subtract(sampleEntity), false, false, false);
+			}
+			if (!hitSentThisCycle && elapsed >= cycleSec * 0.75) {
+				hitSentThisCycle = true;
+				ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_END, "doom", level,
+						center, new Vec3(dmR, 0.0, 0.0), false, true, true);
+			}
+		} else {
+			if (!trailSentThisCycle && elapsed >= cycleSec * 0.32) {
+				trailSentThisCycle = true;
+				Vec3[] originAndDir = previewOriginAndDir(mc.player);
+				Vec3 travelPos = originAndDir[0].add(originAndDir[1].scale(1.8));
+				ClientFxEngine.play(mc.level, mc.player, FxKind.HELIX_PULSE, spellId, level,
+						travelPos, originAndDir[1], level >= 3, false, false);
+			}
+			if (!hitSentThisCycle && elapsed >= cycleSec * 0.62) {
+				hitSentThisCycle = true;
+				Vec3[] originAndDir = previewOriginAndDir(mc.player);
+				Vec3 hitPos = originAndDir[0].add(originAndDir[1].scale(3.6));
+				ClientFxEngine.play(mc.level, mc.player,
+						"fire_ball".equals(spellId) ? FxKind.FIREBALL_IMPACT : FxKind.MISSILE_HIT,
+						spellId, level, hitPos, originAndDir[1], level >= 3, true, false);
+			}
 		}
 		if (elapsed >= cycleSec) {
 			if (loop) {
@@ -106,6 +129,17 @@ public final class FxPreviewController {
 			return;
 		}
 		Vec3[] originAndDir = previewOriginAndDir(mc.player);
+		if ("doom".equals(spellId)) {
+			Vec3 center = originAndDir[0].add(originAndDir[1].scale(7.5));
+			double dmR = switch (level) {
+				case 1 -> ConfigManager.get().spells.doom.radiusLevel1;
+				case 2 -> ConfigManager.get().spells.doom.radiusLevel2;
+				default -> ConfigManager.get().spells.doom.radiusLevel3;
+			};
+			ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_VORTEX, "doom", level,
+					center, new Vec3(dmR, 0.0, 0.0), false, true, true);
+			return;
+		}
 		ClientFxEngine.play(mc.level, mc.player, FxKind.PREVIEW, spellId, level,
 				originAndDir[0], originAndDir[1], level >= 3, true, true);
 	}

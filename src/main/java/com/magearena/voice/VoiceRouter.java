@@ -34,24 +34,64 @@ public final class VoiceRouter {
 		this.debounceMillis = debounceMillis;
 	}
 
+	/** Structured outcome of routing a recognized keyword (used by client UI for Worm Hole feedback). */
+	public record RouteResult(Optional<String> spellId, boolean wormArmed, boolean wormExpired) {
+		static final RouteResult NONE = new RouteResult(Optional.empty(), false, false);
+		static final RouteResult ARMED_WORM = new RouteResult(Optional.empty(), true, false);
+		static final RouteResult EXPIRED_HOLE = new RouteResult(Optional.empty(), false, true);
+
+		static RouteResult cast(String id) {
+			return new RouteResult(Optional.of(id), false, false);
+		}
+	}
+
 	/** Returns the spell id to cast for this recognized keyword, or empty when nothing should be cast. */
 	public Optional<String> onKeyword(String keywordId, long nowMillis) {
+		return route(keywordId, nowMillis).spellId();
+	}
+
+	/** Routes a keyword and reports whether Worm Hole was armed or its 5 s window expired. */
+	public RouteResult route(String keywordId, long nowMillis) {
+		if (keywordId == null || keywordId.isEmpty()) {
+			return RouteResult.NONE;
+		}
 		Long last = lastAccepted.get(keywordId);
 		if (last != null && nowMillis - last < debounceMillis) {
-			return Optional.empty();
+			return RouteResult.NONE;
 		}
 		lastAccepted.put(keywordId, nowMillis);
 
 		if (WORM.equals(keywordId)) {
 			wormAt = nowMillis;
-			return Optional.empty();
+			return RouteResult.ARMED_WORM;
 		}
 		if (HOLE.equals(keywordId)) {
-			boolean armed = wormAt != NEVER && nowMillis - wormAt <= holeWindowMillis;
+			boolean wasArmed = wormAt != NEVER;
+			boolean inWindow = wasArmed && nowMillis - wormAt <= holeWindowMillis;
 			wormAt = NEVER;
-			return armed ? Optional.of(WORM) : Optional.empty();
+			if (inWindow) {
+				return RouteResult.cast(WORM);
+			}
+			return wasArmed ? RouteResult.EXPIRED_HOLE : RouteResult.NONE;
 		}
-		return Optional.of(keywordId);
+		return RouteResult.cast(keywordId);
+	}
+
+	/** True if "worm" was heard and the follow-up "hole" window is still open at {@code nowMillis}. */
+	public boolean isWormArmed(long nowMillis) {
+		return remainingWormWindowMillis(nowMillis) > 0L;
+	}
+
+	/** Remaining milliseconds in the "hole" window, or 0 when unarmed or expired. */
+	public long remainingWormWindowMillis(long nowMillis) {
+		if (wormAt == NEVER) {
+			return 0L;
+		}
+		long elapsed = nowMillis - wormAt;
+		if (elapsed < 0L || elapsed > holeWindowMillis) {
+			return 0L;
+		}
+		return holeWindowMillis - elapsed;
 	}
 
 	/** Forgets the armed Worm Hole window and debounce history (used when the engine stops). */

@@ -42,7 +42,9 @@ public enum FxKind {
 	BUBBLE_SPHERE(34),
 	BUBBLE_ABSORB(35),
 	BUBBLE_REFLECT(36),
-	BUBBLE_POP(37);
+	BUBBLE_POP(37),
+	DOOM_END(38),
+	DOOM_PULL_TRAIL(39);
 
 	private final int id;
 

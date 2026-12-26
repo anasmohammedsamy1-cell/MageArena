@@ -67,4 +67,43 @@ class VoiceRouterTest {
 	void negativeWindowsAreRejected() {
 		assertThrows(IllegalArgumentException.class, () -> new VoiceRouter(-1, 0));
 	}
+
+	@Test
+	void routeReportsWormArmedWindowAndExpiryCleanly() {
+		VoiceRouter r = new VoiceRouter(WINDOW, DEBOUNCE);
+		VoiceRouter.RouteResult arm = r.route(VoiceRouter.WORM, 1_000);
+		assertEquals(Optional.empty(), arm.spellId());
+		assertEquals(true, arm.wormArmed());
+		assertEquals(false, arm.wormExpired());
+		assertEquals(true, r.isWormArmed(3_500));
+		assertEquals(2_500L, r.remainingWormWindowMillis(3_500));
+
+		// Expired hole reports wormExpired and clears the armed window cleanly.
+		VoiceRouter.RouteResult exp = r.route(VoiceRouter.HOLE, 6_001);
+		assertEquals(Optional.empty(), exp.spellId());
+		assertEquals(false, exp.wormArmed());
+		assertEquals(true, exp.wormExpired());
+		assertEquals(false, r.isWormArmed(6_001));
+		assertEquals(0L, r.remainingWormWindowMillis(6_001));
+
+		// Unarmed hole does not report expiry.
+		VoiceRouter.RouteResult unarmed = r.route(VoiceRouter.HOLE, 8_000);
+		assertEquals(false, unarmed.wormExpired());
+	}
+
+	@Test
+	void repeatedWormHoleAndRapidOtherSpellsWork() {
+		VoiceRouter r = new VoiceRouter(WINDOW, DEBOUNCE);
+		assertEquals(true, r.route(VoiceRouter.WORM, 0).wormArmed());
+		assertEquals(Optional.of("pixie_dust"), r.route("pixie_dust", 200).spellId());
+		assertEquals(Optional.of("polymorph"), r.route("polymorph", 400).spellId());
+		assertEquals(Optional.of("doom"), r.route("doom", 600).spellId());
+		// Worm window stays open until "hole" or 5 s expiry even if another spell was cast.
+		assertEquals(Optional.of(VoiceRouter.WORM), r.route(VoiceRouter.HOLE, 1_500).spellId());
+		assertEquals(false, r.isWormArmed(1_600));
+
+		// Second worm -> hole pair after debounce succeeds again.
+		assertEquals(true, r.route(VoiceRouter.WORM, 2_000).wormArmed());
+		assertEquals(Optional.of(VoiceRouter.WORM), r.route(VoiceRouter.HOLE, 3_000).spellId());
+	}
 }

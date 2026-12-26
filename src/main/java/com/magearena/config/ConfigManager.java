@@ -584,6 +584,12 @@ public final class ConfigManager {
 				defaults.spells.doom.minCooldownMultiplier, () -> get().spells.doom.minCooldownMultiplier);
 		TUNABLES.register("spells.doom.maxPullSpeedPerPulse", "DOOM max pull speed added per pulse",
 				defaults.spells.doom.maxPullSpeedPerPulse, () -> get().spells.doom.maxPullSpeedPerPulse);
+		TUNABLES.register("spells.doom.vfxIntensity", "DOOM vortex visual density multiplier (visual only)",
+				defaults.spells.doom.vfxIntensity, () -> get().spells.doom.vfxIntensity);
+		TUNABLES.register("spells.doom.vfxPulseParticles", "DOOM base vortex particles per pulse (visual only)",
+				defaults.spells.doom.vfxPulseParticles, () -> get().spells.doom.vfxPulseParticles);
+		TUNABLES.register("spells.doom.maxPullTrailsPerPulse", "Max entity pull-trail FX packets per DOOM pulse",
+				defaults.spells.doom.maxPullTrailsPerPulse, () -> get().spells.doom.maxPullTrailsPerPulse);
 		TUNABLES.register("spells.bubble.manaCost", "Bubble base mana cost",
 				defaults.spells.bubble.manaCost, () -> get().spells.bubble.manaCost);
 		TUNABLES.register("spells.bubble.cooldownSeconds", "Bubble base cooldown (s)",
@@ -728,6 +734,20 @@ public final class ConfigManager {
 				defaults.voice.vadPreRollMillis, () -> get().voice.vadPreRollMillis);
 		TUNABLES.register("voice.serverMinIntervalMillis", "Server: min ms between voice packets per player (proposal)",
 				defaults.voice.serverMinIntervalMillis, () -> get().voice.serverMinIntervalMillis);
+		TUNABLES.register("voice.inputGain", "Microphone base input gain before soft-clipping (0.25..4.0)",
+				defaults.voice.inputGain, () -> get().voice.inputGain);
+		TUNABLES.register("voice.autoNormalize", "Enable noise-floor-gated auto-normalization for weak microphones",
+				defaults.voice.autoNormalize, () -> get().voice.autoNormalize);
+		TUNABLES.register("voice.maxAutoGain", "Hard upper bound on automatic mic gain boost (1.0..8.0)",
+				defaults.voice.maxAutoGain, () -> get().voice.maxAutoGain);
+		TUNABLES.register("voice.noiseFloorRms", "Minimum RMS before auto-normalization boosts signal",
+				defaults.voice.noiseFloorRms, () -> get().voice.noiseFloorRms);
+		TUNABLES.register("voice.normalizeTargetPeak", "Target peak amplitude during mic auto-normalization",
+				defaults.voice.normalizeTargetPeak, () -> get().voice.normalizeTargetPeak);
+		TUNABLES.register("voice.normalizeTargetRms", "Target speech RMS during mic auto-normalization",
+				defaults.voice.normalizeTargetRms, () -> get().voice.normalizeTargetRms);
+		TUNABLES.register("voice.removeDcOffset", "Remove per-chunk DC offset before VAD and keyword spotting",
+				defaults.voice.removeDcOffset, () -> get().voice.removeDcOffset);
 		TUNABLES.register("voice.holeWindowSeconds", "Seconds after 'worm' in which 'hole' must follow",
 				defaults.voice.holeWindowSeconds, () -> get().voice.holeWindowSeconds);
 		for (String spellId : defaults.voice.spells.keySet()) {

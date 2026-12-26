@@ -1019,3 +1019,40 @@ Implemented all four S09 page spells on top of the existing S08 Torn Pages / Scr
   - *Verified locally:* Python static audit (balanced delimiters, zero banned MC 26.4.1 APIs, pure math free of `net.minecraft`, JSON validity, PNG 16×16 RGBA headers, sound keys mapped, zero outer-local shadowing in `ClientFxEngine.play(...)`, tunable parity across `MageArenaConfig`/`ConfigValidator`/`ConfigManager`, zero new `ar_eg.json` keys).
   - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit, GameTests, release-mode compile, variant jar packaging / SHA-256 verification, and in-game client playtesting. Push to GitHub Actions to run compile/tests/packaging, then playtest via `docs/checklists/S09.md`.
 
+## VOICE-DOOM-FIX — Weak-Mic Voice Tuning, Worm Hole Feedback & DOOM Vortex Overhaul (2026-12-26)
+Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero new dependencies, zero shaders, zero `ar_eg.json` changes).
+
+- **Per-spell voice sensitivity tuning (`MageArenaConfig.defaultSpells()` + `ConfigValidator.migrateVoice` v1 → v2):**
+  - Lower `boost` detects better on GigaSpeech 3.3M (see "S04 voice tuning", `fire_ball` at `threshold = 0.15, boost = 1.0`).
+  - Only the 5 target keyword entries changed; `fire_ball` and all other 11 spells are untouched:
+    - `worm_hole` (`"worm"`): `threshold 0.25 → 0.18`, `boost 2.0 → 1.2`
+    - `worm_hole_exit` (`"hole"`): `threshold 0.35 → 0.24`, `boost 2.0 → 1.3`
+    - `pixie_dust` (`"pixie dust"`): `threshold 0.25 → 0.17`, `boost 2.0 → 1.2`
+    - `polymorph` (`"polymorph"`): `threshold 0.25 → 0.17`, `boost 2.0 → 1.2`
+    - `doom` (`"doom"`): `threshold 0.35 → 0.24`, `boost 2.0 → 1.3`
+  - `VOICE_DEFAULTS_VERSION` bumped from `1` to `2`. Existing configs migrate each of the 5 entries only when still at its exact prior default; player-customized values are preserved.
+- **Weak-mic audio preprocessing (`com.magearena.voice.AudioPreprocessor`):**
+  - Pure, JUnit-tested 16 kHz mono float PCM stage wired into `VoiceEngine` before Silero VAD, `PreRollBuffer`, and KWS.
+  - Optional per-chunk DC-offset removal, noise-floor-gated automatic gain normalization (silent/hiss chunks below `noiseFloorRms` are never amplified), bounded `inputGain` and `maxAutoGain`, gentle attack/release smoothing (no unstable AGC pumping), and soft-knee saturation clamped to `[-0.98, 0.98]`.
+  - New tunables in `MageArenaConfig.Voice`, clamped in `ConfigValidator.sanitize`, registered in `ConfigManager.TUNABLES`: `inputGain` (`1.0`), `autoNormalize` (`true`), `maxAutoGain` (`4.0`), `noiseFloorRms` (`0.012`), `normalizeTargetPeak` (`0.65`), `normalizeTargetRms` (`0.14`), `removeDcOffset` (`true`).
+  - Local-only 16 kHz mono audio unchanged; Silero VAD stays active.
+- **Worm Hole two-word sequence hardening (`VoiceRouter`, `VoiceEngine`, `VoiceController`, `VoiceHud`):**
+  - Added `VoiceRouter.RouteResult`, `route()`, `isWormArmed()`, and `remainingWormWindowMillis()` while keeping `onKeyword()` backward-compatible.
+  - `"worm"` immediately flashes the HUD, shows `mage_arena.spell.worm_hole.armed` in chat, and displays `Say "hole" (Xs)` countdown in `VoiceHud` without casting prematurely.
+  - `"hole"` inside 5 s casts `worm_hole` once and clears the armed state; `"hole"` after 5 s shows `mage_arena.spell.worm_hole.expired` and resets cleanly. Armed HUD state also clears automatically when the voice engine stops or closes.
+  - `WormHoleManager` / `WormHoleSpell` portal creation verified intact.
+- **DOOM VFX overhaul (no shaders, zero gameplay changes):**
+  - Added `FxKind.DOOM_END(38)` and `FxKind.DOOM_PULL_TRAIL(39)` plus `FxSync.sendDoomEnd` / `sendDoomPullTrail`.
+  - `DoomManager` emits `DOOM_END` on natural zone expiry and up to `maxPullTrailsPerPulse` (`8`) `DOOM_PULL_TRAIL` events from the existing pull loop (zero extra world scans), plus lightweight FX lifecycle counters for GameTests. All gameplay stats (damage, duration, radius, cooldown cap, pull strength, Bubble immunity, Rock resistance) are unchanged.
+  - `ClientFxEngine` upgrades `DOOM_VORTEX` with: dense obsidian/abyss event-horizon core (`addAlwaysVisibleParticle`, visible at distance), smooth pulsing crimson corona, two counter-rotating tilted lensing shells (spatial-distortion illusion without shaders), three curved inward-spiraling accretion arms with tangential swirl + inward velocity, activation shockwave burst, inward entity pull trails (`DOOM_PULL_TRAIL`), and collapse implosion burst (`DOOM_END`). Respects `reduceMotion`, particle budgets, distance LOD, and non-starving visible floor inside `64 m`.
+  - Added visual-only `MageArenaConfig.Doom` tunables (`vfxIntensity = 1.0`, `vfxPulseParticles = 84`, `maxPullTrailsPerPulse = 8`), clamped in `ConfigValidator`, registered in `ConfigManager.TUNABLES`.
+  - Updated `FxPreviewController` so `/mage fx doom <level> [slow] [loop]` previews the actual DOOM vortex, pull trail, and collapse burst.
+- **Tests & Docs:**
+  - Added `AudioPreprocessorTest`.
+  - Extended `ConfigValidatorTest`, `VoiceRouterTest`, `DoomMathTest`, and `S09SpellsGameTests` (DOOM FX lifecycle assertions).
+  - Created `docs/checklists/VOICE-DOOM-FIX.md`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit across all modified/added Java and JSON files (balanced delimiters, zero banned MC 26.4.1 APIs, pure helper classes free of `net.minecraft`, zero outer-local shadowing in `ClientFxEngine.play(...)`, tunable parity across Config/Validator/Manager, JSON validity, zero `ar_eg.json` changes, `fire_ball` unchanged).
+  - *NOT executed locally (no JDK 25, Gradle, microphone, display, or `.git` remote in this container):* Java compilation, JUnit (including real-recording `FireBallRecordingTest`), GameTests, release build / 5 variant jars / SHA-256, live microphone testing, and in-game visual verification. Push to GitHub Actions to run compile/tests/packaging, then playtest via `docs/checklists/VOICE-DOOM-FIX.md`.
+
+

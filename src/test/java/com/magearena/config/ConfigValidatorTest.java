@@ -107,7 +107,18 @@ class ConfigValidatorTest {
 	void oldFireBallVoiceDefaultsMoveToTheTunedValues() {
 		for (double[] old : new double[][] {{0.25, 2.0}, {0.18, 3.0}}) {
 			MageArenaConfig c = withFireBallVoice(old[0], old[1]);
-			assertEquals(1, ConfigValidator.migrateVoice(c).size(), "the change must be logged");
+			// Put the 5 v2-tuned entries back at their pre-v2 defaults to simulate a true v0 config.
+			c.voice.spells.get("worm_hole").threshold = 0.25;
+			c.voice.spells.get("worm_hole").boost = 2.0;
+			c.voice.spells.get("worm_hole_exit").threshold = 0.35;
+			c.voice.spells.get("worm_hole_exit").boost = 2.0;
+			c.voice.spells.get("pixie_dust").threshold = 0.25;
+			c.voice.spells.get("pixie_dust").boost = 2.0;
+			c.voice.spells.get("polymorph").threshold = 0.25;
+			c.voice.spells.get("polymorph").boost = 2.0;
+			c.voice.spells.get("doom").threshold = 0.35;
+			c.voice.spells.get("doom").boost = 2.0;
+			assertEquals(6, ConfigValidator.migrateVoice(c).size(), "fire_ball plus 5 weak-mic entries must be logged");
 			assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
 			assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
 			assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "other spells stay as they are");
@@ -116,9 +127,71 @@ class ConfigValidatorTest {
 	}
 
 	@Test
+	void v1ConfigMigratesOnlyTargetSpellsAndPreservesCustomAndFireBallValues() {
+		MageArenaConfig c = new MageArenaConfig();
+		c.voice.voiceDefaultsVersion = 1;
+		c.voice.spells.get("fire_ball").threshold = 0.15;
+		c.voice.spells.get("fire_ball").boost = 1.0;
+		c.voice.spells.get("worm_hole").threshold = 0.25;
+		c.voice.spells.get("worm_hole").boost = 2.0;
+		c.voice.spells.get("worm_hole_exit").threshold = 0.35;
+		c.voice.spells.get("worm_hole_exit").boost = 2.0;
+		c.voice.spells.get("pixie_dust").threshold = 0.25;
+		c.voice.spells.get("pixie_dust").boost = 2.0;
+		c.voice.spells.get("polymorph").threshold = 0.22; // custom user value must stay untouched
+		c.voice.spells.get("polymorph").boost = 1.8;
+		c.voice.spells.get("doom").threshold = 0.35;
+		c.voice.spells.get("doom").boost = 2.0;
+
+		List<String> warnings = ConfigValidator.migrateVoice(c);
+		assertEquals(4, warnings.size(), "only the 4 entries still at old defaults should migrate");
+		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, c.voice.voiceDefaultsVersion);
+		assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
+		assertEquals(0.18, c.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(1.2, c.voice.spells.get("worm_hole").boost, 1e-6);
+		assertEquals(0.24, c.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(1.3, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
+		assertEquals(0.17, c.voice.spells.get("pixie_dust").threshold, 1e-6);
+		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
+		assertEquals(0.24, c.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(1.3, c.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
+		assertEquals(1.8, c.voice.spells.get("polymorph").boost, 1e-6, "custom user boost must be kept");
+		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "unrelated spells stay untouched");
+		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6, "unrelated spells stay untouched");
+	}
+
+	@Test
+	void weakMicAndDoomVfxTunablesAreClamped() {
+		MageArenaConfig c = new MageArenaConfig();
+		c.voice.inputGain = 99.0;
+		c.voice.maxAutoGain = 99.0;
+		c.voice.noiseFloorRms = 0.0;
+		c.voice.normalizeTargetPeak = 1.5;
+		c.voice.normalizeTargetRms = 0.9;
+		c.spells.doom.vfxIntensity = 5.0;
+		c.spells.doom.vfxPulseParticles = 999;
+		c.spells.doom.maxPullTrailsPerPulse = 100;
+
+		List<String> warnings = ConfigValidator.sanitize(c);
+		assertEquals(4.0, c.voice.inputGain, 1e-6);
+		assertEquals(8.0, c.voice.maxAutoGain, 1e-6);
+		assertEquals(0.001, c.voice.noiseFloorRms, 1e-6);
+		assertEquals(0.95, c.voice.normalizeTargetPeak, 1e-6);
+		assertEquals(0.40, c.voice.normalizeTargetRms, 1e-6);
+		assertEquals(2.0, c.spells.doom.vfxIntensity, 1e-6);
+		assertEquals(200, c.spells.doom.vfxPulseParticles);
+		assertEquals(24, c.spells.doom.maxPullTrailsPerPulse);
+		assertTrue(warnings.size() >= 8);
+	}
+
+	@Test
 	void fireBallVoiceValuesSetByThePlayerAreKept() {
 		MageArenaConfig changed = withFireBallVoice(0.30, 2.0);
-		assertTrue(ConfigValidator.migrateVoice(changed).isEmpty());
+		changed.voice.voiceDefaultsVersion = 0;
+		List<String> w = ConfigValidator.migrateVoice(changed);
+		assertTrue(w.isEmpty(), "fresh defaultSpells already use v2 values and custom fire_ball must stay untouched");
 		assertEquals(0.30, changed.voice.spells.get("fire_ball").threshold, 1e-6);
 		assertEquals(2.0, changed.voice.spells.get("fire_ball").boost, 1e-6);
 

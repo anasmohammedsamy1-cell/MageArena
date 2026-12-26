@@ -558,6 +558,12 @@ public final class MageArenaConfig {
 		public double minCooldownMultiplier = 0.5;
 		/** Maximum inward speed added by overlapping DOOM zones per pulse. */
 		public double maxPullSpeedPerPulse = 0.65;
+		/** Visual-only intensity multiplier for the layered DOOM vortex (does not affect gameplay). */
+		public double vfxIntensity = 1.0;
+		/** Visual-only base particle request per DOOM vortex pulse before level scaling, budget, and LOD. */
+		public int vfxPulseParticles = 84;
+		/** Maximum inward pull-trail FX packets emitted per DOOM pulse (no extra world scans). */
+		public int maxPullTrailsPerPulse = 8;
 	}
 
 	/** Bubble tunables (S09, spec 05.2 / 06). Base values are level I. */
@@ -756,6 +762,20 @@ public final class MageArenaConfig {
 		public int vadPreRollMillis = 500;
 		/** Server: minimum time between two voice packets from one player (proposal, anti-spam). */
 		public int serverMinIntervalMillis = 250;
+		/** Base microphone input gain multiplier applied before soft-clipping (0.25..4.0). */
+		public double inputGain = 1.0;
+		/** Enables noise-floor-gated automatic gain normalization for weak microphones. */
+		public boolean autoNormalize = true;
+		/** Hard upper bound on automatic gain boost so room noise is never over-amplified (1.0..8.0). */
+		public double maxAutoGain = 4.0;
+		/** Minimum chunk RMS required before auto-normalization boosts signal (below = silence/noise floor). */
+		public double noiseFloorRms = 0.012;
+		/** Target peak amplitude during auto-normalization (leaves headroom below the 0.98 clip guard). */
+		public double normalizeTargetPeak = 0.65;
+		/** Target speech RMS during auto-normalization. */
+		public double normalizeTargetRms = 0.14;
+		/** Removes per-chunk DC offset before VAD and keyword spotting. */
+		public boolean removeDcOffset = true;
 		/** Per-spell keyword settings, keyed by spell id. "worm_hole_exit" is the "hole" word. Boost and threshold are proposals. */
 		public Map<String, SpellKeyword> spells = defaultSpells();
 		/** Set when the file is written. Files without it get {@link ConfigValidator#migrateVoice}. */
@@ -793,11 +813,13 @@ public final class MageArenaConfig {
 		// Tuned on the user's recording at normal mic distance (CONTEXT.md, "S04 voice tuning"). A higher boost detects less.
 		m.put("fire_ball", new SpellKeyword("fire ball", 0.15, 1.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
-		m.put("worm_hole", new SpellKeyword("worm", normal));
-		m.put("worm_hole_exit", new SpellKeyword("hole", shortWord));
+		// Tuned for weak microphones (VOICE-DOOM-FIX): lower boost and threshold than the 2.0 / 0.25-0.35 defaults,
+		// while keeping short single words ("hole", "doom") stricter than multi-word phrases.
+		m.put("worm_hole", new SpellKeyword("worm", 0.18, 1.2));
+		m.put("worm_hole_exit", new SpellKeyword("hole", 0.24, 1.3));
 		m.put("magic_missile", new SpellKeyword("magic missile", normal));
-		m.put("pixie_dust", new SpellKeyword("pixie dust", normal));
-		m.put("polymorph", new SpellKeyword("polymorph", normal));
+		m.put("pixie_dust", new SpellKeyword("pixie dust", 0.17, 1.2));
+		m.put("polymorph", new SpellKeyword("polymorph", 0.17, 1.2));
 		m.put("sticky_tongue", new SpellKeyword("sticky tongue", normal));
 		m.put("dragons_breath", new SpellKeyword("dragon's breath", normal));
 		m.put("thunderbolt", new SpellKeyword("thunderbolt", normal));
@@ -806,7 +828,7 @@ public final class MageArenaConfig {
 		m.put("rock", new SpellKeyword("rock", shortWord));
 		m.put("divine_light", new SpellKeyword("divine light", normal));
 		m.put("blink", new SpellKeyword("blink", shortWord));
-		m.put("doom", new SpellKeyword("doom", shortWord));
+		m.put("doom", new SpellKeyword("doom", 0.24, 1.3));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
 		return m;
 	}

@@ -38,6 +38,8 @@ public final class ClientFxEngine {
 	private static final FxBudgetTracker BUDGET = new FxBudgetTracker();
 	private static int breathConeRenderCount = 0;
 	private static int lastBreathConeParticleCount = 0;
+	private static int doomVortexRenderCount = 0;
+	private static int lastDoomParticleCount = 0;
 
 	private ClientFxEngine() {
 	}
@@ -64,10 +66,22 @@ public final class ClientFxEngine {
 		return lastBreathConeParticleCount;
 	}
 
+	/** Lightweight client render counter for DOOM_VORTEX (no noisy logging). */
+	public static int doomVortexRenderCount() {
+		return doomVortexRenderCount;
+	}
+
+	/** Particle count emitted by the most recent DOOM_VORTEX render request. */
+	public static int lastDoomParticleCount() {
+		return lastDoomParticleCount;
+	}
+
 	public static void reset() {
 		BUDGET.reset();
 		breathConeRenderCount = 0;
 		lastBreathConeParticleCount = 0;
+		doomVortexRenderCount = 0;
+		lastDoomParticleCount = 0;
 	}
 
 	public static void handle(FxEventPayload payload) {
@@ -1216,42 +1230,171 @@ public final class ClientFxEngine {
 			}
 			case DOOM_VORTEX -> {
 				double dmRadius = Math.max(3.0, dir.x > 0.5 ? dir.x : 6.0);
-				DustParticleOptions dmVoid = new DustParticleOptions(0x0B060E, particleScale((2.4 + tier.level() * 0.4) * tier.glowScale()));
-				DustParticleOptions dmCrimson = new DustParticleOptions(0xB80D2B, particleScale((1.5 + tier.level() * 0.3) * tier.glowScale()));
+				double dmIntensity = Math.max(0.25, Math.min(2.0, cfg.spells.doom.vfxIntensity));
+				int dmBasePulse = Math.max(24, Math.min(200, cfg.spells.doom.vfxPulseParticles));
 				boolean dmInitial = withSound;
-				int dmReq = reduceMotion ? (dmInitial ? 20 : 12) : (dmInitial ? 76 + tier.level() * 20 : 44 + tier.level() * 12);
-				int dmMin = dist < 64.0 ? (reduceMotion ? 10 : (dmInitial ? 42 : 24)) : 0;
+				// Gentle pulse wave for the crimson corona (calmed under reduceMotion, never a harsh strobe).
+				double dmPulseWave = reduceMotion ? 1.0 : (0.78 + 0.22 * Math.sin(phase * 2.1));
+
+				DustParticleOptions dmObsidian = new DustParticleOptions(0x050208,
+						particleScale((2.8 + tier.level() * 0.45) * tier.glowScale()));
+				DustParticleOptions dmAbyss = new DustParticleOptions(0x1A0010,
+						particleScale((2.2 + tier.level() * 0.35) * tier.glowScale()));
+				DustParticleOptions dmCrimson = new DustParticleOptions(0xC80B2C,
+						particleScale((1.65 + tier.level() * 0.30) * dmPulseWave * tier.glowScale()));
+				DustParticleOptions dmScarlet = new DustParticleOptions(0xFF1E42,
+						particleScale((1.25 + tier.level() * 0.25) * dmPulseWave * tier.glowScale()));
+
+				int dmRawReq = dmInitial
+						? (int) Math.round((dmBasePulse * 1.45 + tier.level() * 24) * dmIntensity)
+						: (int) Math.round((dmBasePulse + tier.level() * 18) * dmIntensity);
+				int dmReq = reduceMotion ? Math.max(16, dmRawReq / 3) : dmRawReq;
+				int dmMin = dist < 64.0 ? (reduceMotion ? 14 : (dmInitial ? 58 : 42)) : 0;
 				int dmAllowed = Math.max(dmMin, reserve(dmReq, tier.particleBudget(), dist, now));
-				// Dense black-hole event horizon core.
-				int dmCorePts = Math.max(6, dmAllowed / 3);
-				for (double[] off : FxEmitters.sphere(0.9 + tier.level() * 0.2, dmCorePts)) {
-					level.addAlwaysVisibleParticle(dmVoid, pos.x + off[0], pos.y + off[1], pos.z + off[2],
-							-off[0] * 0.05, -off[1] * 0.05, -off[2] * 0.05);
+				int dmEmitted = 0;
+
+				// Layer 1: Dense obsidian event-horizon core visible from afar.
+				int dmCorePts = Math.max(8, (int) Math.round(dmAllowed * 0.28));
+				double dmCoreRadius = 0.95 + tier.level() * 0.22;
+				for (double[] dmOff : FxEmitters.sphere(dmCoreRadius, dmCorePts)) {
+					ParticleOptions dmCoreP = (dmEmitted % 5 == 0) ? ParticleTypes.LARGE_SMOKE
+							: (dmEmitted % 3 == 0 ? dmAbyss : dmObsidian);
+					level.addAlwaysVisibleParticle(dmCoreP,
+							pos.x + dmOff[0], pos.y + dmOff[1], pos.z + dmOff[2],
+							-dmOff[0] * 0.04, -dmOff[1] * 0.04, -dmOff[2] * 0.04);
+					dmEmitted++;
 				}
-				// Accretion ring & inward-pulled crimson/ash streaks (visual distortion layer without shaders).
-				int dmRimPts = Math.max(8, dmAllowed - dmCorePts);
-				for (int i = 0; i < dmRimPts; i++) {
-					double ang = (2.0 * Math.PI * i) / dmRimPts + phase * 1.4;
-					double r = dmRadius * (0.45 + 0.55 * ((i % 3) / 2.0));
-					double ox = Math.cos(ang) * r;
-					double oz = Math.sin(ang) * r;
-					double oy = Math.sin(ang * 2.0 + phase) * 0.85;
-					ParticleOptions dp = switch (i % 4) {
-						case 0 -> dmCrimson;
-						case 1 -> ParticleTypes.PORTAL;
-						case 2 -> ParticleTypes.ASH;
-						default -> dmVoid;
+
+				// Layer 2: Inner crimson corona ring (pulses smoothly around the dark singularity).
+				int dmCoronaPts = Math.max(6, (int) Math.round(dmAllowed * 0.20));
+				double dmCoronaR = dmCoreRadius + 0.55 + (dmInitial ? 0.35 : 0.0);
+				for (double[] dmCOff : FxEmitters.ring(dmCoronaR, dmCoronaPts, 0.0, 1.0, 0.0, phase * 1.9)) {
+					ParticleOptions dmCorP = (dmEmitted % 3 == 0) ? dmScarlet : dmCrimson;
+					level.addAlwaysVisibleParticle(dmCorP,
+							pos.x + dmCOff[0], pos.y + dmCOff[1], pos.z + dmCOff[2],
+							-dmCOff[0] * 0.06, jitter(level, 0.015), -dmCOff[2] * 0.06);
+					dmEmitted++;
+				}
+
+				// Layer 3: Counter-rotating tilted dark lensing shells (spatial-distortion illusion, no shaders).
+				if (!reduceMotion && dmEmitted < dmAllowed) {
+					int dmShellTotal = Math.max(8, (int) Math.round(dmAllowed * 0.22));
+					int dmShellHalf = Math.max(4, dmShellTotal / 2);
+					double dmShellR = dmRadius * 0.48;
+					for (double[] dmS1 : FxEmitters.ring(dmShellR, dmShellHalf, 0.45, 0.85, 0.25, phase * 1.6)) {
+						level.addAlwaysVisibleParticle((dmEmitted % 2 == 0) ? dmAbyss : dmCrimson,
+								pos.x + dmS1[0], pos.y + dmS1[1], pos.z + dmS1[2],
+								-dmS1[0] * 0.07, -dmS1[1] * 0.07, -dmS1[2] * 0.07);
+						dmEmitted++;
+					}
+					for (double[] dmS2 : FxEmitters.ring(dmShellR * 1.24, dmShellHalf, -0.45, 0.85, -0.25, -phase * 2.1)) {
+						level.addAlwaysVisibleParticle((dmEmitted % 3 == 0) ? ParticleTypes.WITCH : dmObsidian,
+								pos.x + dmS2[0], pos.y + dmS2[1], pos.z + dmS2[2],
+								-dmS2[0] * 0.08, -dmS2[1] * 0.08, -dmS2[2] * 0.08);
+						dmEmitted++;
+					}
+				}
+
+				// Layer 4: Three curved inward-spiraling accretion arms with tangential swirl + inward pull.
+				int dmArmPts = Math.max(6, dmAllowed - dmEmitted);
+				int dmArms = reduceMotion ? 2 : 3;
+				for (int dmI = 0; dmI < dmArmPts; dmI++) {
+					int dmArm = dmI % dmArms;
+					double dmFrac = (double) (dmI / dmArms) / Math.max(1.0, (double) dmArmPts / dmArms);
+					double dmR = dmRadius * (0.28 + 0.82 * dmFrac);
+					double dmAngle = (2.0 * Math.PI * dmArm / dmArms) + dmFrac * 2.6 + phase * 1.45;
+					double dmOx = Math.cos(dmAngle) * dmR;
+					double dmOz = Math.sin(dmAngle) * dmR;
+					double dmOy = Math.sin(dmAngle * 2.0 + phase) * (0.35 + 0.55 * dmFrac);
+					ParticleOptions dmArmP = switch (dmI % 5) {
+						case 0 -> dmScarlet;
+						case 1 -> dmCrimson;
+						case 2 -> ParticleTypes.PORTAL;
+						case 3 -> ParticleTypes.ASH;
+						default -> dmObsidian;
 					};
-					// Velocity points inward toward the singularity center.
-					level.addAlwaysVisibleParticle(dp,
-							pos.x + ox, pos.y + oy, pos.z + oz,
-							-ox * 0.10, -oy * 0.08, -oz * 0.10);
+					// Combine inward pull with tangential orbital swirl so matter visibly spirals in.
+					double dmVx = -dmOx * 0.11 - dmOz * 0.045;
+					double dmVz = -dmOz * 0.11 + dmOx * 0.045;
+					level.addAlwaysVisibleParticle(dmArmP,
+							pos.x + dmOx, pos.y + dmOy, pos.z + dmOz,
+							dmVx, -dmOy * 0.08, dmVz);
+					dmEmitted++;
 				}
+
+				// Layer 5: Activation shockwave ring & smoke plume when DOOM first opens.
+				if (dmInitial && !reduceMotion) {
+					int dmBurstPts = dist < 64.0 ? Math.max(12, 16 + tier.level() * 6) : 0;
+					for (double[] dmBOff : FxEmitters.ring(dmRadius * 0.95, dmBurstPts, 0.0, 1.0, 0.0, phase)) {
+						level.addAlwaysVisibleParticle((dmEmitted % 2 == 0) ? dmScarlet : ParticleTypes.SMOKE,
+								pos.x + dmBOff[0], pos.y + dmBOff[1] - 0.15, pos.z + dmBOff[2],
+								dmBOff[0] * 0.05, 0.05, dmBOff[2] * 0.05);
+						dmEmitted++;
+					}
+					level.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE,
+							pos.x, pos.y + 0.25, pos.z, 0.0, 0.08, 0.0);
+					dmEmitted++;
+				}
+
+				doomVortexRenderCount++;
+				lastDoomParticleCount = dmEmitted;
+
 				if (withShake && !reduceMotion) {
-					ScreenShakeService.triggerCustom(viewer, 1.0 + tier.level() * 0.45, 0.42, pos.x, pos.y, pos.z, 32.0);
+					ScreenShakeService.triggerCustom(viewer, 1.0 + tier.level() * 0.40, 0.42, pos.x, pos.y, pos.z, 32.0);
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("doom", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case DOOM_PULL_TRAIL -> {
+				double dmPullLen = dir.length();
+				if (dmPullLen > 0.25) {
+					int dmPullReq = reduceMotion ? 2 : 6;
+					int dmPullMin = dist < 64.0 ? (reduceMotion ? 2 : 4) : 0;
+					int dmPullAllowed = Math.max(dmPullMin, reserve(dmPullReq, tier.particleBudget(), dist, now));
+					DustParticleOptions dmPullCrimson = new DustParticleOptions(0xC80B2C,
+							particleScale(1.15 * tier.glowScale()));
+					DustParticleOptions dmPullDark = new DustParticleOptions(0x14000C,
+							particleScale(1.30 * tier.glowScale()));
+					double dmPullInv = 1.0 / dmPullLen;
+					for (int dmP = 0; dmP < dmPullAllowed; dmP++) {
+						double dmT = (double) dmP / Math.max(1, dmPullAllowed);
+						double dmPx = pos.x + dir.x * dmT * 0.85 + jitter(level, 0.14);
+						double dmPy = pos.y + dir.y * dmT * 0.85 + jitter(level, 0.14);
+						double dmPz = pos.z + dir.z * dmT * 0.85 + jitter(level, 0.14);
+						ParticleOptions dmPullP = (dmP % 3 == 0) ? dmPullCrimson
+								: (dmP % 2 == 0 ? ParticleTypes.ASH : dmPullDark);
+						level.addAlwaysVisibleParticle(dmPullP, dmPx, dmPy, dmPz,
+								dir.x * dmPullInv * 0.22, dir.y * dmPullInv * 0.22, dir.z * dmPullInv * 0.22);
+					}
+				}
+			}
+			case DOOM_END -> {
+				double dmEndR = Math.max(3.0, dir.x > 0.5 ? dir.x : 6.0);
+				DustParticleOptions dmEndVoid = new DustParticleOptions(0x050208,
+						particleScale((2.8 + tier.level() * 0.4) * tier.glowScale()));
+				DustParticleOptions dmEndCrimson = new DustParticleOptions(0xFF1E42,
+						particleScale((1.8 + tier.level() * 0.3) * tier.glowScale()));
+				int dmEndReq = reduceMotion ? 16 : 64 + tier.level() * 20;
+				int dmEndMin = dist < 64.0 ? (reduceMotion ? 10 : 36) : 0;
+				int dmEndAllowed = Math.max(dmEndMin, reserve(dmEndReq, tier.particleBudget(), dist, now));
+				int dmEndSpherePts = Math.max(8, dmEndAllowed / 2);
+				for (double[] dmEOff : FxEmitters.sphere(1.25 + tier.level() * 0.25, dmEndSpherePts)) {
+					level.addAlwaysVisibleParticle(dmEndVoid,
+							pos.x + dmEOff[0], pos.y + dmEOff[1], pos.z + dmEOff[2],
+							-dmEOff[0] * 0.24, -dmEOff[1] * 0.24, -dmEOff[2] * 0.24);
+				}
+				int dmEndRingPts = Math.max(8, dmEndAllowed - dmEndSpherePts);
+				for (double[] dmERing : FxEmitters.ring(dmEndR * 0.78, dmEndRingPts, 0.0, 1.0, 0.0, phase)) {
+					level.addAlwaysVisibleParticle((dmERing[0] > 0.0) ? dmEndCrimson : ParticleTypes.LARGE_SMOKE,
+							pos.x + dmERing[0], pos.y + dmERing[1], pos.z + dmERing[2],
+							dmERing[0] * 0.09, 0.06, dmERing[2] * 0.09);
+				}
+				if (!reduceMotion && withShake) {
+					ScreenShakeService.triggerCustom(viewer, 0.85 + tier.level() * 0.30, 0.32, pos.x, pos.y, pos.z, 28.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("doom", FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
 			case BUBBLE_SPHERE -> {

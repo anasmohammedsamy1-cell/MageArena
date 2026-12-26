@@ -215,6 +215,24 @@ public class S09SpellsGameTests {
 			h.assertTrue(unprotected.getHealth() < uBefore, "Unprotected zombie must take DOOM damage");
 			h.assertTrue(bubbled.getHealth() >= bBefore - 0.01F, "Bubbled zombie must resist DOOM damage");
 			h.assertTrue(unprotected.getDeltaMovement().x < -0.05, "Unprotected zombie must be pulled toward DOOM center");
+			h.assertTrue(DoomManager.fxActivationCount() >= 1, "DOOM must emit activation VFX event");
+			h.assertTrue(DoomManager.fxPulseCount() >= 1, "DOOM must emit pulse VFX event");
+			h.assertTrue(DoomManager.fxPullTrailCount() >= 1, "DOOM must emit pull-trail VFX for pulled entities");
+
+			// Verify DOOM_END collapse event fires when zone expires cleanly.
+			DoomManager.clear();
+			double prevDur = ConfigManager.get().spells.doom.durationSeconds;
+			try {
+				ConfigManager.get().spells.doom.durationSeconds = 1.0; // 20 ticks
+				DoomManager.spawn(level, caster.getUUID(), center, SpellLevel.I);
+				for (int t = 0; t <= 22; t++) {
+					DoomManager.tick(level.getServer());
+				}
+				h.assertTrue(DoomManager.activeCount() == 0, "Expired DOOM zone must be removed");
+				h.assertTrue(DoomManager.fxEndCount() == 1, "Expired DOOM zone must emit collapse VFX event once");
+			} finally {
+				ConfigManager.get().spells.doom.durationSeconds = prevDur;
+			}
 			h.succeed();
 		} finally {
 			DoomManager.clear();

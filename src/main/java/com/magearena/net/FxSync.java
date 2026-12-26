@@ -244,6 +244,20 @@ public final class FxSync {
 				center.x, center.y, center.z, radius, 0.0, 0.0, -1, flags));
 	}
 
+	public static void sendDoomEnd(ServerLevel world, int level, Vec3 center, double radius) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.DOOM_END.id(), "doom", level,
+				center.x, center.y, center.z, radius, 0.0, 0.0, -1,
+				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+	}
+
+	public static void sendDoomPullTrail(ServerLevel world, int level, Vec3 fromPos, Vec3 center) {
+		Vec3 delta = center.subtract(fromPos);
+		broadcastAround(world, fromPos, new FxEventPayload(
+				FxKind.DOOM_PULL_TRAIL.id(), "doom", level,
+				fromPos.x, fromPos.y, fromPos.z, delta.x, delta.y, delta.z, -1, 0));
+	}
+
 	public static void sendBubbleSphere(ServerLevel world, int level, Vec3 center, boolean withSound) {
 		int flags = withSound ? FxEventPayload.FLAG_WITH_SOUND : 0;
 		broadcastAround(world, center, new FxEventPayload(

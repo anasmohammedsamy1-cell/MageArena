@@ -41,6 +41,7 @@ public final class VoiceEngine {
 	private final Consumer<String> onSpell;
 	private final Consumer<String> onUnavailable;
 	private final Consumer<String> onKeyword;
+	private final Consumer<VoiceRouter.RouteResult> onRoute;
 	private final String deviceName;
 
 	private volatile State state = State.OFF;
@@ -49,11 +50,17 @@ public final class VoiceEngine {
 
 	public VoiceEngine(VoiceNatives.Models models, KeywordTable table, String deviceName, BooleanSupplier listenAllowed,
 			Consumer<String> onSpell, Consumer<String> onUnavailable) {
-		this(models, table, deviceName, listenAllowed, onSpell, onUnavailable, ignored -> {});
+		this(models, table, deviceName, listenAllowed, onSpell, onUnavailable, ignored -> {}, ignored -> {});
 	}
 
 	public VoiceEngine(VoiceNatives.Models models, KeywordTable table, String deviceName, BooleanSupplier listenAllowed,
 			Consumer<String> onSpell, Consumer<String> onUnavailable, Consumer<String> onKeyword) {
+		this(models, table, deviceName, listenAllowed, onSpell, onUnavailable, onKeyword, ignored -> {});
+	}
+
+	public VoiceEngine(VoiceNatives.Models models, KeywordTable table, String deviceName, BooleanSupplier listenAllowed,
+			Consumer<String> onSpell, Consumer<String> onUnavailable, Consumer<String> onKeyword,
+			Consumer<VoiceRouter.RouteResult> onRoute) {
 		this.models = models;
 		this.table = table;
 		this.deviceName = deviceName;
@@ -61,6 +68,7 @@ public final class VoiceEngine {
 		this.onSpell = onSpell;
 		this.onUnavailable = onUnavailable;
 		this.onKeyword = onKeyword != null ? onKeyword : ignored -> {};
+		this.onRoute = onRoute != null ? onRoute : ignored -> {};
 	}
 
 	public State state() {
@@ -116,6 +124,7 @@ public final class VoiceEngine {
 		MageArenaConfig cfg = ConfigManager.get();
 		long hangoverMs = cfg.voice.vadHangoverMillis;
 		PreRollBuffer preRoll = new PreRollBuffer(SAMPLE_RATE * cfg.voice.vadPreRollMillis / 1000);
+		AudioPreprocessor preprocessor = new AudioPreprocessor();
 
 		MicCapture mic = null;
 		OnlineStream stream = null;
@@ -131,6 +140,7 @@ public final class VoiceEngine {
 					closeStream(stream);
 					stream = null;
 					preRoll.clear(); // audio from before the mic closed is not the start of the next word
+					preprocessor.reset();
 					router.reset();
 				}
 				state = State.OFF; // mic closed: the HUD must not show "listening"
@@ -154,7 +164,9 @@ public final class VoiceEngine {
 			if (n <= 0) {
 				continue;
 			}
-			float[] samples = toFloat(bytes, n);
+			float[] rawSamples = toFloat(bytes, n);
+			MageArenaConfig.Voice vCfg = ConfigManager.get().voice;
+			float[] samples = preprocessor.process(rawSamples, preprocessSettings(vCfg));
 			long now = System.currentTimeMillis();
 
 			vad.acceptWaveform(samples);
@@ -184,8 +196,9 @@ public final class VoiceEngine {
 				if (id != null && !id.isEmpty()) {
 					onKeyword.accept(id);
 					spotter.reset(stream);
-					Optional<String> spell = router.onKeyword(id, now);
-					spell.ifPresent(onSpell);
+					VoiceRouter.RouteResult routed = router.route(id, now);
+					onRoute.accept(routed);
+					routed.spellId().ifPresent(onSpell);
 				}
 			} else if (stream != null) {
 				closeStream(stream);
@@ -263,6 +276,17 @@ public final class VoiceEngine {
 			out[i] = ((hi << 8) | lo) / 32768f;
 		}
 		return out;
+	}
+
+	static AudioPreprocessor.Settings preprocessSettings(MageArenaConfig.Voice voice) {
+		return new AudioPreprocessor.Settings(
+				voice.autoNormalize,
+				voice.inputGain,
+				voice.maxAutoGain,
+				voice.noiseFloorRms,
+				voice.normalizeTargetPeak,
+				voice.normalizeTargetRms,
+				voice.removeDcOffset);
 	}
 
 	private static void sleep(long ms) {

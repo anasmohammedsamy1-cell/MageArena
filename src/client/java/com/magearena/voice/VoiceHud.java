@@ -44,7 +44,23 @@ public final class VoiceHud implements HudElement {
 			color = 0xFF777777;
 			label = "mage_arena.voice.hud.muted";
 			tex = MIC_MUTED;
-		} else if (c.justHeard()) {
+			graphics.blit(GuiPipeline.TEXTURED, tex, X, mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET, 0.0F, 0.0F,
+					ICON_SIZE, ICON_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE);
+			graphics.text(mc.font, Component.translatable(label), X + ICON_SIZE + 3,
+					mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET + 2, color, true);
+			return;
+		}
+		int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET;
+		if (c.isWormArmed()) {
+			color = 0xFF5CE1E6;
+			tex = c.justHeard() ? MIC_HEARD : MIC_HEARING;
+			graphics.blit(GuiPipeline.TEXTURED, tex, X, y, 0.0F, 0.0F,
+					ICON_SIZE, ICON_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE);
+			graphics.text(mc.font, Component.translatable("mage_arena.voice.hud.worm_armed", c.wormRemainingSeconds()),
+					X + ICON_SIZE + 3, y + 2, color, true);
+			return;
+		}
+		if (c.justHeard()) {
 			color = 0xFFFFFFFF;
 			label = "mage_arena.voice.hud.heard";
 			tex = MIC_HEARD;
@@ -56,7 +72,6 @@ public final class VoiceHud implements HudElement {
 				default -> { color = 0xFF777777; label = "mage_arena.voice.hud.off"; tex = MIC_OFF; }
 			}
 		}
-		int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_OFFSET;
 		graphics.blit(GuiPipeline.TEXTURED, tex, X, y, 0.0F, 0.0F,
 				ICON_SIZE, ICON_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE);
 		graphics.text(mc.font, Component.translatable(label), X + ICON_SIZE + 3, y + 2, color, true);

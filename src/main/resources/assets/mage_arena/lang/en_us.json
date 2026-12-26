@@ -265,5 +265,8 @@
   "item.mage_arena.torn_page_divine_light": "Torn Page: Divine Light",
   "item.mage_arena.torn_page_blink": "Torn Page: Blink",
   "item.mage_arena.torn_page_doom": "Torn Page: DOOM",
-  "item.mage_arena.torn_page_bubble": "Torn Page: Bubble"
+  "item.mage_arena.torn_page_bubble": "Torn Page: Bubble",
+  "mage_arena.spell.worm_hole.armed": "Worm Hole armed — say \"hole\" within %s s.",
+  "mage_arena.spell.worm_hole.expired": "Worm Hole window expired — say \"worm\" again.",
+  "mage_arena.voice.hud.worm_armed": "Say \"hole\" (%ss)"
 }

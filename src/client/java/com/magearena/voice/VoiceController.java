@@ -20,6 +20,7 @@ public final class VoiceController {
 	private VoiceEngine engine;
 	private volatile boolean windowFocused = true;
 	private volatile long heardUntil;
+	private volatile long wormArmedUntilMs;
 	private volatile String lastKeyword = "";
 	private volatile long lastDetectedAtMs;
 
@@ -60,7 +61,7 @@ public final class VoiceController {
 		try {
 			KeywordTable table = KeywordTable.loadBundled();
 			engine = new VoiceEngine(natives.models(), table, VoiceSettings.device(), this::listenAllowed,
-					this::onSpell, this::fail, this::onKeyword);
+					this::onSpell, this::fail, this::onKeyword, this::onRoute);
 			engine.start();
 		} catch (java.io.IOException | RuntimeException e) {
 			MageArena.LOGGER.error("Voice: could not start", e);
@@ -69,6 +70,7 @@ public final class VoiceController {
 	}
 
 	public void stop() {
+		wormArmedUntilMs = 0L;
 		if (engine != null) {
 			engine.stop();
 			engine = null;
@@ -111,9 +113,49 @@ public final class VoiceController {
 		return lastDetectedAtMs;
 	}
 
+	/** True while the "worm" -> "hole" follow-up window is active and voice is running. */
+	public boolean isWormArmed() {
+		return state() != VoiceEngine.State.OFF && System.currentTimeMillis() < wormArmedUntilMs;
+	}
+
+	/** Whole seconds remaining to say "hole" after "worm", or 0 when unarmed. */
+	public int wormRemainingSeconds() {
+		long remaining = wormArmedUntilMs - System.currentTimeMillis();
+		if (remaining <= 0L) {
+			return 0;
+		}
+		return (int) Math.ceil(remaining / 1000.0);
+	}
+
 	private void onKeyword(String keywordId) {
 		lastKeyword = keywordId == null ? "" : keywordId;
 		lastDetectedAtMs = System.currentTimeMillis();
+	}
+
+	/** Runs on the voice thread. Surfaces Worm Hole arm/expire cues immediately. */
+	private void onRoute(VoiceRouter.RouteResult routed) {
+		if (routed.wormArmed()) {
+			int windowSec = Math.max(1, com.magearena.config.ConfigManager.get().voice.holeWindowSeconds);
+			long now = System.currentTimeMillis();
+			wormArmedUntilMs = now + windowSec * 1000L;
+			heardUntil = now + 700L;
+			Minecraft.getInstance().execute(() -> {
+				if (Minecraft.getInstance().player != null) {
+					Minecraft.getInstance().player.sendSystemMessage(
+							Component.translatable("mage_arena.spell.worm_hole.armed", windowSec));
+				}
+			});
+		} else if (routed.wormExpired()) {
+			wormArmedUntilMs = 0L;
+			Minecraft.getInstance().execute(() -> {
+				if (Minecraft.getInstance().player != null) {
+					Minecraft.getInstance().player.sendSystemMessage(
+							Component.translatable("mage_arena.spell.worm_hole.expired"));
+				}
+			});
+		} else if (routed.spellId().isPresent() && VoiceRouter.WORM.equals(routed.spellId().get())) {
+			wormArmedUntilMs = 0L;
+		}
 	}
 
 	private boolean listenAllowed() {

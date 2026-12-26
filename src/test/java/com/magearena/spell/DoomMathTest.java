@@ -35,4 +35,29 @@ class DoomMathTest {
 		assertEquals(48, DoomMath.cappedEntityCount(200, 48));
 		assertEquals(12, DoomMath.cappedEntityCount(12, 48));
 	}
+
+	@Test
+	void doomGameplayDefaultsUnchangedAndVfxKindsRegistered() {
+		MageArenaConfig.Doom cfg = new MageArenaConfig.Doom();
+		assertEquals(90, cfg.manaCost);
+		assertEquals(60.0, cfg.cooldownSeconds, 1.0e-6);
+		assertEquals(5.0, cfg.durationSeconds, 1.0e-6);
+		assertEquals(6.0, cfg.radiusLevel1, 1.0e-6);
+		assertEquals(8.0, cfg.radiusLevel2, 1.0e-6);
+		assertEquals(10.5, cfg.radiusLevel3, 1.0e-6);
+		assertEquals(6.0, cfg.damagePerSecond, 1.0e-6);
+		assertEquals(0.22, cfg.pullStrengthLevel1, 1.0e-6);
+		assertEquals(0.32, cfg.pullStrengthLevel2, 1.0e-6);
+		assertEquals(0.44, cfg.pullStrengthLevel3, 1.0e-6);
+		assertEquals(0.75, cfg.rockResistance, 1.0e-6);
+
+		assertTrue(cfg.vfxIntensity >= 0.25 && cfg.vfxIntensity <= 2.0);
+		assertTrue(cfg.vfxPulseParticles >= 24 && cfg.vfxPulseParticles <= 200);
+		assertTrue(cfg.maxPullTrailsPerPulse >= 0 && cfg.maxPullTrailsPerPulse <= 24);
+
+		assertEquals(com.magearena.fx.FxKind.DOOM_END,
+				com.magearena.fx.FxKind.fromId(com.magearena.fx.FxKind.DOOM_END.id()));
+		assertEquals(com.magearena.fx.FxKind.DOOM_PULL_TRAIL,
+				com.magearena.fx.FxKind.fromId(com.magearena.fx.FxKind.DOOM_PULL_TRAIL.id()));
+	}
 }
