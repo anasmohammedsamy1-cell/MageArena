@@ -120,6 +120,14 @@ public final class StickyTongueSpell implements Spell {
 			}
 			ServerLevel world = server.getLevel(t.dimension);
 			ServerPlayer caster = server.getPlayerList().getPlayer(t.casterId);
+			if (caster == null && world != null) {
+				for (ServerPlayer wp : world.players()) {
+					if (wp.getUUID().equals(t.casterId)) {
+						caster = wp;
+						break;
+					}
+				}
+			}
 			if (world == null || caster == null || !caster.isAlive() || caster.isRemoved() || caster.isSpectator()
 					|| !caster.level().dimension().equals(t.dimension)) {
 				ended.add(t);

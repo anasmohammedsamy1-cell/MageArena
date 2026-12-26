@@ -126,7 +126,16 @@ public final class BlinkManager {
 
 		MageArenaConfig.Blink cfg = ConfigManager.get().spells.blink;
 		for (PendingHop hop : ready) {
+			ServerLevel hopWorld = server.getLevel(hop.dimension);
 			ServerPlayer player = server.getPlayerList().getPlayer(hop.playerId);
+			if (player == null && hopWorld != null) {
+				for (ServerPlayer wp : hopWorld.players()) {
+					if (wp.getUUID().equals(hop.playerId)) {
+						player = wp;
+						break;
+					}
+				}
+			}
 			if (player == null || !player.isAlive() || !(player.level() instanceof ServerLevel world)) {
 				continue;
 			}
