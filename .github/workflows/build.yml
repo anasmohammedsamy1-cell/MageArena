@@ -411,7 +411,7 @@ jobs:
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
           # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
-          grep -inE 'failed at |Failed to run|required tests failed' "$LOG" \
+          grep -inE 'failed at |Failed to run|required tests failed|error:|symbol:|location:|Caused by:' "$LOG" \
             | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
                 [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} failure::$(annotate "$line")"
               done

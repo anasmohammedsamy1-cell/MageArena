@@ -181,11 +181,10 @@ public class S09SpellsGameTests {
 		try {
 			ServerPlayer caster = casterWith(h, Map.of(DoomSpell.ID, 3), 4.5, 4.5, 0.0F);
 			// Verify actual CastService cooldown reduction never drops below 50% (60s * 0.5 = 600 ticks).
-			var doomSpell = com.magearena.spell.SpellRegistry.get(DoomSpell.ID).orElseThrow();
 			double prevLevel3Cd = ConfigManager.get().spells.levels.cooldownLevel3;
 			try {
 				ConfigManager.get().spells.levels.cooldownLevel3 = 0.1; // try to exceed 50% cap
-				CastResult res = CastService.tryCast(caster, doomSpell, CastSource.COMMAND);
+				CastResult res = CastService.tryCast(caster, DoomSpell.ID, CastSource.VOICE);
 				h.assertTrue(res == CastResult.SUCCESS, "DOOM III cast must succeed");
 				long cd = CastService.remainingCooldownTicks(caster, DoomSpell.ID);
 				h.assertTrue(cd >= 600L, "DOOM cooldown must respect hard 50% cap (>= 600 ticks); got " + cd);
@@ -288,7 +287,7 @@ public class S09SpellsGameTests {
 		ItemStack page = new ItemStack(TornPages.BUBBLE, 1);
 		h.assertTrue(ScrollSlotService.loadFromStack(caster, page), "Bubble Torn Page should load into book");
 		var bubbleSpell = com.magearena.spell.SpellRegistry.get(BubbleSpell.ID).orElseThrow();
-		CastResult res = CastService.tryCastScroll(caster, bubbleSpell, CastSource.COMMAND);
+		CastResult res = CastService.tryCastScroll(caster, bubbleSpell, CastSource.VOICE);
 		h.assertTrue(res == CastResult.SUCCESS, "Bubble scroll cast should succeed with 0 mana");
 		h.assertTrue(BubbleManager.isProtected(caster.getUUID()), "Bubble scroll cast must activate shield");
 		h.assertTrue(ScrollSlotService.loadedSpell(caster).isEmpty(), "Scroll must be consumed atomically on cast");
