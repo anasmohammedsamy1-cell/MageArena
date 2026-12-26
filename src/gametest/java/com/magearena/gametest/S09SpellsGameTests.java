@@ -141,10 +141,12 @@ public class S09SpellsGameTests {
 		layFloor(h, 0, 32, 1, 0, 6);
 		// Leave empty void area far ahead at x=14..16 only (no floor below)
 		var level = h.getLevel();
+		BlockPos absOrigin = h.absolutePos(BlockPos.ZERO);
 		for (int x = 13; x <= 16; x++) {
 			for (int z = 2; z <= 4; z++) {
-				for (int y = level.getMinY(); y <= 3; y++) {
-					level.setBlock(h.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState(), 3);
+				for (int y = level.getMinY(); y <= absOrigin.getY() + 3; y++) {
+					level.setBlock(new BlockPos(absOrigin.getX() + x, y, absOrigin.getZ() + z),
+							Blocks.AIR.defaultBlockState(), 3);
 				}
 			}
 		}

@@ -155,6 +155,9 @@ public final class DungeonEngine {
 
 	private static DungeonState tickOne(MinecraftServer server, ServerLevel level,
 			MageArenaWorldData worldData, DungeonState state, int resetMinutes) {
+		if (state.flagIndex() < 1 || state.flagIndex() > FlagDefinition.ALL.size()) {
+			return state;
+		}
 		long now = level.getGameTime();
 		List<ServerPlayer> inside = playersInside(level, state);
 		boolean anyInside = !inside.isEmpty();

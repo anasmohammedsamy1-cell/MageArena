@@ -175,6 +175,14 @@ public final class MageArenaWorldData extends SavedData {
 		setDirty();
 	}
 
+	public boolean removeDungeon(int flagIndex, net.minecraft.core.BlockPos origin) {
+		boolean removed = dungeons.removeIf(d -> d.flagIndex() == flagIndex && d.origin().equals(origin));
+		if (removed) {
+			setDirty();
+		}
+		return removed;
+	}
+
 	public Optional<DungeonState> findDungeonByFlagAndOrigin(int flagIndex, net.minecraft.core.BlockPos origin) {
 		for (DungeonState d : dungeons) {
 			if (d.flagIndex() == flagIndex && d.origin().equals(origin)) {

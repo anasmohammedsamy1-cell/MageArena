@@ -154,6 +154,14 @@ public final class BubbleManager {
 			ServerPlayer player = server.getPlayerList().getPlayer(bubble.entityId);
 			LivingEntity entity = player != null ? player
 					: (world.getEntity(bubble.entityId) instanceof LivingEntity living ? living : null);
+			if (entity == null) {
+				for (ServerPlayer wp : world.players()) {
+					if (wp.getUUID().equals(bubble.entityId)) {
+						entity = wp;
+						break;
+					}
+				}
+			}
 			if (entity == null || !entity.isAlive() || !entity.level().dimension().equals(bubble.dimension)) {
 				it.remove();
 				continue;

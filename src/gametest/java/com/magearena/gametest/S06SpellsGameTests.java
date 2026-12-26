@@ -208,12 +208,16 @@ public class S06SpellsGameTests {
 				false, false, false, false, false, false, 0, 0L, "", List.of(),
 				new DungeonState.LayoutPositions(origin, origin, origin, origin, origin, origin));
 		data.putDungeon(dummy);
-		int manaBefore = PlayerMana.mana(p);
-		CastResult res = CastService.tryCast(p, WormHoleSpell.ID, CastSource.VOICE);
-		h.assertTrue(res == CastResult.CONDITION_FAILED, "Worm Hole cast inside dungeon must fail");
-		h.assertTrue(PlayerMana.mana(p) == manaBefore, "Failed forbidden cast must not spend mana");
-		h.assertTrue(!WormHoleManager.openPair(level, p, ent, exit, 1), "openPair must reject forbidden structure");
-		WormHoleManager.clear(level.getServer());
+		try {
+			int manaBefore = PlayerMana.mana(p);
+			CastResult res = CastService.tryCast(p, WormHoleSpell.ID, CastSource.VOICE);
+			h.assertTrue(res == CastResult.CONDITION_FAILED, "Worm Hole cast inside dungeon must fail");
+			h.assertTrue(PlayerMana.mana(p) == manaBefore, "Failed forbidden cast must not spend mana");
+			h.assertTrue(!WormHoleManager.openPair(level, p, ent, exit, 1), "openPair must reject forbidden structure");
+		} finally {
+			data.removeDungeon(99, origin);
+			WormHoleManager.clear(level.getServer());
+		}
 		h.succeed();
 	}
 
