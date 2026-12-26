@@ -374,6 +374,30 @@ jobs:
           fi
           tail -n 30 "$LOG" || true
 
+      # The full log lives in the uploaded artifact, but reading it from the checks UI is easier:
+      # turn the failure lines into workflow annotations (GitHub caps 10 annotations per step).
+      - name: Annotate GameTest failures (${{ matrix.batch.name }})
+        if: failure()
+        run: |
+          LOG="api-probe/gametest-${{ matrix.batch.name }}.log"
+          if [ ! -f "$LOG" ]; then
+            echo "::error title=${{ matrix.batch.name }}::GameTest log was not produced (gradle failed before writing it)"
+            exit 0
+          fi
+          annotate() {
+            # Escape for the annotation format and clamp to one line.
+            printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
+          }
+          # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
+          grep -inE 'failed at |Failed to run|required tests failed' "$LOG" \
+            | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
+                [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} failure::$(annotate "$line")"
+              done
+          tail -n 1 "$LOG" | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} summary::$(annotate "$line")"
+          done
+          exit 0
+
       - name: Probe 26.4.1 BookModel, AvatarRenderer, and S04 Fire Ball signatures via javap
         if: always() && matrix.batch.name == 'S04FireBallGameTests'
         run: |

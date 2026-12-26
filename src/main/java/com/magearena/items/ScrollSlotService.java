@@ -4,7 +4,9 @@ import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
@@ -153,7 +155,9 @@ public final class ScrollSlotService {
 		TornPages.forSpell(spellId).ifPresent(item -> {
 			ItemStack returned = new ItemStack(item, 1);
 			if (!player.getInventory().add(returned)) {
-				player.drop(returned, false);
+				ServerLevel level = (ServerLevel) player.level();
+				ItemEntity entity = new ItemEntity(level, player.getX(), player.getY() + 0.5, player.getZ(), returned);
+				level.addFreshEntity(entity);
 			}
 		});
 	}

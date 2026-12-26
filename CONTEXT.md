@@ -26,6 +26,11 @@
 - Fabric API `0.170.0+26.4.1`: `ServerChunkEvents.CHUNK_LOAD` takes 3 parameters `(ServerLevel level, LevelChunk chunk, boolean generated)` (replaces older 2-arg `CHUNK_LOAD` + `CHUNK_GENERATE`).
 - Minecraft 26.4.1 `Items` does not expose `GREEN_BANNER`, `CYAN_BANNER`, `PURPLE_BANNER`, `RED_BANNER`, `BLACK_BANNER`, or `WHITE_BANNER`; resolve vanilla banners via `BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("minecraft", "<color>_banner"))`.
 - Build the gradle daemon with a small heap on small machines: the sandbox has ~1 GB RAM. Client gametests need several GB, so they are opt-in.
+- **`Player#drop(ItemStack, boolean)` does not exist in 26.4.1** (compile error `no suitable method found for drop(ItemStack,boolean)`). To hand an item to a player and spill it when the inventory is full, use the pattern already proven by `DungeonChestBlock`: `if (!player.getInventory().add(stack)) { ItemEntity e = new ItemEntity((ServerLevel) player.level(), player.getX(), player.getY() + 0.5, player.getZ(), stack); level.addFreshEntity(e); }`.
+- A killed `LivingEntity` stays in the level for its death animation, so `isAlive()` is still **true** right after a lethal hit. GameTests must assert death with `getHealth() <= 0.01F` (or both), not `!isAlive()` alone.
+- `GameTestHelper`-spawned mobs roll **random armour** through the difficulty-based equipment roll. 2 armour points turn a 20 HP hit into 19.68 damage (armour formula `20 * (1 - 0.4/25)`), so damage GameTests must either strip gear or assert damage dealt instead of guaranteed lethality.
+- A GameTest method runs inside a single server tick, so the world clock does not advance between calls. Tick-driven schedulers must therefore count down per `tick()` call (or be tested through a `GameTestSequence`), never by comparing `level.getGameTime()`.
+- GameTest batches share one server and world. Any static manager state (`WormHoleManager`, `ThunderboltManager`, `FreezeManager`, ...) leaks into the next test in the batch unless every test clears it at the start; one failing test otherwise cascades into unrelated failures.
 
 ## Session log
 | Session | Status | Date | Summary |
@@ -892,3 +897,53 @@ Everything in round 12, in the game and on screenshots. The float ModifyVariable
   - *Verified locally in sandbox:* Python static audit across 37 Java files, 10 JSON files (`en_us.json`: 257 keys), 4 PNG icons (16×16 RGBA), `phrases.tsv`, and all S08 sound keys passed with zero errors.
   - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit suite, `S08SpellsGameTests`, `keywords.tsv` BPE regeneration, release-mode compile, 5 variant jar builds/SHA-256 verification, voice calibration, and in-game visuals/audio/gameplay testing. Push to GitHub Actions to compile/test/package, then playtest via `docs/checklists/S08.md`.
   - `run/eula.txt` remains `eula=false`.
+
+## S08 build-fix pass (2026-12-26) — CI green, playtest pending
+The S08 commit did not compile, and once it did, three GameTest batches (S06, S07, S08) were red. This pass fixed
+the compile errors and the real code/test defects behind those failures. **No gameplay design was changed**; the
+tunables, spec behaviour and delivery scope stay exactly as S08 defined them.
+
+- **Compile fix (blocker):** Minecraft 26.4.1 has no `Player#drop(ItemStack, boolean)`. `BindingResourceAdapter.refundItem`
+  and `ScrollSlotService.returnPageItem` now spill a refunded stack as an `ItemEntity` in the player's level, matching
+  the `giveOrDrop` pattern in `DungeonChestBlock`. This unblocked compilation, JUnit, release-mode compilation and all
+  five variant jars.
+- **Thunderbolt roof blocking (real bug):** `isBlockedByRoof` returned early on `canSeeSky(pos)`, so a solid roof whose
+  `MOTION_BLOCKING` heightmap was stale (script-built / newly generated structures) never blocked the bolt. The vertical
+  collidable-block scan (`spells.thunderbolt.roofCheckHeight`, default 64) now runs first and `canSeeSky` is only the
+  fallback. No new tunables, no behaviour change for normal terrain.
+- **Thunderbolt multi-strike scheduling (testability bug):** follow-up strikes compared absolute `getGameTime()`, so they
+  could never fire inside a GameTest (the clock does not move mid-tick). Each `PendingStrike` now holds a
+  `ticksUntilFire` countdown decremented once per `tick(server)`; in-game timing is identical (same
+  `spells.thunderbolt.strikeIntervalTicks`), and lag/clock jumps can no longer fire a strike early.
+- **Dark Blast hit reporting (real bug):** `Result.entitiesHit` counted every entity the beam *considered*, before the
+  distance test and before damage. It now counts only targets that were actually damaged (`hurtServer` returned true),
+  so logs, tests and any later session's UI can trust the number.
+- **GameTest-only fixes (no gameplay impact):**
+  - Death assertions use `getHealth() <= 0.01F` (a killed entity stays in the world for its death animation).
+  - `spawnMob` strips armour: `GameTestHelper`-spawned zombies roll random armour and armour legitimately shaves damage.
+  - The Level I Thunderbolt check now asserts **damage dealt** (`18.0 .. 20.5` HP, exactly once) instead of lethality,
+    because an armoured 20 HP zombie correctly survives ~19.68 damage with a sliver of health.
+  - The two Worm Hole tests clear `WormHoleManager` at the start (batch-wide static state) and keep the caster out of the
+    entrance until the explicit pass-through step, so his own teleport no longer puts him in the entity cooldown that the
+    assertion relied on. The earlier "Level I transported an arrow 15 blocks" failure was this cascade: a portal left open
+    by the failed neighbour test (exit - entrance = 15 blocks) captured the arrow.
+- **CI observability:** the GameTest jobs now emit the last per-test failure lines as workflow annotations (GitHub caps 10
+  per step). This is how the failures above were diagnosed, because the sandbox cannot download Actions logs/artifacts
+  (only `github.com` / `api.github.com` are reachable; the artifact/log host is blocked). The workflow itself already
+  uploaded the full logs as artifacts.
+- **Verification (this pass):** GitHub Actions run `51905783367` on branch `arena/614feb27-magearena` is **fully green**:
+  `package-universal` (JUnit suite incl. the Fire Ball recording test, release-mode compile, five variant jars, jar
+  content/platform/SHA-256 verification, keyword regeneration) plus all ten GameTest batches (S00, S01 ×2, S03, S04, S05,
+  S06, S07, S08, zombie-flakiness-10x). S06 and S08 had been red since before S08's own commit; S07 was flaky.
+- **Delivery:** `outputs/deliveries/S08/INSTALL.md` + `outputs/deliveries/S08/S08-checklist.md` (checklist copy; the
+  Thunderbolt damage line now says "unarmoured"). The jars themselves are the artifacts of that green run
+  (`mage-arena-universal`, `-linux-x64`, `-win-x64`, `-macos`, `-arm-extra`, plus `S04-delivery-all-variants` with
+  `SHA256SUMS.txt`); the sandbox cannot download them, so `INSTALL.md` explains exactly where to click.
+- **PR:** #2 (`arena/614feb27-magearena` → `main`), left open for the human to review and merge.
+- **Still not runtime-tested:** nothing in this pass was played in a real client. S08's visuals, audio, voice phrases and
+  the Torn Page/scroll-slot flow still need the human playtest in `docs/checklists/S08.md`.
+- **Open questions:**
+  1. Should S08 be considered accepted once the checklist passes, or do you want the Dark Blast beam width, Rock pillar
+     height and Wisp flight speed re-tuned first?
+  2. Do you want the jars uploaded to Google Drive again for S08? The sandbox cannot fetch the CI artifacts, so this needs
+     either a one-off manual upload by you or a CI job with Drive credentials.

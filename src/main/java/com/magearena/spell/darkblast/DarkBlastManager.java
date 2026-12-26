@@ -72,8 +72,9 @@ public final class DarkBlastManager {
 		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cap);
 		DamageSource source = SpellDamage.source(world, SpellDamage.MAGIC_DARK, caster);
 
-		Set<UUID> hitEntities = new HashSet<>();
+		Set<UUID> consideredEntities = new HashSet<>();
 		Set<BlockPos> checkedBlocks = new HashSet<>();
+		int entitiesHit = 0;
 		int blocksBroken = 0;
 		Vec3 end = origin.add(dir.scale(maxRange));
 
@@ -141,7 +142,7 @@ public final class DarkBlastManager {
 				if (!target.isAlive() || target.isRemoved() || target.isSpectator() || target == caster) {
 					continue;
 				}
-				if (!hitEntities.add(target.getUUID())) {
+				if (!consideredEntities.add(target.getUUID())) {
 					continue;
 				}
 				if (!SpellRules.mayDamage(world, target)) {
@@ -153,7 +154,9 @@ public final class DarkBlastManager {
 						origin.x, origin.y, origin.z,
 						end.x, end.y, end.z);
 				if (dist <= radius + Math.max(target.getBbWidth(), target.getBbHeight()) * 0.5) {
-					target.hurtServer(world, source, damage);
+					if (target.hurtServer(world, source, damage)) {
+						entitiesHit++;
+					}
 				}
 			}
 
@@ -168,7 +171,7 @@ public final class DarkBlastManager {
 		}
 
 		FxSync.sendDarkBlastBeam(world, spellLevel.number(), origin, end);
-		return new Result(origin, end, hitEntities.size(), blocksBroken, stopped);
+		return new Result(origin, end, entitiesHit, blocksBroken, stopped);
 	}
 
 	/** Hard-coded unbreakable / blast-stopping blocks that Dark Blast must NEVER pierce. */
