@@ -38,7 +38,8 @@ public final class DoomMath {
 
 	public static double damagePerPulse(MageArenaConfig.Doom cfg, SpellLevel level,
 			MageArenaConfig.Levels levels, double damageCap) {
-		double mult = LevelMultipliers.forLevel(level, levels, damageCap, HARD_COOLDOWN_FLOOR).damage();
+		double rawMult = LevelMultipliers.forLevel(level, levels).damage();
+		double mult = LevelMultipliers.cappedDamage(rawMult, damageCap);
 		int interval = Math.max(1, cfg.pulseIntervalTicks);
 		double pulsesPerSecond = (double) TICKS_PER_SECOND / interval;
 		return Math.max(0.0, (cfg.damagePerSecond * mult) / pulsesPerSecond);

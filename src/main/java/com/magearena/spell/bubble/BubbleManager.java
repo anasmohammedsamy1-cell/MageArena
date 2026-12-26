@@ -219,7 +219,7 @@ public final class BubbleManager {
 
 			double[] refl = BubbleMath.reflectVelocity(vel.x, vel.y, vel.z, cfg.reflectSpeedMultiplier);
 			proj.setDeltaMovement(refl[0], refl[1], refl[2]);
-			proj.hurtMarked = true;
+			proj.syncVelocity = true;
 			// Re-attribute ownership safely to the reflecting entity so attribution stays sensible.
 			proj.setOwner(owner);
 			REFLECT_TRACK.put(proj.getUUID(), new ReflectTrack(priorCount + 1, now));

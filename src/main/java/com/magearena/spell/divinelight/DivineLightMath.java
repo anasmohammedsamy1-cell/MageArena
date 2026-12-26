@@ -28,7 +28,8 @@ public final class DivineLightMath {
 
 	public static double undeadDamage(MageArenaConfig.DivineLight cfg, SpellLevel level,
 			MageArenaConfig.Levels levels, double damageCap) {
-		double mult = LevelMultipliers.forLevel(level, levels, damageCap, 0.5).damage();
+		double rawMult = LevelMultipliers.forLevel(level, levels).damage();
+		double mult = LevelMultipliers.cappedDamage(rawMult, damageCap);
 		return Math.max(0.0, cfg.healAmount * Math.max(0.0, cfg.undeadDamageMultiplier) * mult);
 	}
 

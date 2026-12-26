@@ -185,7 +185,7 @@ public final class DoomManager {
 					if (clamped > 1.0e-4) {
 						Vec3 push = toCenter.scale(clamped / dist);
 						entity.setDeltaMovement(entity.getDeltaMovement().add(push));
-						entity.hurtMarked = true;
+						entity.syncVelocity = true;
 						appliedPullThisTick.put(entity.getUUID(), used + clamped);
 					}
 				}
