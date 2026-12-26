@@ -124,6 +124,18 @@ public final class ConfigValidator {
 		if (c.spells.polymorph == null) {
 			c.spells.polymorph = new MageArenaConfig.Polymorph();
 		}
+		if (c.spells.divineLight == null) {
+			c.spells.divineLight = new MageArenaConfig.DivineLight();
+		}
+		if (c.spells.blink == null) {
+			c.spells.blink = new MageArenaConfig.Blink();
+		}
+		if (c.spells.doom == null) {
+			c.spells.doom = new MageArenaConfig.Doom();
+		}
+		if (c.spells.bubble == null) {
+			c.spells.bubble = new MageArenaConfig.Bubble();
+		}
 		if (c.spells.levels == null) {
 			c.spells.levels = new MageArenaConfig.Levels();
 		}
@@ -366,6 +378,62 @@ public final class ConfigValidator {
 		rk.pillarsLevel2 = clampInt("spells.rock.pillarsLevel2", rk.pillarsLevel2, rk.pillarsLevel1, 6, warnings);
 		rk.pillarsLevel3 = clampInt("spells.rock.pillarsLevel3", rk.pillarsLevel3, rk.pillarsLevel2, 8, warnings);
 		rk.pillarSpacing = clampDouble("spells.rock.pillarSpacing", rk.pillarSpacing, 2.0, 12.0, warnings);
+
+		MageArenaConfig.DivineLight dl = c.spells.divineLight;
+		dl.manaCost = clampInt("spells.divineLight.manaCost", dl.manaCost, 0, 200, warnings);
+		dl.cooldownSeconds = clampDouble("spells.divineLight.cooldownSeconds", dl.cooldownSeconds, 0.0, 600.0, warnings);
+		dl.healAmount = clampDouble("spells.divineLight.healAmount", dl.healAmount, 0.0, 100.0, warnings);
+		dl.radiusLevel1 = clampDouble("spells.divineLight.radiusLevel1", dl.radiusLevel1, 1.0, 24.0, warnings);
+		dl.radiusLevel2 = clampDouble("spells.divineLight.radiusLevel2", dl.radiusLevel2, dl.radiusLevel1, 28.0, warnings);
+		dl.radiusLevel3 = clampDouble("spells.divineLight.radiusLevel3", dl.radiusLevel3, dl.radiusLevel2, 32.0, warnings);
+		dl.casterBlindSeconds = clampDouble("spells.divineLight.casterBlindSeconds", dl.casterBlindSeconds, 0.0, 30.0, warnings);
+		dl.undeadDamageMultiplier = clampDouble("spells.divineLight.undeadDamageMultiplier", dl.undeadDamageMultiplier, 0.0, 4.0, warnings);
+		dl.targetRange = clampDouble("spells.divineLight.targetRange", dl.targetRange, 1.0, 64.0, warnings);
+		dl.skyBeamHeight = clampDouble("spells.divineLight.skyBeamHeight", dl.skyBeamHeight, 4.0, 64.0, warnings);
+
+		MageArenaConfig.Blink bl = c.spells.blink;
+		bl.manaCost = clampInt("spells.blink.manaCost", bl.manaCost, 0, 200, warnings);
+		bl.cooldownSeconds = clampDouble("spells.blink.cooldownSeconds", bl.cooldownSeconds, 0.0, 600.0, warnings);
+		bl.distanceLevel1 = clampDouble("spells.blink.distanceLevel1", bl.distanceLevel1, 2.0, 48.0, warnings);
+		bl.distanceLevel2 = clampDouble("spells.blink.distanceLevel2", bl.distanceLevel2, bl.distanceLevel1, 64.0, warnings);
+		bl.distanceLevel3 = clampDouble("spells.blink.distanceLevel3", bl.distanceLevel3, 2.0, 64.0, warnings);
+		bl.hopsLevel3 = clampInt("spells.blink.hopsLevel3", bl.hopsLevel3, 1, 4, warnings);
+		bl.hopDelayTicks = clampInt("spells.blink.hopDelayTicks", bl.hopDelayTicks, 1, 40, warnings);
+		bl.safeSearchVertical = clampInt("spells.blink.safeSearchVertical", bl.safeSearchVertical, 1, 12, warnings);
+		bl.safeSearchHorizontal = clampInt("spells.blink.safeSearchHorizontal", bl.safeSearchHorizontal, 0, 3, warnings);
+		bl.minTicksBetweenBlinks = clampInt("spells.blink.minTicksBetweenBlinks", bl.minTicksBetweenBlinks, 0, 40, warnings);
+
+		MageArenaConfig.Doom dm = c.spells.doom;
+		dm.manaCost = clampInt("spells.doom.manaCost", dm.manaCost, 0, 200, warnings);
+		dm.cooldownSeconds = clampDouble("spells.doom.cooldownSeconds", dm.cooldownSeconds, 0.0, 600.0, warnings);
+		dm.durationSeconds = clampDouble("spells.doom.durationSeconds", dm.durationSeconds, 1.0, 30.0, warnings);
+		dm.radiusLevel1 = clampDouble("spells.doom.radiusLevel1", dm.radiusLevel1, 2.0, 24.0, warnings);
+		dm.radiusLevel2 = clampDouble("spells.doom.radiusLevel2", dm.radiusLevel2, dm.radiusLevel1, 28.0, warnings);
+		dm.radiusLevel3 = clampDouble("spells.doom.radiusLevel3", dm.radiusLevel3, dm.radiusLevel2, 32.0, warnings);
+		dm.damagePerSecond = clampDouble("spells.doom.damagePerSecond", dm.damagePerSecond, 0.0, 40.0, warnings);
+		dm.pullStrengthLevel1 = clampDouble("spells.doom.pullStrengthLevel1", dm.pullStrengthLevel1, 0.0, 1.5, warnings);
+		dm.pullStrengthLevel2 = clampDouble("spells.doom.pullStrengthLevel2", dm.pullStrengthLevel2, dm.pullStrengthLevel1, 1.5, warnings);
+		dm.pullStrengthLevel3 = clampDouble("spells.doom.pullStrengthLevel3", dm.pullStrengthLevel3, dm.pullStrengthLevel2, 1.5, warnings);
+		dm.pulseIntervalTicks = clampInt("spells.doom.pulseIntervalTicks", dm.pulseIntervalTicks, 1, 20, warnings);
+		dm.maxEntitiesPerPulse = clampInt("spells.doom.maxEntitiesPerPulse", dm.maxEntitiesPerPulse, 1, 128, warnings);
+		dm.rockResistance = clampDouble("spells.doom.rockResistance", dm.rockResistance, 0.0, 1.0, warnings);
+		dm.targetRange = clampDouble("spells.doom.targetRange", dm.targetRange, 2.0, 64.0, warnings);
+		dm.minCooldownMultiplier = clampDouble("spells.doom.minCooldownMultiplier", dm.minCooldownMultiplier, 0.5, 1.0, warnings);
+		dm.maxPullSpeedPerPulse = clampDouble("spells.doom.maxPullSpeedPerPulse", dm.maxPullSpeedPerPulse, 0.05, 1.5, warnings);
+
+		MageArenaConfig.Bubble bb = c.spells.bubble;
+		bb.manaCost = clampInt("spells.bubble.manaCost", bb.manaCost, 0, 200, warnings);
+		bb.cooldownSeconds = clampDouble("spells.bubble.cooldownSeconds", bb.cooldownSeconds, 0.0, 600.0, warnings);
+		bb.durationLevel1 = clampDouble("spells.bubble.durationLevel1", bb.durationLevel1, 1.0, 60.0, warnings);
+		bb.durationLevel2 = clampDouble("spells.bubble.durationLevel2", bb.durationLevel2, bb.durationLevel1, 60.0, warnings);
+		bb.durationLevel3 = clampDouble("spells.bubble.durationLevel3", bb.durationLevel3, bb.durationLevel2, 90.0, warnings);
+		bb.absorbPoolLevel1 = clampDouble("spells.bubble.absorbPoolLevel1", bb.absorbPoolLevel1, 1.0, 200.0, warnings);
+		bb.absorbPoolLevel2 = clampDouble("spells.bubble.absorbPoolLevel2", bb.absorbPoolLevel2, bb.absorbPoolLevel1, 250.0, warnings);
+		bb.absorbPoolLevel3 = clampDouble("spells.bubble.absorbPoolLevel3", bb.absorbPoolLevel3, bb.absorbPoolLevel2, 300.0, warnings);
+		bb.reflectRadius = clampDouble("spells.bubble.reflectRadius", bb.reflectRadius, 1.0, 6.0, warnings);
+		bb.reflectCooldownTicks = clampInt("spells.bubble.reflectCooldownTicks", bb.reflectCooldownTicks, 2, 100, warnings);
+		bb.maxReflectionsPerProjectile = clampInt("spells.bubble.maxReflectionsPerProjectile", bb.maxReflectionsPerProjectile, 1, 8, warnings);
+		bb.reflectSpeedMultiplier = clampDouble("spells.bubble.reflectSpeedMultiplier", bb.reflectSpeedMultiplier, 0.5, 2.5, warnings);
 
 		MageArenaConfig.Binding bn = c.binding;
 		bn.initialPages = clampInt("binding.initialPages", bn.initialPages, 1, 64, warnings);

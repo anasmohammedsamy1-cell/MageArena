@@ -14,6 +14,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 public final class SpellRules {
 	public static final TagKey<EntityType<?>> NETHER_MOBS = tag("nether_mobs");
 	public static final TagKey<EntityType<?>> BOSSES = tag("bosses");
+	public static final TagKey<EntityType<?>> UNDEAD = TagKey.create(Registries.ENTITY_TYPE,
+			Identifier.fromNamespaceAndPath("minecraft", "undead"));
 
 	private SpellRules() {
 	}
@@ -30,6 +32,11 @@ public final class SpellRules {
 	/** Bosses from #mage_arena:bosses (spec 06). */
 	public static boolean isBoss(Entity entity) {
 		return entity.getType().builtInRegistryHolder().is(BOSSES);
+	}
+
+	/** Undead mobs from vanilla #minecraft:undead (used by Divine Light). */
+	public static boolean isUndead(Entity entity) {
+		return entity.getType().builtInRegistryHolder().is(UNDEAD);
 	}
 
 	/**

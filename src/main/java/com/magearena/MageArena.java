@@ -34,6 +34,13 @@ import com.magearena.spell.wisp.WispManager;
 import com.magearena.spell.wisp.WispSpell;
 import com.magearena.spell.rock.RockManager;
 import com.magearena.spell.rock.RockSpell;
+import com.magearena.spell.divinelight.DivineLightSpell;
+import com.magearena.spell.blink.BlinkManager;
+import com.magearena.spell.blink.BlinkSpell;
+import com.magearena.spell.doom.DoomManager;
+import com.magearena.spell.doom.DoomSpell;
+import com.magearena.spell.bubble.BubbleManager;
+import com.magearena.spell.bubble.BubbleSpell;
 import com.magearena.core.PlayerMana;
 import com.magearena.items.DungeonItems;
 import com.magearena.items.FireBallVisualItems;
@@ -105,9 +112,14 @@ public final class MageArena implements ModInitializer {
 		SpellRegistry.register(new DarkBlastSpell());
 		SpellRegistry.register(new WispSpell());
 		SpellRegistry.register(new RockSpell());
+		SpellRegistry.register(new DivineLightSpell());
+		SpellRegistry.register(new BlinkSpell());
+		SpellRegistry.register(new DoomSpell());
+		SpellRegistry.register(new BubbleSpell());
 		ThawHook.register(FreezeManager::onThaw);
 		MageCommands.register();
 
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(BubbleManager::onAllowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
 			if (!blocked && damageTaken > 0.0F && entity.level() instanceof net.minecraft.server.level.ServerLevel sl) {
 				PolymorphManager.onDamaged(entity, damageTaken, sl.getServer());
@@ -120,6 +132,10 @@ public final class MageArena implements ModInitializer {
 			DragonsBreathManager.forgetPlayer(oldPlayer.getUUID());
 			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(oldPlayer.getUUID());
 			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(newPlayer.getUUID());
+			BlinkManager.forgetPlayer(oldPlayer.getUUID());
+			BlinkManager.forgetPlayer(newPlayer.getUUID());
+			BubbleManager.forget(oldPlayer.getUUID());
+			BubbleManager.forget(newPlayer.getUUID());
 			PolymorphManager.restoreEntity(server, oldPlayer);
 			PolymorphManager.restoreEntity(server, newPlayer);
 			PolymorphManager.syncAllToPlayer(newPlayer);
@@ -129,11 +145,15 @@ public final class MageArena implements ModInitializer {
 			PixieDustManager.endForPlayer(player, false);
 			DragonsBreathManager.forgetPlayer(player.getUUID());
 			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(player.getUUID());
+			BlinkManager.forgetPlayer(player.getUUID());
+			BubbleManager.forget(player.getUUID());
 			PolymorphManager.restoreEntity(server, player);
 			PolymorphManager.syncAllToPlayer(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
+			BubbleManager.forget(originalEntity.getUUID());
+			BubbleManager.forget(newEntity.getUUID());
 			PolymorphManager.restoreEntity(server, originalEntity);
 			PolymorphManager.restoreEntity(server, newEntity);
 		});
@@ -151,6 +171,8 @@ public final class MageArena implements ModInitializer {
 			VoiceNetworking.forget(player);
 			DragonsBreathManager.forgetPlayer(player.getUUID());
 			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(player.getUUID());
+			BlinkManager.forgetPlayer(player.getUUID());
+			BubbleManager.forget(player.getUUID());
 			PixieDustManager.endForPlayer(player, false);
 			PolymorphManager.restoreEntity(server, player);
 		});
@@ -176,6 +198,9 @@ public final class MageArena implements ModInitializer {
 			com.magearena.spell.tongue.StickyTongueSpell.clear();
 			WispManager.clear();
 			RockManager.clear();
+			BlinkManager.clear();
+			DoomManager.clear();
+			BubbleManager.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -197,6 +222,9 @@ public final class MageArena implements ModInitializer {
 		com.magearena.spell.tongue.StickyTongueSpell.tick(server);
 		WispManager.tick(server);
 		RockManager.tick(server);
+		BlinkManager.tick(server);
+		DoomManager.tick(server);
+		BubbleManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {

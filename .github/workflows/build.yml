@@ -48,6 +48,13 @@ jobs:
             echo "ERROR: expected exactly 2 thunderbolt rows in keywords.tsv, got $TB_COUNT"
             exit 1
           fi
+          for sp in divine_light blink doom bubble; do
+            SP_COUNT=$(grep -c "^${sp}	" src/main/resources/assets/mage_arena/voice/keywords.tsv || true)
+            if [ "$SP_COUNT" -lt 1 ]; then
+              echo "ERROR: missing ${sp} row in keywords.tsv"
+              exit 1
+            fi
+          done
 
       - name: Run JUnit unit tests
         run: |
@@ -209,7 +216,19 @@ jobs:
               "assets/mage_arena/textures/item/torn_page_thunderbolt.png" \
               "assets/mage_arena/textures/item/torn_page_dark_blast.png" \
               "assets/mage_arena/textures/item/torn_page_wisp.png" \
-              "assets/mage_arena/textures/item/torn_page_rock.png"; do
+              "assets/mage_arena/textures/item/torn_page_rock.png" \
+              "assets/mage_arena/items/torn_page_divine_light.json" \
+              "assets/mage_arena/items/torn_page_blink.json" \
+              "assets/mage_arena/items/torn_page_doom.json" \
+              "assets/mage_arena/items/torn_page_bubble.json" \
+              "assets/mage_arena/models/item/torn_page_divine_light.json" \
+              "assets/mage_arena/models/item/torn_page_blink.json" \
+              "assets/mage_arena/models/item/torn_page_doom.json" \
+              "assets/mage_arena/models/item/torn_page_bubble.json" \
+              "assets/mage_arena/textures/item/torn_page_divine_light.png" \
+              "assets/mage_arena/textures/item/torn_page_blink.png" \
+              "assets/mage_arena/textures/item/torn_page_doom.png" \
+              "assets/mage_arena/textures/item/torn_page_bubble.png"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -236,6 +255,7 @@ jobs:
           cp docs/checklists/S06.md delivery-out/S06-checklist.md 2>/dev/null || true
           cp docs/checklists/S07.md delivery-out/S07-checklist.md 2>/dev/null || true
           cp docs/checklists/S08.md delivery-out/S08-checklist.md 2>/dev/null || true
+          cp docs/checklists/S09.md delivery-out/S09-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -333,6 +353,8 @@ jobs:
             filter: "mage_arena_gametest:s07spells_game_tests_*"
           - name: S08SpellsGameTests
             filter: "mage_arena_gametest:s08spells_game_tests_*"
+          - name: S09SpellsGameTests
+            filter: "mage_arena_gametest:s09spells_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4

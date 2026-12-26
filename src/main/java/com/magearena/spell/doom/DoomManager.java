@@ -1,0 +1,211 @@
+package com.magearena.spell.doom;
+
+import com.magearena.config.ConfigManager;
+import com.magearena.config.MageArenaConfig;
+import com.magearena.net.FxSync;
+import com.magearena.spell.SpellDamage;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.SpellRules;
+import com.magearena.spell.bubble.BubbleManager;
+import com.magearena.spell.rock.RockManager;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Server-authoritative DOOM black-hole hazard manager (S09, spec 05.2 / 06).
+ *
+ * <p>Pulls and damages every eligible living entity inside the vortex radius (friendly fire is
+ * intentional, respecting PvP rules for players). Bubble completely resists DOOM; active Rock
+ * pillars strongly resist both pull and damage. Per-pulse entity count and overlapping pull speed
+ * are strictly bounded.
+ */
+public final class DoomManager {
+	private static final double ROCK_RESIST_MARGIN = 2.2;
+	private static final List<DoomZone> ACTIVE = new ArrayList<>();
+
+	private static final class DoomZone {
+		final ResourceKey<Level> dimension;
+		final UUID casterId;
+		final Vec3 center;
+		final int spellLevel;
+		final double radius;
+		final double pullStrength;
+		final float damagePerPulse;
+		int remainingTicks;
+		int ticksUntilPulse;
+
+		DoomZone(ResourceKey<Level> dimension, UUID casterId, Vec3 center, int spellLevel,
+				double radius, double pullStrength, float damagePerPulse, int durationTicks) {
+			this.dimension = dimension;
+			this.casterId = casterId;
+			this.center = center;
+			this.spellLevel = spellLevel;
+			this.radius = radius;
+			this.pullStrength = pullStrength;
+			this.damagePerPulse = damagePerPulse;
+			this.remainingTicks = durationTicks;
+			this.ticksUntilPulse = 1;
+		}
+	}
+
+	private DoomManager() {
+	}
+
+	public static Vec3 resolveCenter(ServerPlayer caster, MageArenaConfig.Doom cfg) {
+		Vec3 eye = caster.getEyePosition();
+		Vec3 look = caster.getLookAngle().normalize();
+		double range = Math.max(2.0, cfg.targetRange);
+		Vec3 end = eye.add(look.scale(range));
+		BlockHitResult hit = ((ServerLevel) caster.level()).clip(
+				new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, caster));
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			return hit.getLocation().add(0.0, 1.25, 0.0);
+		}
+		return eye.add(look.scale(Math.min(range * 0.65, 10.0)));
+	}
+
+	public static void cast(ServerPlayer caster, SpellLevel level) {
+		MageArenaConfig.Doom cfg = ConfigManager.get().spells.doom;
+		Vec3 center = resolveCenter(caster, cfg);
+		spawn((ServerLevel) caster.level(), caster.getUUID(), center, level);
+	}
+
+	public static void spawn(ServerLevel world, UUID casterId, Vec3 center, SpellLevel level) {
+		MageArenaConfig config = ConfigManager.get();
+		MageArenaConfig.Doom cfg = config.spells.doom;
+		double radius = DoomMath.radius(level, cfg);
+		double pull = DoomMath.pullStrength(level, cfg);
+		float dmg = (float) DoomMath.damagePerPulse(cfg, level, config.spells.levels,
+				config.combat.damageMultiplierCap);
+		int duration = DoomMath.durationTicks(cfg);
+
+		synchronized (DoomManager.class) {
+			ACTIVE.add(new DoomZone(world.dimension(), casterId, center, level.number(),
+					radius, pull, dmg, duration));
+		}
+		FxSync.sendDoomVortex(world, level.number(), center, radius, true);
+	}
+
+	public static int activeCount() {
+		synchronized (DoomManager.class) {
+			return ACTIVE.size();
+		}
+	}
+
+	public static void tick(MinecraftServer server) {
+		List<DoomZone> snapshot;
+		synchronized (DoomManager.class) {
+			if (ACTIVE.isEmpty()) {
+				return;
+			}
+			snapshot = new ArrayList<>();
+			Iterator<DoomZone> it = ACTIVE.iterator();
+			while (it.hasNext()) {
+				DoomZone zone = it.next();
+				zone.remainingTicks--;
+				zone.ticksUntilPulse--;
+				if (zone.remainingTicks < 0) {
+					it.remove();
+					continue;
+				}
+				if (zone.ticksUntilPulse <= 0) {
+					zone.ticksUntilPulse = Math.max(1, ConfigManager.get().spells.doom.pulseIntervalTicks);
+					snapshot.add(zone);
+				}
+			}
+		}
+
+		if (snapshot.isEmpty()) {
+			return;
+		}
+
+		MageArenaConfig.Doom cfg = ConfigManager.get().spells.doom;
+		Map<UUID, Double> appliedPullThisTick = new HashMap<>();
+
+		for (DoomZone zone : snapshot) {
+			ServerLevel world = server.getLevel(zone.dimension);
+			if (world == null) {
+				continue;
+			}
+			if (!world.hasChunkAt(net.minecraft.core.BlockPos.containing(zone.center))) {
+				continue;
+			}
+
+			ServerPlayer caster = zone.casterId != null ? server.getPlayerList().getPlayer(zone.casterId) : null;
+			DamageSource darkSource = SpellDamage.source(world, SpellDamage.MAGIC_DARK, caster);
+			double r = zone.radius;
+			double rSq = r * r;
+
+			AABB box = new AABB(
+					zone.center.x - r, zone.center.y - r, zone.center.z - r,
+					zone.center.x + r, zone.center.y + r, zone.center.z + r);
+			List<LivingEntity> candidates = world.getEntitiesOfClass(LivingEntity.class, box,
+					e -> e.isAlive() && !e.isSpectator()
+							&& e.position().distanceToSqr(zone.center) <= rSq);
+
+			// Deterministic cap: process closest entities first up to maxEntitiesPerPulse.
+			if (candidates.size() > cfg.maxEntitiesPerPulse) {
+				candidates.sort(Comparator.comparingDouble(e -> e.position().distanceToSqr(zone.center)));
+			}
+			int limit = DoomMath.cappedEntityCount(candidates.size(), cfg.maxEntitiesPerPulse);
+
+			for (int i = 0; i < limit; i++) {
+				LivingEntity entity = candidates.get(i);
+				// Bubble completely resists DOOM pull and damage (checked directly to avoid cycles).
+				if (BubbleManager.isProtected(entity.getUUID())) {
+					continue;
+				}
+				boolean rockProtected = RockManager.isNearActivePillar(world, entity.position(), ROCK_RESIST_MARGIN);
+
+				// Pull toward vortex center, clamped across overlapping DOOM zones this tick.
+				Vec3 toCenter = zone.center.subtract(entity.position().add(0.0, entity.getBbHeight() * 0.4, 0.0));
+				double dist = toCenter.length();
+				if (dist > 0.25) {
+					double rawPull = DoomMath.effectiveAmount(zone.pullStrength, rockProtected, cfg.rockResistance);
+					double used = appliedPullThisTick.getOrDefault(entity.getUUID(), 0.0);
+					double clamped = DoomMath.clampPullBudget(rawPull, used, cfg.maxPullSpeedPerPulse);
+					if (clamped > 1.0e-4) {
+						Vec3 push = toCenter.scale(clamped / dist);
+						entity.setDeltaMovement(entity.getDeltaMovement().add(push));
+						entity.hurtMarked = true;
+						appliedPullThisTick.put(entity.getUUID(), used + clamped);
+					}
+				}
+
+				// Friendly fire is intentional (players still respect the PvP game rule).
+				if (SpellRules.mayDamage(world, entity)) {
+					float dmg = (float) DoomMath.effectiveAmount(zone.damagePerPulse, rockProtected, cfg.rockResistance);
+					if (dmg > 0.0F) {
+						entity.hurtServer(world, darkSource, dmg);
+					}
+				}
+			}
+
+			FxSync.sendDoomVortex(world, zone.spellLevel, zone.center, zone.radius, false);
+		}
+	}
+
+	public static void clear() {
+		synchronized (DoomManager.class) {
+			ACTIVE.clear();
+		}
+	}
+}

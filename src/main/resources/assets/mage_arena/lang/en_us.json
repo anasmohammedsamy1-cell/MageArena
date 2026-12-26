@@ -255,5 +255,15 @@
   "mage_arena.scroll.slot_loaded": "Scroll slot: %s",
   "mage_arena.binding.unlocked": "Bound %s (level I)!",
   "mage_arena.binding.upgraded": "Upgraded %s to level %s!",
-  "mage_arena.binding.resources_unavailable": "Required upgrade materials are not available yet."
+  "mage_arena.binding.resources_unavailable": "Required upgrade materials are not available yet.",
+  "mage_arena.spell.divine_light.name": "Divine Light",
+  "mage_arena.spell.blink.name": "Blink",
+  "mage_arena.spell.blink.forbidden": "Blink is blocked in protected areas.",
+  "mage_arena.spell.blink.unsafe": "No safe destination for Blink.",
+  "mage_arena.spell.doom.name": "DOOM",
+  "mage_arena.spell.bubble.name": "Bubble",
+  "item.mage_arena.torn_page_divine_light": "Torn Page: Divine Light",
+  "item.mage_arena.torn_page_blink": "Torn Page: Blink",
+  "item.mage_arena.torn_page_doom": "Torn Page: DOOM",
+  "item.mage_arena.torn_page_bubble": "Torn Page: Bubble"
 }

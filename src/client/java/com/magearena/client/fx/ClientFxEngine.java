@@ -1142,6 +1142,173 @@ public final class ClientFxEngine {
 					playLayers(level, pos, FxSoundSpec.layersFor("rock", FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
+			case DIVINE_LIGHT_BEAM -> {
+				double dlRadius = Math.max(2.0, dir.x > 0.5 ? dir.x : 4.0);
+				double dlHeight = Math.max(10.0, dir.y > 1.0 ? dir.y : 24.0);
+				DustParticleOptions dlGold = new DustParticleOptions(0xFFE066, particleScale((1.5 + tier.level() * 0.25) * tier.glowScale()));
+				DustParticleOptions dlWhite = new DustParticleOptions(0xFFFBE6, particleScale((1.8 + tier.level() * 0.3) * tier.glowScale()));
+				int dlReq = reduceMotion ? 26 : 80 + tier.level() * 24;
+				int dlMin = dist < 64.0 ? (reduceMotion ? 18 : 48 + tier.level() * 14) : 0;
+				int dlAllowed = Math.max(dlMin, reserve(dlReq, tier.particleBudget(), dist, now));
+				// Vertical sky pillar core.
+				int dlColCount = Math.max(10, dlAllowed / 2);
+				for (int i = 0; i < dlColCount; i++) {
+					double t = (double) i / Math.max(1, dlColCount - 1);
+					double y = pos.y + t * dlHeight;
+					double r = (reduceMotion ? 0.35 : 0.75) * (i % 3 == 0 ? 0.4 : 1.0);
+					double ang = phase + i * 0.85;
+					ParticleOptions p = (i % 4 == 0) ? ParticleTypes.END_ROD : (i % 2 == 0 ? dlWhite : dlGold);
+					level.addAlwaysVisibleParticle(p,
+							pos.x + Math.cos(ang) * r, y, pos.z + Math.sin(ang) * r,
+							0.0, -0.05, 0.0);
+				}
+				// Ground sanctuary ring + rising healing motes/feathers.
+				int dlRingCount = Math.max(8, dlAllowed / 3);
+				for (double[] off : FxEmitters.ring(dlRadius, dlRingCount, 0.0, 1.0, 0.0, phase)) {
+					level.addAlwaysVisibleParticle(dlGold, pos.x + off[0], pos.y + 0.18, pos.z + off[2],
+							0.0, 0.06, 0.0);
+				}
+				int dlMoteCount = Math.max(4, dlAllowed - dlColCount - dlRingCount);
+				for (int i = 0; i < dlMoteCount; i++) {
+					double ang = level.getRandom().nextDouble() * Math.PI * 2.0;
+					double rr = Math.sqrt(level.getRandom().nextDouble()) * dlRadius;
+					ParticleOptions mp = (i % 3 == 0) ? ParticleTypes.HAPPY_VILLAGER
+							: (i % 2 == 0 ? ParticleTypes.END_ROD : dlWhite);
+					level.addAlwaysVisibleParticle(mp,
+							pos.x + Math.cos(ang) * rr, pos.y + 0.3 + level.getRandom().nextDouble() * 3.0,
+							pos.z + Math.sin(ang) * rr,
+							jitter(level, 0.02), 0.05 + jitter(level, 0.02), jitter(level, 0.02));
+				}
+				if (withShake && !reduceMotion) {
+					ScreenShakeService.triggerCustom(viewer, 0.45 + tier.level() * 0.12, 0.25, pos.x, pos.y, pos.z, 24.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("divine_light", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case BLINK_SMOKE -> {
+				DustParticleOptions blSmoke = new DustParticleOptions(0x7A948A, particleScale(1.15 * tier.glowScale()));
+				DustParticleOptions blDark = new DustParticleOptions(0x4C5F58, particleScale(1.35 * tier.glowScale()));
+				int blReq = reduceMotion ? 10 : 28 + tier.level() * 8;
+				int blMin = dist < 64.0 ? (reduceMotion ? 8 : 20) : 0;
+				int blAllowed = Math.max(blMin, reserve(blReq, tier.particleBudget(), dist, now));
+				for (int i = 0; i < blAllowed; i++) {
+					ParticleOptions bp = (i % 4 == 0) ? ParticleTypes.CAMPFIRE_COSY_SMOKE
+							: (i % 2 == 0 ? blSmoke : blDark);
+					level.addAlwaysVisibleParticle(bp,
+							pos.x + jitter(level, 0.65), pos.y + 0.2 + level.getRandom().nextDouble() * 1.6,
+							pos.z + jitter(level, 0.65),
+							jitter(level, 0.04), 0.03 + jitter(level, 0.03), jitter(level, 0.04));
+				}
+				// Subtle brief green-grey trail connecting origin to destination (dir = dest - from).
+				Vec3 blOrigin = pos.subtract(dir);
+				if (dir.lengthSqr() > 0.25 && !reduceMotion) {
+					for (int i = 0; i < 6; i++) {
+						double t = (double) i / 5.0;
+						level.addAlwaysVisibleParticle(blSmoke,
+								blOrigin.x + dir.x * t, blOrigin.y + 0.8 + dir.y * t, blOrigin.z + dir.z * t,
+								0.0, 0.02, 0.0);
+					}
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("blink", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case DOOM_VORTEX -> {
+				double dmRadius = Math.max(3.0, dir.x > 0.5 ? dir.x : 6.0);
+				DustParticleOptions dmVoid = new DustParticleOptions(0x0B060E, particleScale((2.4 + tier.level() * 0.4) * tier.glowScale()));
+				DustParticleOptions dmCrimson = new DustParticleOptions(0xB80D2B, particleScale((1.5 + tier.level() * 0.3) * tier.glowScale()));
+				boolean dmInitial = withSound;
+				int dmReq = reduceMotion ? (dmInitial ? 20 : 12) : (dmInitial ? 76 + tier.level() * 20 : 44 + tier.level() * 12);
+				int dmMin = dist < 64.0 ? (reduceMotion ? 10 : (dmInitial ? 42 : 24)) : 0;
+				int dmAllowed = Math.max(dmMin, reserve(dmReq, tier.particleBudget(), dist, now));
+				// Dense black-hole event horizon core.
+				int dmCorePts = Math.max(6, dmAllowed / 3);
+				for (double[] off : FxEmitters.sphere(0.9 + tier.level() * 0.2, dmCorePts)) {
+					level.addAlwaysVisibleParticle(dmVoid, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							-off[0] * 0.05, -off[1] * 0.05, -off[2] * 0.05);
+				}
+				// Accretion ring & inward-pulled crimson/ash streaks (visual distortion layer without shaders).
+				int dmRimPts = Math.max(8, dmAllowed - dmCorePts);
+				for (int i = 0; i < dmRimPts; i++) {
+					double ang = (2.0 * Math.PI * i) / dmRimPts + phase * 1.4;
+					double r = dmRadius * (0.45 + 0.55 * ((i % 3) / 2.0));
+					double ox = Math.cos(ang) * r;
+					double oz = Math.sin(ang) * r;
+					double oy = Math.sin(ang * 2.0 + phase) * 0.85;
+					ParticleOptions dp = switch (i % 4) {
+						case 0 -> dmCrimson;
+						case 1 -> ParticleTypes.PORTAL;
+						case 2 -> ParticleTypes.ASH;
+						default -> dmVoid;
+					};
+					// Velocity points inward toward the singularity center.
+					level.addAlwaysVisibleParticle(dp,
+							pos.x + ox, pos.y + oy, pos.z + oz,
+							-ox * 0.10, -oy * 0.08, -oz * 0.10);
+				}
+				if (withShake && !reduceMotion) {
+					ScreenShakeService.triggerCustom(viewer, 1.0 + tier.level() * 0.45, 0.42, pos.x, pos.y, pos.z, 32.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("doom", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case BUBBLE_SPHERE -> {
+				DustParticleOptions bbCyan = new DustParticleOptions(0x7CE8FF, particleScale(0.95 * tier.glowScale()));
+				DustParticleOptions bbPearl = new DustParticleOptions(0xE8FAFF, particleScale(0.75 * tier.glowScale()));
+				int bbReq = reduceMotion ? 10 : 28 + tier.level() * 8;
+				int bbMin = dist < 64.0 ? (reduceMotion ? 8 : 18) : 0;
+				int bbAllowed = Math.max(bbMin, reserve(bbReq, tier.particleBudget(), dist, now));
+				double bbR = 1.35 + (tier.level() >= 3 ? 0.22 : 0.0);
+				for (double[] off : FxEmitters.sphere(bbR, bbAllowed)) {
+					level.addAlwaysVisibleParticle((Math.abs(off[1]) > 0.65) ? bbPearl : bbCyan,
+							pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							0.0, 0.01, 0.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case BUBBLE_ABSORB -> {
+				DustParticleOptions bbHit = new DustParticleOptions(0xA6F4FF, particleScale(1.25 * tier.glowScale()));
+				int bbAbsReq = reduceMotion ? 6 : 16;
+				int bbAbsAllowed = Math.max(dist < 64.0 ? 6 : 0, reserve(bbAbsReq, tier.particleBudget(), dist, now));
+				for (double[] off : FxEmitters.ring(1.4, bbAbsAllowed, 0.0, 1.0, 0.0, phase)) {
+					level.addAlwaysVisibleParticle(bbHit, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							off[0] * 0.08, 0.03, off[2] * 0.08);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.TRAVEL, spellLevel));
+				}
+			}
+			case BUBBLE_REFLECT -> {
+				DustParticleOptions bbRef = new DustParticleOptions(0xFFFFFF, particleScale(1.35 * tier.glowScale()));
+				int bbRefReq = reduceMotion ? 6 : 18;
+				int bbRefAllowed = Math.max(dist < 64.0 ? 6 : 0, reserve(bbRefReq, tier.particleBudget(), dist, now));
+				for (int i = 0; i < bbRefAllowed; i++) {
+					ParticleOptions rp = (i % 2 == 0) ? ParticleTypes.ELECTRIC_SPARK : bbRef;
+					level.addAlwaysVisibleParticle(rp,
+							pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.35), pos.z + jitter(level, 0.35),
+							jitter(level, 0.14), jitter(level, 0.14), jitter(level, 0.14));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.TRAVEL, spellLevel));
+				}
+			}
+			case BUBBLE_POP -> {
+				DustParticleOptions bbPop = new DustParticleOptions(0x9BEBFF, particleScale(1.1 * tier.glowScale()));
+				int bbPopReq = reduceMotion ? 8 : 26;
+				int bbPopAllowed = Math.max(dist < 64.0 ? 8 : 0, reserve(bbPopReq, tier.particleBudget(), dist, now));
+				for (double[] off : FxEmitters.sphere(1.4, bbPopAllowed)) {
+					level.addAlwaysVisibleParticle((Math.abs(off[0]) > 0.7) ? ParticleTypes.POOF : bbPop,
+							pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							off[0] * 0.14, off[1] * 0.12 + 0.04, off[2] * 0.14);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
 		}
 	}
 

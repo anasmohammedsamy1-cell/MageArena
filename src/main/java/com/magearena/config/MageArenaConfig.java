@@ -80,6 +80,10 @@ public final class MageArenaConfig {
 		public DarkBlast darkBlast = new DarkBlast();
 		public Wisp wisp = new Wisp();
 		public Rock rock = new Rock();
+		public DivineLight divineLight = new DivineLight();
+		public Blink blink = new Blink();
+		public Doom doom = new Doom();
+		public Bubble bubble = new Bubble();
 		public Levels levels = new Levels();
 		/** Chat throttle is in {@link Chat}. */
 	}
@@ -470,6 +474,118 @@ public final class MageArenaConfig {
 		public int pillarsLevel3 = 3;
 		/** Center-to-center spacing between adjacent multi-level pillars (blocks). Proposal. */
 		public double pillarSpacing = 3.8;
+	}
+
+	/** Divine Light tunables (S09, spec 05.2 / 06). Base values are level I. */
+	public static final class DivineLight {
+		/** Base mana cost (spec 05.2: 50). */
+		public int manaCost = 50;
+		/** Base cooldown in seconds (spec 05.2: 40). */
+		public double cooldownSeconds = 40.0;
+		/** Health restored to every non-undead living entity inside the beam (spec 05.2: 12 HP). */
+		public double healAmount = 12.0;
+		/** Beam radius at level I (spec 05.2: 4). */
+		public double radiusLevel1 = 4.0;
+		/** Beam radius at level II (wider beam). */
+		public double radiusLevel2 = 5.5;
+		/** Beam radius at level III (widest beam). */
+		public double radiusLevel3 = 7.0;
+		/** Blindness duration applied to caster in seconds (spec 05.2: 2 s). */
+		public double casterBlindSeconds = 2.0;
+		/** Undead damage multiplier relative to healAmount (before level multiplier). */
+		public double undeadDamageMultiplier = 1.0;
+		/** Maximum target beam placement distance in blocks. */
+		public double targetRange = 20.0;
+		/** Visual height of the sky beam in blocks. */
+		public double skyBeamHeight = 24.0;
+	}
+
+	/** Blink tunables (S09, spec 05.2 / 06). Base values are level I. */
+	public static final class Blink {
+		/** Base mana cost (spec 05.2: 20). */
+		public int manaCost = 20;
+		/** Base cooldown in seconds (spec 05.2: 10). */
+		public double cooldownSeconds = 10.0;
+		/** Teleport distance at level I in blocks (spec 05.2: 12). */
+		public double distanceLevel1 = 12.0;
+		/** Teleport distance at level II in blocks. */
+		public double distanceLevel2 = 16.0;
+		/** Per-hop teleport distance at level III in blocks. */
+		public double distanceLevel3 = 14.0;
+		/** Number of hops performed at level III (spec 05.2: two hops). */
+		public int hopsLevel3 = 2;
+		/** Delay between consecutive hops at level III, in ticks. */
+		public int hopDelayTicks = 6;
+		/** Vertical search range around destination to find safe standing space. */
+		public int safeSearchVertical = 4;
+		/** Horizontal search radius around destination if exact spot is blocked. */
+		public int safeSearchHorizontal = 1;
+		/** Anti-exploit minimum server ticks between blink starts per player. */
+		public int minTicksBetweenBlinks = 2;
+	}
+
+	/** DOOM tunables (S09, spec 05.2 / 06). Base values are level I. */
+	public static final class Doom {
+		/** Base mana cost (spec 05.2: 90). */
+		public int manaCost = 90;
+		/** Base cooldown in seconds (spec 05.2: 60). */
+		public double cooldownSeconds = 60.0;
+		/** Black-hole duration in seconds (spec 05.2: 5). */
+		public double durationSeconds = 5.0;
+		/** Pull/damage radius at level I (blocks). */
+		public double radiusLevel1 = 6.0;
+		/** Pull/damage radius at level II (blocks). */
+		public double radiusLevel2 = 8.0;
+		/** Pull/damage radius at level III (blocks). */
+		public double radiusLevel3 = 10.5;
+		/** Base damage per second at level I (friendly fire intentional). */
+		public double damagePerSecond = 6.0;
+		/** Inward pull velocity impulse per pulse at level I. */
+		public double pullStrengthLevel1 = 0.22;
+		/** Inward pull velocity impulse per pulse at level II. */
+		public double pullStrengthLevel2 = 0.32;
+		/** Inward pull velocity impulse per pulse at level III. */
+		public double pullStrengthLevel3 = 0.44;
+		/** Server ticks between pull/damage pulses. */
+		public int pulseIntervalTicks = 4;
+		/** Hard cap on entities processed per pulse per DOOM zone. */
+		public int maxEntitiesPerPulse = 48;
+		/** Fractional resistance granted when near an active Rock pillar (0..1). */
+		public double rockResistance = 0.75;
+		/** Maximum target placement range in blocks. */
+		public double targetRange = 20.0;
+		/** Hard floor on DOOM cooldown multiplier (50% max cooldown reduction). */
+		public double minCooldownMultiplier = 0.5;
+		/** Maximum inward speed added by overlapping DOOM zones per pulse. */
+		public double maxPullSpeedPerPulse = 0.65;
+	}
+
+	/** Bubble tunables (S09, spec 05.2 / 06). Base values are level I. */
+	public static final class Bubble {
+		/** Base mana cost (spec 05.2: 55). */
+		public int manaCost = 55;
+		/** Base cooldown in seconds (spec 05.2: 40). */
+		public double cooldownSeconds = 40.0;
+		/** Shield duration at level I in seconds (spec 05.2: 8). */
+		public double durationLevel1 = 8.0;
+		/** Shield duration at level II in seconds. */
+		public double durationLevel2 = 11.0;
+		/** Shield duration at level III in seconds (longer duration). */
+		public double durationLevel3 = 14.0;
+		/** Total damage pool absorbed at level I (HP). */
+		public double absorbPoolLevel1 = 30.0;
+		/** Total damage pool absorbed at level II (HP). */
+		public double absorbPoolLevel2 = 45.0;
+		/** Total damage pool absorbed at level III (HP). */
+		public double absorbPoolLevel3 = 60.0;
+		/** Projectile detection radius for Level III reflection (blocks). */
+		public double reflectRadius = 2.6;
+		/** Minimum ticks before the same projectile can be reflected again. */
+		public int reflectCooldownTicks = 10;
+		/** Hard cap on total reflections for any single projectile (prevents loops). */
+		public int maxReflectionsPerProjectile = 2;
+		/** Speed multiplier applied to reflected projectiles. */
+		public double reflectSpeedMultiplier = 1.1;
 	}
 
 	/** Binding service cost tunables (S08 API, spec 02.3 & 02.4). Binding Table block arrives in S12. */

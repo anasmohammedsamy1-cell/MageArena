@@ -220,8 +220,47 @@ public final class FxSoundSpec {
 				default -> List.of(
 						new Layer("stone_break", 0.55F, 0.85F));
 			};
-			case "doom" -> List.of(new Layer("warden_heartbeat", 0.55F + volLift, 0.75F), new Layer("fire_extinguish", 0.4F, 0.55F));
-			case "divine_light" -> List.of(new Layer("beacon_activate", 0.4F + volLift, 1.35F), new Layer("amethyst_chime", 0.45F, 1.2F));
+			case "divine_light" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("beacon_activate", 0.45F + volLift * 0.25F, 1.32F),
+						new Layer("amethyst_chime", 0.50F + volLift * 0.2F, 1.18F),
+						new Layer("amethyst_resonate", 0.35F, 0.92F));
+				case IMPACT -> List.of(
+						new Layer("amethyst_chime", 0.42F, 1.55F),
+						new Layer("xp_pickup", 0.22F, 1.25F));
+				default -> List.of(
+						new Layer("amethyst_resonate", 0.25F, 1.15F));
+			};
+			case "blink" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("candle_extinguish", 0.16F, 1.45F),
+						new Layer("enderman_teleport", 0.12F, 1.65F));
+				default -> List.of(
+						new Layer("candle_extinguish", 0.10F, 1.55F));
+			};
+			case "doom" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("warden_heartbeat", 0.78F + volLift * 0.35F, 0.65F),
+						new Layer("warden_heartbeat", 0.52F, 0.52F),
+						new Layer("fire_extinguish", 0.45F, 0.48F));
+				case IMPACT -> List.of(
+						new Layer("warden_heartbeat", 0.60F + volLift * 0.25F, 0.72F),
+						new Layer("fire_extinguish", 0.35F, 0.58F));
+				default -> List.of(
+						new Layer("warden_heartbeat", 0.45F, 0.68F));
+			};
+			case "bubble" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("amethyst_chime", 0.48F + volLift * 0.25F, 1.55F),
+						new Layer("xp_pickup", 0.22F, 1.65F));
+				case TRAVEL -> List.of(
+						new Layer("amethyst_resonate", 0.35F, 1.85F));
+				case IMPACT -> List.of(
+						new Layer("glass_break", 0.42F, 1.45F),
+						new Layer("amethyst_chime", 0.30F, 1.75F));
+				default -> List.of(
+						new Layer("amethyst_chime", 0.32F, 1.60F));
+			};
 			default -> switch (phase) {
 				case CAST -> List.of(new Layer("amethyst_chime", 0.4F + volLift, 1.2F + pitchLift), new Layer("page_turn", 0.6F, 1.15F));
 				default -> List.of(new Layer("amethyst_chime", 0.3F, 1.5F + pitchLift));

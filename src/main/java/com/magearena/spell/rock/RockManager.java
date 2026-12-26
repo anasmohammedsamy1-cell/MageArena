@@ -246,6 +246,35 @@ public final class RockManager {
 		return matched;
 	}
 
+	/**
+	 * Returns true if {@code pos} is within {@code margin} blocks (horizontally and vertically)
+	 * of any active Rock pillar in {@code level}. Used by DOOM for pillar resistance (spec 06).
+	 */
+	public static boolean isNearActivePillar(ServerLevel level, Vec3 pos, double margin) {
+		if (level == null || pos == null) {
+			return false;
+		}
+		double m = Math.max(0.0, margin);
+		synchronized (RockManager.class) {
+			for (ActivePillar pillar : ACTIVE) {
+				if (!pillar.dimension.equals(level.dimension())) {
+					continue;
+				}
+				double halfW = Math.max(1, ConfigManager.get().spells.rock.width / 2) + 0.5 + m;
+				double cx = pillar.baseCenter.getX() + 0.5;
+				double cz = pillar.baseCenter.getZ() + 0.5;
+				double minY = pillar.baseCenter.getY() - m;
+				double maxY = pillar.baseCenter.getY() + pillar.height + m + 1.0;
+				if (Math.abs(pos.x - cx) <= halfW
+						&& Math.abs(pos.z - cz) <= halfW
+						&& pos.y >= minY && pos.y <= maxY) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	/** Restores expired pillars promptly each tick (TempBlocks remains the persistent fallback across restarts). */
 	public static void tick(MinecraftServer server) {
 		List<ActivePillar> expired = new ArrayList<>();

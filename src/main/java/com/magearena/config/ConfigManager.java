@@ -512,6 +512,102 @@ public final class ConfigManager {
 				defaults.spells.rock.pillarsLevel3, () -> get().spells.rock.pillarsLevel3);
 		TUNABLES.register("spells.rock.pillarSpacing", "Rock multi-pillar spacing (blocks)",
 				defaults.spells.rock.pillarSpacing, () -> get().spells.rock.pillarSpacing);
+		TUNABLES.register("spells.divineLight.manaCost", "Divine Light base mana cost",
+				defaults.spells.divineLight.manaCost, () -> get().spells.divineLight.manaCost);
+		TUNABLES.register("spells.divineLight.cooldownSeconds", "Divine Light base cooldown (s)",
+				defaults.spells.divineLight.cooldownSeconds, () -> get().spells.divineLight.cooldownSeconds);
+		TUNABLES.register("spells.divineLight.healAmount", "Divine Light heal per living entity (HP)",
+				defaults.spells.divineLight.healAmount, () -> get().spells.divineLight.healAmount);
+		TUNABLES.register("spells.divineLight.radiusLevel1", "Divine Light beam radius at level I (blocks)",
+				defaults.spells.divineLight.radiusLevel1, () -> get().spells.divineLight.radiusLevel1);
+		TUNABLES.register("spells.divineLight.radiusLevel2", "Divine Light beam radius at level II (blocks)",
+				defaults.spells.divineLight.radiusLevel2, () -> get().spells.divineLight.radiusLevel2);
+		TUNABLES.register("spells.divineLight.radiusLevel3", "Divine Light beam radius at level III (blocks)",
+				defaults.spells.divineLight.radiusLevel3, () -> get().spells.divineLight.radiusLevel3);
+		TUNABLES.register("spells.divineLight.casterBlindSeconds", "Divine Light caster blindness duration (s)",
+				defaults.spells.divineLight.casterBlindSeconds, () -> get().spells.divineLight.casterBlindSeconds);
+		TUNABLES.register("spells.divineLight.undeadDamageMultiplier", "Divine Light undead damage multiplier",
+				defaults.spells.divineLight.undeadDamageMultiplier, () -> get().spells.divineLight.undeadDamageMultiplier);
+		TUNABLES.register("spells.divineLight.targetRange", "Divine Light max target range (blocks)",
+				defaults.spells.divineLight.targetRange, () -> get().spells.divineLight.targetRange);
+		TUNABLES.register("spells.divineLight.skyBeamHeight", "Divine Light sky beam height (blocks)",
+				defaults.spells.divineLight.skyBeamHeight, () -> get().spells.divineLight.skyBeamHeight);
+		TUNABLES.register("spells.blink.manaCost", "Blink base mana cost",
+				defaults.spells.blink.manaCost, () -> get().spells.blink.manaCost);
+		TUNABLES.register("spells.blink.cooldownSeconds", "Blink base cooldown (s)",
+				defaults.spells.blink.cooldownSeconds, () -> get().spells.blink.cooldownSeconds);
+		TUNABLES.register("spells.blink.distanceLevel1", "Blink distance at level I (blocks)",
+				defaults.spells.blink.distanceLevel1, () -> get().spells.blink.distanceLevel1);
+		TUNABLES.register("spells.blink.distanceLevel2", "Blink distance at level II (blocks)",
+				defaults.spells.blink.distanceLevel2, () -> get().spells.blink.distanceLevel2);
+		TUNABLES.register("spells.blink.distanceLevel3", "Blink per-hop distance at level III (blocks)",
+				defaults.spells.blink.distanceLevel3, () -> get().spells.blink.distanceLevel3);
+		TUNABLES.register("spells.blink.hopsLevel3", "Blink hop count at level III",
+				defaults.spells.blink.hopsLevel3, () -> get().spells.blink.hopsLevel3);
+		TUNABLES.register("spells.blink.hopDelayTicks", "Blink delay between level III hops (ticks)",
+				defaults.spells.blink.hopDelayTicks, () -> get().spells.blink.hopDelayTicks);
+		TUNABLES.register("spells.blink.safeSearchVertical", "Blink vertical safe-landing search radius (blocks)",
+				defaults.spells.blink.safeSearchVertical, () -> get().spells.blink.safeSearchVertical);
+		TUNABLES.register("spells.blink.safeSearchHorizontal", "Blink horizontal safe-landing search radius (blocks)",
+				defaults.spells.blink.safeSearchHorizontal, () -> get().spells.blink.safeSearchHorizontal);
+		TUNABLES.register("spells.blink.minTicksBetweenBlinks", "Blink anti-exploit minimum ticks between casts",
+				defaults.spells.blink.minTicksBetweenBlinks, () -> get().spells.blink.minTicksBetweenBlinks);
+		TUNABLES.register("spells.doom.manaCost", "DOOM base mana cost",
+				defaults.spells.doom.manaCost, () -> get().spells.doom.manaCost);
+		TUNABLES.register("spells.doom.cooldownSeconds", "DOOM base cooldown (s)",
+				defaults.spells.doom.cooldownSeconds, () -> get().spells.doom.cooldownSeconds);
+		TUNABLES.register("spells.doom.durationSeconds", "DOOM black-hole duration (s)",
+				defaults.spells.doom.durationSeconds, () -> get().spells.doom.durationSeconds);
+		TUNABLES.register("spells.doom.radiusLevel1", "DOOM radius at level I (blocks)",
+				defaults.spells.doom.radiusLevel1, () -> get().spells.doom.radiusLevel1);
+		TUNABLES.register("spells.doom.radiusLevel2", "DOOM radius at level II (blocks)",
+				defaults.spells.doom.radiusLevel2, () -> get().spells.doom.radiusLevel2);
+		TUNABLES.register("spells.doom.radiusLevel3", "DOOM radius at level III (blocks)",
+				defaults.spells.doom.radiusLevel3, () -> get().spells.doom.radiusLevel3);
+		TUNABLES.register("spells.doom.damagePerSecond", "DOOM base damage per second",
+				defaults.spells.doom.damagePerSecond, () -> get().spells.doom.damagePerSecond);
+		TUNABLES.register("spells.doom.pullStrengthLevel1", "DOOM pull strength at level I",
+				defaults.spells.doom.pullStrengthLevel1, () -> get().spells.doom.pullStrengthLevel1);
+		TUNABLES.register("spells.doom.pullStrengthLevel2", "DOOM pull strength at level II",
+				defaults.spells.doom.pullStrengthLevel2, () -> get().spells.doom.pullStrengthLevel2);
+		TUNABLES.register("spells.doom.pullStrengthLevel3", "DOOM pull strength at level III",
+				defaults.spells.doom.pullStrengthLevel3, () -> get().spells.doom.pullStrengthLevel3);
+		TUNABLES.register("spells.doom.pulseIntervalTicks", "DOOM pull/damage interval (ticks)",
+				defaults.spells.doom.pulseIntervalTicks, () -> get().spells.doom.pulseIntervalTicks);
+		TUNABLES.register("spells.doom.maxEntitiesPerPulse", "DOOM entity cap per pulse",
+				defaults.spells.doom.maxEntitiesPerPulse, () -> get().spells.doom.maxEntitiesPerPulse);
+		TUNABLES.register("spells.doom.rockResistance", "DOOM resistance near active Rock pillar (0..1)",
+				defaults.spells.doom.rockResistance, () -> get().spells.doom.rockResistance);
+		TUNABLES.register("spells.doom.targetRange", "DOOM max placement range (blocks)",
+				defaults.spells.doom.targetRange, () -> get().spells.doom.targetRange);
+		TUNABLES.register("spells.doom.minCooldownMultiplier", "DOOM minimum cooldown multiplier (50% cap)",
+				defaults.spells.doom.minCooldownMultiplier, () -> get().spells.doom.minCooldownMultiplier);
+		TUNABLES.register("spells.doom.maxPullSpeedPerPulse", "DOOM max pull speed added per pulse",
+				defaults.spells.doom.maxPullSpeedPerPulse, () -> get().spells.doom.maxPullSpeedPerPulse);
+		TUNABLES.register("spells.bubble.manaCost", "Bubble base mana cost",
+				defaults.spells.bubble.manaCost, () -> get().spells.bubble.manaCost);
+		TUNABLES.register("spells.bubble.cooldownSeconds", "Bubble base cooldown (s)",
+				defaults.spells.bubble.cooldownSeconds, () -> get().spells.bubble.cooldownSeconds);
+		TUNABLES.register("spells.bubble.durationLevel1", "Bubble duration at level I (s)",
+				defaults.spells.bubble.durationLevel1, () -> get().spells.bubble.durationLevel1);
+		TUNABLES.register("spells.bubble.durationLevel2", "Bubble duration at level II (s)",
+				defaults.spells.bubble.durationLevel2, () -> get().spells.bubble.durationLevel2);
+		TUNABLES.register("spells.bubble.durationLevel3", "Bubble duration at level III (s)",
+				defaults.spells.bubble.durationLevel3, () -> get().spells.bubble.durationLevel3);
+		TUNABLES.register("spells.bubble.absorbPoolLevel1", "Bubble absorb HP pool at level I",
+				defaults.spells.bubble.absorbPoolLevel1, () -> get().spells.bubble.absorbPoolLevel1);
+		TUNABLES.register("spells.bubble.absorbPoolLevel2", "Bubble absorb HP pool at level II",
+				defaults.spells.bubble.absorbPoolLevel2, () -> get().spells.bubble.absorbPoolLevel2);
+		TUNABLES.register("spells.bubble.absorbPoolLevel3", "Bubble absorb HP pool at level III",
+				defaults.spells.bubble.absorbPoolLevel3, () -> get().spells.bubble.absorbPoolLevel3);
+		TUNABLES.register("spells.bubble.reflectRadius", "Bubble Level III projectile reflect radius (blocks)",
+				defaults.spells.bubble.reflectRadius, () -> get().spells.bubble.reflectRadius);
+		TUNABLES.register("spells.bubble.reflectCooldownTicks", "Bubble Level III per-projectile reflect cooldown (ticks)",
+				defaults.spells.bubble.reflectCooldownTicks, () -> get().spells.bubble.reflectCooldownTicks);
+		TUNABLES.register("spells.bubble.maxReflectionsPerProjectile", "Bubble Level III max reflections per projectile",
+				defaults.spells.bubble.maxReflectionsPerProjectile, () -> get().spells.bubble.maxReflectionsPerProjectile);
+		TUNABLES.register("spells.bubble.reflectSpeedMultiplier", "Bubble Level III reflected projectile speed multiplier",
+				defaults.spells.bubble.reflectSpeedMultiplier, () -> get().spells.bubble.reflectSpeedMultiplier);
 		TUNABLES.register("binding.initialPages", "Torn Pages required to bind a new page spell",
 				defaults.binding.initialPages, () -> get().binding.initialPages);
 		TUNABLES.register("binding.level2Pages", "Torn Pages required to upgrade a page spell to level II",

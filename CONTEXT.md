@@ -975,3 +975,47 @@ Focused 4-item fix pass based on human in-game feedback (all snapshot improvemen
 - **Verification limits (honest):**
   - *Verified locally:* Python static audit on all modified Java files (balanced delimiters, zero banned MC 26.4.1 APIs, pure math classes free of `net.minecraft`, zero outer-local shadowing in `ClientFxEngine.play(...)`, all sound keys mapped, new tunables registered/clamped).
   - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit, GameTests, jar packaging, and in-game visual/audio/feel testing. Push to GitHub Actions to compile/test/package, then verify via `docs/checklists/S08.md`.
+
+## S09 — Divine Light, Blink, DOOM, Bubble (2026-12-26)
+Implemented all four S09 page spells on top of the existing S08 Torn Pages / Scroll Slot / `CastService` / FX / SFX / Voice architecture (zero new dependencies, zero shader distortion, no new `ar_eg.json` keys, stopped after S09).
+
+- **Spells implemented:**
+  1. **Divine Light** (`divine_light`, mana `50`, CD `40 s`):
+     - `DivineLightMath` (pure), `DivineLightManager`, `DivineLightSpell`.
+     - Sky beam column at aim hit (or self), radius `4.0 / 5.5 / 7.0` at levels I/II/III, deduplicates entities by `UUID`.
+     - Heals every non-undead living entity inside (enemies too, intentional) by `12 HP`.
+     - Undead entities (`SpellRules.isUndead` using vanilla `#minecraft:undead` TagKey matching existing `SpellRules` pattern) take `mage_arena:magic_light` damage instead (respecting `SpellRules.mayDamage` PvP rules).
+     - Applies `MobEffects.BLINDNESS` to the caster for `2 s` (`40` ticks).
+     - Gold/white sky pillar FX (`DIVINE_LIGHT_BEAM`) + soft choir SFX (`beacon_activate`, `amethyst_chime`, `amethyst_resonate`).
+  2. **Blink** (`blink`, mana `20`, CD `10 s`):
+     - `BlinkMath` (pure), `BlinkManager`, `BlinkSpell`.
+     - Teleports `12 / 16 / 14 (×2 hops)` blocks along look direction, passing through walls and floors while enforcing server-side safe landing (non-colliding feet/head, non-hazardous blocks, non-void floor check within 64 blocks below, world border/height bounds, `WormHoleManager.isForbiddenStructure`, `isUnderSpawnProtection`).
+     - Anti-exploit throttle (`minTicksBetweenBlinks = 2`) and pending-hop guard; Level III queues hop 2 after `hopDelayTicks = 6` and cancels safely if hop 2 fails validation.
+     - Near-silent SFX (`candle_extinguish` + quiet `enderman_teleport`) + green-grey smoke burst (`BLINK_SMOKE`).
+  3. **DOOM** (`doom`, mana `90`, CD `60 s`, duration `5 s`):
+     - `DoomMath` (pure), `DoomManager`, `DoomSpell`.
+     - Bounded black-hole vortex pulling and hurting all eligible living entities inside (friendly fire intentional; PvP rule respected for players).
+     - Radius (`6.0 / 8.0 / 10.5`) and pull (`0.22 / 0.32 / 0.44`) scale by level; damage uses `SpellDamage.MAGIC_DARK`.
+     - **Hard 50% cooldown reduction cap** (`DoomMath.effectiveCooldownTicks` + `ConfigValidator` floor `0.5`, verified against actual `CastService.remainingCooldownTicks` in GameTests).
+     - **Bubble immunity** (checked directly via `BubbleManager.isProtected` to prevent circular calls) and **Rock resistance** (`RockManager.isNearActivePillar`, default `0.75` reduction).
+     - Bounded entity cap (`maxEntitiesPerPulse = 48`, closest-first), per-tick pull budget clamp (`maxPullSpeedPerPulse = 0.65`) preventing overlapping DOOM velocity stacking, clean expiry and server-stop cleanup.
+     - Black/crimson vortex particle distortion (`DOOM_VORTEX`, no shaders) + heartbeat SFX (`warden_heartbeat`).
+  4. **Bubble** (`bubble`, mana `55`, CD `40 s`):
+     - `BubbleMath` (pure), `BubbleManager`, `BubbleSpell`.
+     - Single active shield per entity (re-casting refreshes, never stacks); duration `8 / 11 / 14 s`, absorb pool `30 / 45 / 60 HP`.
+     - Wired to `ServerLivingEntityEvents.ALLOW_DAMAGE` (avoids fragile MC 26.4.1 Mixin signatures). **Design trade-off:** when the final breaking hit exceeds remaining shield HP, the breaking hit is absorbed completely while the Bubble pops (`BUBBLE_POP`).
+     - At **Level III**, reflects incoming projectiles within `reflectRadius = 2.6` moving toward the protected entity, updating owner to the defender and guarding against loops/duplicates via `REFLECT_TRACK` (`maxReflectionsPerProjectile = 2`, `reflectCooldownTicks = 10`, skipping `fishing_bobber`, `ender_pearl`, `eye_of_ender`).
+     - Cleaned up on expiry, death/respawn, dimension change, disconnect, and server stopping.
+     - Cyan/pearl sphere FX (`BUBBLE_SPHERE`, `BUBBLE_ABSORB`, `BUBBLE_REFLECT`, `BUBBLE_POP`) + glassy chime/break SFX.
+- **Torn Pages, Assets, Voice & Config:**
+  - Added `TornPages.{DIVINE_LIGHT,BLINK,DOOM,BUBBLE}`, 4 distinct 16×16 RGBA PNG icons, 4 `items/*.json`, 4 `models/item/*.json`, and `en_us.json` keys (zero `ar_eg.json` changes).
+  - Reused existing voice entries already present in `tools/voice/phrases.tsv`, `src/main/resources/assets/mage_arena/voice/keywords.tsv`, and `MageArenaConfig.defaultSpells()` (no retuning of Fire Ball or earlier spells).
+  - Added null-safe config classes and clamping in `MageArenaConfig`/`ConfigValidator` and registered all new S09 tunables in `ConfigManager.TUNABLES`.
+- **Tests & CI:**
+  - Added JUnit tests: `DivineLightMathTest`, `BlinkMathTest`, `DoomMathTest`, `BubbleMathTest`.
+  - Added GameTests: `S09SpellsGameTests` (registered in `src/gametest/resources/fabric.mod.json` and `.github/workflows/build.yml` matrix).
+  - Updated `.github/workflows/build.yml` to verify all 4 S09 `keywords.tsv` rows, all 12 new S09 torn page jar entries, and copy `docs/checklists/S09.md`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit (balanced delimiters, zero banned MC 26.4.1 APIs, pure math free of `net.minecraft`, JSON validity, PNG 16×16 RGBA headers, sound keys mapped, zero outer-local shadowing in `ClientFxEngine.play(...)`, tunable parity across `MageArenaConfig`/`ConfigValidator`/`ConfigManager`, zero new `ar_eg.json` keys).
+  - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit, GameTests, release-mode compile, variant jar packaging / SHA-256 verification, and in-game client playtesting. Push to GitHub Actions to run compile/tests/packaging, then playtest via `docs/checklists/S09.md`.
+

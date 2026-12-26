@@ -1,0 +1,240 @@
+package com.magearena.spell.bubble;
+
+import com.magearena.config.ConfigManager;
+import com.magearena.config.MageArenaConfig;
+import com.magearena.net.FxSync;
+import com.magearena.spell.SpellLevel;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Server-authoritative Bubble protective shield manager (S09, spec 05.2 / 06).
+ *
+ * <p>Each entity can hold at most one active Bubble (recasting refreshes instead of stacking).
+ * Absorbs incoming damage via {@code ServerLivingEntityEvents.ALLOW_DAMAGE}, resists DOOM pull and
+ * damage completely, and at Level III reflects incoming projectiles safely with loop guards.
+ */
+public final class BubbleManager {
+	private static final int SPHERE_FX_INTERVAL_TICKS = 10;
+	private static final int TRACK_EXPIRY_TICKS = 200;
+	private static final Set<String> UNREFLECTABLE_IDS = Set.of(
+			"fishing_bobber", "ender_pearl", "eye_of_ender");
+
+	private static final Map<UUID, ActiveBubble> ACTIVE = new ConcurrentHashMap<>();
+	private static final Map<UUID, ReflectTrack> REFLECT_TRACK = new ConcurrentHashMap<>();
+
+	private static final class ActiveBubble {
+		final UUID entityId;
+		final ResourceKey<Level> dimension;
+		final SpellLevel spellLevel;
+		double remainingPool;
+		int remainingTicks;
+		int fxCounter;
+
+		ActiveBubble(UUID entityId, ResourceKey<Level> dimension, SpellLevel spellLevel,
+				double absorbPool, int durationTicks) {
+			this.entityId = entityId;
+			this.dimension = dimension;
+			this.spellLevel = spellLevel;
+			this.remainingPool = absorbPool;
+			this.remainingTicks = durationTicks;
+			this.fxCounter = 0;
+		}
+	}
+
+	private static final class ReflectTrack {
+		int count;
+		long lastTick;
+
+		ReflectTrack(int count, long lastTick) {
+			this.count = count;
+			this.lastTick = lastTick;
+		}
+	}
+
+	private BubbleManager() {
+	}
+
+	public static void activate(LivingEntity entity, SpellLevel level) {
+		if (entity == null || !entity.isAlive() || !(entity.level() instanceof ServerLevel world)) {
+			return;
+		}
+		MageArenaConfig.Bubble cfg = ConfigManager.get().spells.bubble;
+		int duration = BubbleMath.durationTicks(level, cfg);
+		double pool = BubbleMath.absorbPool(level, cfg);
+		// Replace any existing bubble — never stack multiple Bubbles on one entity.
+		ACTIVE.put(entity.getUUID(), new ActiveBubble(entity.getUUID(), world.dimension(), level, pool, duration));
+		FxSync.sendBubbleSphere(world, level.number(), entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0), true);
+	}
+
+	public static boolean isProtected(UUID entityId) {
+		return entityId != null && ACTIVE.containsKey(entityId);
+	}
+
+	public static double remainingPool(UUID entityId) {
+		ActiveBubble b = entityId == null ? null : ACTIVE.get(entityId);
+		return b == null ? 0.0 : b.remainingPool;
+	}
+
+	public static int activeCount() {
+		return ACTIVE.size();
+	}
+
+	/**
+	 * Hooked into {@code ServerLivingEntityEvents.ALLOW_DAMAGE}.
+	 * Returns {@code false} to cancel incoming damage while the Bubble absorbs it.
+	 */
+	public static boolean onAllowDamage(LivingEntity entity, DamageSource source, float amount) {
+		if (entity == null || amount <= 0.0F) {
+			return true;
+		}
+		ActiveBubble bubble = ACTIVE.get(entity.getUUID());
+		if (bubble == null || bubble.remainingTicks <= 0) {
+			return true;
+		}
+		if (!(entity.level() instanceof ServerLevel world)) {
+			return true;
+		}
+		if (!world.dimension().equals(bubble.dimension)) {
+			ACTIVE.remove(entity.getUUID());
+			return true;
+		}
+
+		Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0);
+		bubble.remainingPool -= amount;
+		if (bubble.remainingPool <= 0.0) {
+			ACTIVE.remove(entity.getUUID());
+			FxSync.sendBubblePop(world, bubble.spellLevel.number(), center);
+		} else {
+			FxSync.sendBubbleAbsorb(world, bubble.spellLevel.number(), center);
+		}
+		// Cancel the incoming hit while Bubble absorbed it (trade-off documented in CONTEXT.md:
+		// final breaking hit is absorbed cleanly without fragile Mixin damage mutation).
+		return false;
+	}
+
+	public static void tick(MinecraftServer server) {
+		if (ACTIVE.isEmpty() && REFLECT_TRACK.isEmpty()) {
+			return;
+		}
+		MageArenaConfig.Bubble cfg = ConfigManager.get().spells.bubble;
+		long now = server.getTickCount();
+
+		// Purge old reflection tracking records to keep memory strictly bounded.
+		if (now % 40 == 0 && !REFLECT_TRACK.isEmpty()) {
+			REFLECT_TRACK.entrySet().removeIf(entry -> (now - entry.getValue().lastTick) > TRACK_EXPIRY_TICKS);
+		}
+
+		List<ActiveBubble> expired = new ArrayList<>();
+		Iterator<Map.Entry<UUID, ActiveBubble>> it = ACTIVE.entrySet().iterator();
+		while (it.hasNext()) {
+			ActiveBubble bubble = it.next().getValue();
+			bubble.remainingTicks--;
+			ServerLevel world = server.getLevel(bubble.dimension);
+			if (world == null) {
+				it.remove();
+				continue;
+			}
+			ServerPlayer player = server.getPlayerList().getPlayer(bubble.entityId);
+			LivingEntity entity = player != null ? player
+					: (world.getEntity(bubble.entityId) instanceof LivingEntity living ? living : null);
+			if (entity == null || !entity.isAlive() || !entity.level().dimension().equals(bubble.dimension)) {
+				it.remove();
+				continue;
+			}
+			if (bubble.remainingTicks <= 0) {
+				expired.add(bubble);
+				it.remove();
+				continue;
+			}
+
+			Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0);
+			bubble.fxCounter++;
+			if (bubble.fxCounter >= SPHERE_FX_INTERVAL_TICKS) {
+				bubble.fxCounter = 0;
+				FxSync.sendBubbleSphere(world, bubble.spellLevel.number(), center, false);
+			}
+
+			if (bubble.spellLevel == SpellLevel.III) {
+				reflectIncomingProjectiles(world, entity, center, bubble.spellLevel, cfg, now);
+			}
+		}
+
+		for (ActiveBubble bubble : expired) {
+			ServerLevel world = server.getLevel(bubble.dimension);
+			if (world != null) {
+				var ent = world.getEntity(bubble.entityId);
+				if (ent != null) {
+					FxSync.sendBubblePop(world, bubble.spellLevel.number(),
+							ent.position().add(0.0, ent.getBbHeight() * 0.5, 0.0));
+				}
+			}
+		}
+	}
+
+	private static void reflectIncomingProjectiles(ServerLevel world, LivingEntity owner, Vec3 center,
+			SpellLevel level, MageArenaConfig.Bubble cfg, long now) {
+		double r = Math.max(1.0, cfg.reflectRadius);
+		AABB box = new AABB(center.x - r, center.y - r, center.z - r,
+				center.x + r, center.y + r, center.z + r);
+		List<Projectile> projectiles = world.getEntitiesOfClass(Projectile.class, box,
+				p -> p.isAlive() && p.getDeltaMovement().lengthSqr() > 1.0e-4);
+
+		for (Projectile proj : projectiles) {
+			String typePath = proj.getType().builtInRegistryHolder().key().identifier().getPath();
+			if (UNREFLECTABLE_IDS.contains(typePath)) {
+				continue;
+			}
+			if (proj.getOwner() != null && proj.getOwner().getUUID().equals(owner.getUUID())) {
+				continue;
+			}
+			Vec3 vel = proj.getDeltaMovement();
+			if (!BubbleMath.isMovingToward(proj.getX(), proj.getY(), proj.getZ(),
+					vel.x, vel.y, vel.z, center.x, center.y, center.z)) {
+				continue;
+			}
+			ReflectTrack track = REFLECT_TRACK.get(proj.getUUID());
+			int priorCount = track == null ? 0 : track.count;
+			long lastTick = track == null ? -1L : track.lastTick;
+			if (!BubbleMath.canReflectProjectile(level, priorCount, cfg.maxReflectionsPerProjectile,
+					lastTick, now, cfg.reflectCooldownTicks)) {
+				continue;
+			}
+
+			double[] refl = BubbleMath.reflectVelocity(vel.x, vel.y, vel.z, cfg.reflectSpeedMultiplier);
+			proj.setDeltaMovement(refl[0], refl[1], refl[2]);
+			proj.hurtMarked = true;
+			// Re-attribute ownership safely to the reflecting entity so attribution stays sensible.
+			proj.setOwner(owner);
+			REFLECT_TRACK.put(proj.getUUID(), new ReflectTrack(priorCount + 1, now));
+			FxSync.sendBubbleReflect(world, level.number(), proj.position());
+		}
+	}
+
+	public static void forget(UUID entityId) {
+		if (entityId != null) {
+			ACTIVE.remove(entityId);
+		}
+	}
+
+	public static void clear() {
+		ACTIVE.clear();
+		REFLECT_TRACK.clear();
+	}
+}

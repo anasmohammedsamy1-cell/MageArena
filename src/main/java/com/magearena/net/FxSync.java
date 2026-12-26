@@ -223,6 +223,52 @@ public final class FxSync {
 				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
 	}
 
+	public static void sendDivineLightBeam(ServerLevel world, int level, Vec3 center, double radius, double skyHeight) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.DIVINE_LIGHT_BEAM.id(), "divine_light", level,
+				center.x, center.y, center.z, radius, skyHeight, 0.0, -1,
+				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+	}
+
+	public static void sendBlinkSmoke(ServerLevel world, int level, Vec3 from, Vec3 dest) {
+		Vec3 delta = dest.subtract(from);
+		broadcastAround(world, dest, new FxEventPayload(
+				FxKind.BLINK_SMOKE.id(), "blink", level,
+				dest.x, dest.y, dest.z, delta.x, delta.y, delta.z, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendDoomVortex(ServerLevel world, int level, Vec3 center, double radius, boolean initialCast) {
+		int flags = initialCast ? (FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE) : 0;
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.DOOM_VORTEX.id(), "doom", level,
+				center.x, center.y, center.z, radius, 0.0, 0.0, -1, flags));
+	}
+
+	public static void sendBubbleSphere(ServerLevel world, int level, Vec3 center, boolean withSound) {
+		int flags = withSound ? FxEventPayload.FLAG_WITH_SOUND : 0;
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.BUBBLE_SPHERE.id(), "bubble", level,
+				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, flags));
+	}
+
+	public static void sendBubbleAbsorb(ServerLevel world, int level, Vec3 center) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.BUBBLE_ABSORB.id(), "bubble", level,
+				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendBubbleReflect(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.BUBBLE_REFLECT.id(), "bubble", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendBubblePop(ServerLevel world, int level, Vec3 center) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.BUBBLE_POP.id(), "bubble", level,
+				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
 	public static void sendPolymorphSync(ServerLevel world, int entityId, boolean active) {
 		if (world == null) {
 			return;
