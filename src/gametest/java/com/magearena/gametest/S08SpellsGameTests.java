@@ -16,6 +16,7 @@ import com.magearena.spell.CastService;
 import com.magearena.spell.CastSource;
 import com.magearena.spell.SpellLevel;
 import com.magearena.spell.darkblast.DarkBlastManager;
+import com.magearena.spell.darkblast.DarkBlastMath;
 import com.magearena.spell.darkblast.DarkBlastSpell;
 import com.magearena.spell.freeze.FreezeManager;
 import com.magearena.spell.rock.RockManager;
@@ -34,6 +35,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.Creeper;
@@ -70,6 +72,13 @@ public class S08SpellsGameTests {
 			double x, double z) {
 		T e = h.spawn(type, new Vec3(x, 2, z));
 		e.setNoGravity(true);
+		// A naturally spawned zombie can roll random armour, and armour silently shaves damage off every
+		// hit (2 armour points turn a 20 HP strike into 19.68). Strip gear so damage assertions test the
+		// spell instead of the mob's random equipment.
+		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+				EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+			e.setItemSlot(slot, ItemStack.EMPTY);
+		}
 		return e;
 	}
 
@@ -230,7 +239,12 @@ public class S08SpellsGameTests {
 			DarkBlastManager.Result res = DarkBlastManager.fireBeam(
 					level, caster, origin, new Vec3(1.0, 0.0, 0.0), SpellLevel.I, new CastBudget(4));
 
-			h.assertTrue(res.entitiesHit() == 2, "Dark Blast must pierce both zombies exactly once each");
+			h.assertTrue(res.entitiesHit() == 2,
+					"Dark Blast must pierce both zombies exactly once each: entitiesHit=" + res.entitiesHit()
+							+ " aboutToStop=" + res.stoppedEarly() + " end=" + res.end() + " origin=" + origin
+							+ " z1 pos=" + z1.position() + " hp=" + z1.getHealth()
+							+ " z2 pos=" + z2.position() + " hp=" + z2.getHealth()
+							+ " radius=" + DarkBlastMath.beamRadius(SpellLevel.I, ConfigManager.get().spells.darkBlast));
 			h.assertTrue(level.getBlockState(glassPos).isAir(), "Dark Blast must pierce weak glass when mobGriefing=true");
 			h.assertTrue(level.getBlockState(obsidianPos).is(Blocks.OBSIDIAN), "Dark Blast must NEVER break obsidian");
 			h.assertTrue(res.stoppedEarly(), "Dark Blast must stop on obsidian");
