@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mage_arena:item/torn_page_wisp"
+  }
+}

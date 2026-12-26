@@ -903,6 +903,136 @@ public final class ClientFxEngine {
 					playLayers(level, pos, FxSoundSpec.layersFor("polymorph", FxSoundSpec.Phase.IMPACT, spellLevel));
 				}
 			}
+			case THUNDERBOLT_STRIKE -> {
+				DustParticleOptions tbCyan = new DustParticleOptions(0x7CEBFF, particleScale(0.48 * tier.glowScale()));
+				DustParticleOptions tbWhite = new DustParticleOptions(0xF8FCFF, particleScale(0.36 * tier.glowScale()));
+				int req = reduceMotion ? 10 : 28 + tier.level() * 10;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				int colPts = Math.max(4, allowed / 2);
+				double colHeight = reduceMotion ? 6.0 : 12.0 + tier.level() * 2.0;
+				for (int i = 0; i < colPts; i++) {
+					double t = (double) i / Math.max(1, colPts - 1);
+					double jx = jitter(level, reduceMotion ? 0.15 : 0.45 * (1.0 - t * 0.4));
+					double jz = jitter(level, reduceMotion ? 0.15 : 0.45 * (1.0 - t * 0.4));
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.ELECTRIC_SPARK : (i % 2 == 0 ? tbWhite : tbCyan);
+					level.addAlwaysVisibleParticle(p, pos.x + jx, pos.y + t * colHeight, pos.z + jz, 0.0, 0.04, 0.0);
+				}
+				int ringPts = Math.max(4, allowed - colPts);
+				for (double[] off : FxEmitters.ring(1.6 + tier.level() * 0.55, ringPts, 0.0, 1.0, 0.0, phase)) {
+					level.addAlwaysVisibleParticle(tbCyan, pos.x + off[0], pos.y + 0.18 + off[1], pos.z + off[2],
+							off[0] * 0.06, 0.05, off[2] * 0.06);
+				}
+				if (withShake && !reduceMotion) {
+					ScreenShakeService.triggerCustom(viewer, 0.65 + tier.level() * 0.25, 0.34, pos.x, pos.y, pos.z, 28.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("thunderbolt", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case DARK_BLAST_BEAM -> {
+				double beamLen = dir.length();
+				Vec3 beamDir = beamLen > 1e-4 ? dir.scale(1.0 / beamLen) : new Vec3(0, 0, 1);
+				double halfW = switch (tier.level()) {
+					case 1 -> 0.32;
+					case 2 -> 0.62;
+					default -> 0.95;
+				};
+				DustParticleOptions dbCore = new DustParticleOptions(0x160A24, particleScale(0.55 * tier.glowScale()));
+				DustParticleOptions dbViolet = new DustParticleOptions(0x7C2AE8, particleScale(0.42 * tier.glowScale()));
+				int req = reduceMotion ? 16 : 48 + tier.level() * 20;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				int steps = Math.max(6, allowed);
+				for (int i = 0; i < steps; i++) {
+					double t = (double) i / Math.max(1, steps - 1);
+					double bx = pos.x + beamDir.x * beamLen * t;
+					double by = pos.y + beamDir.y * beamLen * t;
+					double bz = pos.z + beamDir.z * beamLen * t;
+					double r = halfW * (reduceMotion ? 0.5 : 1.0);
+					double ox = jitter(level, r);
+					double oy = jitter(level, r);
+					double oz = jitter(level, r);
+					ParticleOptions p;
+					if (i % 5 == 0) {
+						p = ParticleTypes.SOUL_FIRE_FLAME;
+					} else if (i % 4 == 0) {
+						p = ParticleTypes.SMOKE;
+					} else if (i % 3 == 0) {
+						p = ParticleTypes.ASH;
+					} else {
+						p = (i % 2 == 0) ? dbCore : dbViolet;
+					}
+					level.addAlwaysVisibleParticle(p, bx + ox, by + oy, bz + oz,
+							beamDir.x * 0.05, 0.02, beamDir.z * 0.05);
+				}
+				if (withShake && !reduceMotion) {
+					ScreenShakeService.triggerCustom(viewer, 0.75 + tier.level() * 0.30, 0.38, pos.x, pos.y, pos.z, 26.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("dark_blast", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case WISP_TRAIL -> {
+				DustParticleOptions wispGold = new DustParticleOptions(0xFFE78A, particleScale(0.36 * tier.glowScale()));
+				DustParticleOptions wispCore = new DustParticleOptions(0xFFFBE0, particleScale(0.28 * tier.glowScale()));
+				int req = reduceMotion ? 2 : 5 + tier.level();
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i == 0) ? ParticleTypes.END_ROD : (i % 2 == 0 ? wispGold : wispCore);
+					level.addParticle(p, pos.x + jitter(level, 0.16), pos.y + jitter(level, 0.16), pos.z + jitter(level, 0.16),
+							dir.x * 0.1, 0.015, dir.z * 0.1);
+				}
+			}
+			case WISP_IMPACT -> {
+				DustParticleOptions wispBurst = new DustParticleOptions(0xFFF3B0, particleScale(0.42 * tier.glowScale()));
+				int req = reduceMotion ? 6 : 16 + tier.level() * 4;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				for (double[] off : FxEmitters.sphere(0.85, allowed)) {
+					level.addParticle((Math.abs(off[1]) > 0.45) ? ParticleTypes.END_ROD : wispBurst,
+							pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							off[0] * 0.05, 0.04, off[2] * 0.05);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("wisp", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case ROCK_ERUPT -> {
+				double rkHeight = dir.y > 0.5 ? dir.y : 6.0;
+				DustParticleOptions rkStone = new DustParticleOptions(0x7B7770, particleScale(0.55 * tier.glowScale()));
+				DustParticleOptions rkDust = new DustParticleOptions(0xA89F91, particleScale(0.45 * tier.glowScale()));
+				int req = reduceMotion ? 10 : 28 + tier.level() * 6;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				int ringPts = Math.max(6, allowed / 2);
+				for (double[] off : FxEmitters.ring(1.9, ringPts, 0.0, 1.0, 0.0, phase)) {
+					level.addParticle(rkStone, pos.x + off[0], pos.y + 0.15, pos.z + off[2],
+							off[0] * 0.08, 0.08, off[2] * 0.08);
+				}
+				int plumePts = Math.max(4, allowed - ringPts);
+				for (int i = 0; i < plumePts; i++) {
+					double py = pos.y + (level.getRandom().nextDouble() * rkHeight);
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.POOF : (i % 2 == 0 ? rkDust : rkStone);
+					level.addParticle(p, pos.x + jitter(level, 1.6), py, pos.z + jitter(level, 1.6),
+							jitter(level, 0.06), 0.10, jitter(level, 0.06));
+				}
+				if (withShake && !reduceMotion) {
+					ScreenShakeService.triggerCustom(viewer, 0.55 + tier.level() * 0.18, 0.30, pos.x, pos.y, pos.z, 22.0);
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("rock", FxSoundSpec.Phase.CAST, spellLevel));
+				}
+			}
+			case ROCK_SHATTER -> {
+				DustParticleOptions rkChip = new DustParticleOptions(0x6D6963, particleScale(0.50 * tier.glowScale()));
+				int req = reduceMotion ? 6 : 20 + tier.level() * 5;
+				int allowed = reserve(req, tier.particleBudget(), dist, now);
+				for (int i = 0; i < allowed; i++) {
+					ParticleOptions p = (i % 3 == 0) ? ParticleTypes.POOF : (i % 2 == 0 ? ParticleTypes.ASH : rkChip);
+					level.addParticle(p, pos.x + jitter(level, 1.5), pos.y + jitter(level, 2.2), pos.z + jitter(level, 1.5),
+							jitter(level, 0.10), 0.03 + jitter(level, 0.05), jitter(level, 0.10));
+				}
+				if (withSound) {
+					playLayers(level, pos, FxSoundSpec.layersFor("rock", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
 		}
 	}
 
@@ -1014,6 +1144,7 @@ public final class ClientFxEngine {
 			case "lightning_thunder" -> unwrap(SoundEvents.LIGHTNING_BOLT_THUNDER);
 			case "warden_heartbeat" -> unwrap(SoundEvents.WARDEN_HEARTBEAT);
 			case "beacon_activate" -> unwrap(SoundEvents.BEACON_ACTIVATE);
+			case "stone_break" -> optionalSound("block.stone.break", unwrap(SoundEvents.GENERIC_EXPLODE));
 			default -> null;
 		};
 	}

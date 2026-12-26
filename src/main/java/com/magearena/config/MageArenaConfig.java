@@ -20,6 +20,7 @@ public final class MageArenaConfig {
 	public Chat chat = new Chat();
 	public Voice voice = new Voice();
 	public Spells spells = new Spells();
+	public Binding binding = new Binding();
 	public World world = new World();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
@@ -75,6 +76,10 @@ public final class MageArenaConfig {
 		public DragonsBreath dragonsBreath = new DragonsBreath();
 		public PixieDust pixieDust = new PixieDust();
 		public Polymorph polymorph = new Polymorph();
+		public Thunderbolt thunderbolt = new Thunderbolt();
+		public DarkBlast darkBlast = new DarkBlast();
+		public Wisp wisp = new Wisp();
+		public Rock rock = new Rock();
 		public Levels levels = new Levels();
 		/** Chat throttle is in {@link Chat}. */
 	}
@@ -347,6 +352,126 @@ public final class MageArenaConfig {
 		public double durationLevel3 = 12.0;
 		/** Level III delay before taking damage ends the sheep form (spec 05: 1 s). */
 		public double level3BreakDelaySeconds = 1.0;
+	}
+
+	/** Thunderbolt tunables (S08, spec 05.2 / 06). Base values are level I. */
+	public static final class Thunderbolt {
+		/** Base mana cost when bound (spec 05.2: 60). */
+		public int manaCost = 60;
+		/** Base cooldown in seconds when bound (spec 05.2: 20). */
+		public double cooldownSeconds = 20.0;
+		/** Base magic_lightning damage per strike at level I, in HP (spec 05.2: ~20 HP). */
+		public double baseDamage = 20.0;
+		/** Maximum target raycast range in blocks. Proposal. */
+		public double targetRange = 36.0;
+		/** Strike damage/conversion radius in blocks (matches vanilla lightning reach ~3). */
+		public double strikeRadius = 3.0;
+		/** Freeze thaw radius triggered on each strike. Proposal. */
+		public double thawRadius = 4.0;
+		/** Vertical roof check height above strike position (blocks). Proposal. */
+		public int roofCheckHeight = 64;
+		/** Number of lightning strikes per level (spec 05.2: I=1, II/III multi-strike). */
+		public int strikesLevel1 = 1;
+		public int strikesLevel2 = 2;
+		public int strikesLevel3 = 3;
+		/** Horizontal spread radius for additional strikes at level II/III. Proposal. */
+		public double strikeSpreadRadius = 2.4;
+		/** Ticks between staggered multi-strikes. Proposal. */
+		public int strikeIntervalTicks = 6;
+		/** Client FX density multiplier. Proposal. */
+		public double fxDensity = 1.0;
+	}
+
+	/** Dark Blast tunables (S08, spec 05.2 / 06). Base values are level I. */
+	public static final class DarkBlast {
+		/** Base mana cost when bound (spec 05.2: 80). */
+		public int manaCost = 80;
+		/** Base cooldown in seconds when bound (spec 05.2: 25). */
+		public double cooldownSeconds = 25.0;
+		/** Base magic_dark damage at level I, in HP (spec 05.2: ~30 HP). */
+		public double baseDamage = 30.0;
+		/** Beam travel length in blocks. Proposal. */
+		public double range = 28.0;
+		/** Beam half-width (radius) per level (thicker at II / III). Proposal. */
+		public double widthLevel1 = 0.6;
+		public double widthLevel2 = 1.15;
+		public double widthLevel3 = 1.85;
+		/** Caster recoil knockback horizontal speed (blocks/tick). Proposal. */
+		public double knockbackHorizontal = 1.15;
+		/** Caster recoil upward lift (blocks/tick). Proposal. */
+		public double knockbackVertical = 0.35;
+		/** Maximum weak blocks pierced/broken by a single cast (also capped by fx.tempBlockCapPerCast). Proposal. */
+		public int maxBlocksModified = 64;
+		/** Maximum block destroySpeed considered "weak" (obsidian=50, bedrock=-1 are never pierced). Proposal. */
+		public double maxBreakableHardness = 10.0;
+		/** Client FX density multiplier. Proposal. */
+		public double fxDensity = 1.0;
+	}
+
+	/** Wisp tunables (S08, spec 05.2 / 06). Base values are level I. */
+	public static final class Wisp {
+		/** Base mana cost when bound (spec 05.2: 25). */
+		public int manaCost = 25;
+		/** Base cooldown in seconds when bound (spec 05.2: 25). */
+		public double cooldownSeconds = 25.0;
+		/** Large target search radius in blocks (spec 05.2). Proposal. */
+		public double searchRadius = 36.0;
+		/** Slow seeking movement speed in blocks per tick. Proposal. */
+		public double speedBlocksPerTick = 0.22;
+		/** Maximum flight lifetime in ticks before expiring. Proposal. */
+		public int lifetimeTicks = 300;
+		/** Ticks between retarget scans while active. Proposal. */
+		public int retargetIntervalTicks = 10;
+		/** Glowing status duration applied on impact, in seconds (spec 05.2: 30 s). */
+		public double glowingSeconds = 30.0;
+		/** Number of Wisps launched per level (spec 05.2: higher levels track several). */
+		public int wispsLevel1 = 1;
+		public int wispsLevel2 = 2;
+		public int wispsLevel3 = 3;
+		/** Target hit distance margin in blocks. Proposal. */
+		public double hitMargin = 0.85;
+		/** Server-wide cap on active Wisps. Proposal. */
+		public int maxActive = 64;
+	}
+
+	/** Rock tunables (S08, spec 05.2 / 06). Base values are level I. */
+	public static final class Rock {
+		/** Base mana cost when bound (spec 05.2: 35). */
+		public int manaCost = 35;
+		/** Base cooldown in seconds when bound (spec 05.2: 25). */
+		public double cooldownSeconds = 25.0;
+		/** Maximum target placement range in blocks. Proposal. */
+		public double targetRange = 20.0;
+		/** Horizontal pillar width/depth (spec 05.2: 3). */
+		public int width = 3;
+		/** Vertical pillar height (spec 05.2: 6). */
+		public int height = 6;
+		/** Pillar lifetime in seconds (spec 05.2: 25 s). */
+		public double durationSeconds = 25.0;
+		/** Seconds trimmed from a pillar's remaining lifetime per hit/attack. Proposal. */
+		public double shatterSecondsPerHit = 5.0;
+		/** Number of pillars erupted per level (spec 05.2: higher levels several pillars). */
+		public int pillarsLevel1 = 1;
+		public int pillarsLevel2 = 2;
+		public int pillarsLevel3 = 3;
+		/** Center-to-center spacing between adjacent multi-level pillars (blocks). Proposal. */
+		public double pillarSpacing = 3.8;
+	}
+
+	/** Binding service cost tunables (S08 API, spec 02.3 & 02.4). Binding Table block arrives in S12. */
+	public static final class Binding {
+		/** Torn Pages required for initial permanent unlock (spec 02.4: 3). */
+		public int initialPages = 3;
+		/** Torn Pages required to upgrade I -> II (spec 02.3: 2). */
+		public int level2Pages = 2;
+		/** Mana Dust required to upgrade I -> II (spec 02.3: 8). */
+		public int level2ManaDust = 8;
+		/** Torn Pages required to upgrade II -> III (spec 02.3: 4). */
+		public int level3Pages = 4;
+		/** Mana Dust required to upgrade II -> III (spec 02.3: 24). */
+		public int level3ManaDust = 24;
+		/** Arcane Cores required to upgrade II -> III (spec 02.3: 1). */
+		public int level3ArcaneCores = 1;
 	}
 
 	/** Level multipliers from spec 02 2.3. Level I is always x1.0. */

@@ -20,4 +20,15 @@ public final class SpellBookItem extends Item {
 			SpellBook.teachStarterSpell(serverPlayer);
 		}
 	}
+
+	@Override
+	public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level level, Player player,
+			net.minecraft.world.InteractionHand hand) {
+		if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && serverPlayer.isShiftKeyDown()) {
+			if (ScrollSlotService.eject(serverPlayer)) {
+				return net.minecraft.world.InteractionResult.SUCCESS;
+			}
+		}
+		return super.use(level, player, hand);
+	}
 }

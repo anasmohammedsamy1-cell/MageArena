@@ -167,8 +167,53 @@ public final class FxSoundSpec {
 				default -> List.of(
 						new Layer("sheep_ambient", 0.55F, 0.95F));
 			};
-			case "thunderbolt" -> List.of(new Layer("lightning_thunder", 0.35F + volLift, 1.2F), new Layer("amethyst_chime", 0.3F, 1.95F));
-			case "dark_blast", "doom" -> List.of(new Layer("warden_heartbeat", 0.55F + volLift, 0.75F), new Layer("fire_extinguish", 0.4F, 0.55F));
+			case "thunderbolt" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("wind_charge_burst", 0.40F + volLift * 0.4F, 1.85F),
+						new Layer("amethyst_chime", 0.35F, 1.95F),
+						new Layer("page_turn", 0.62F, 1.35F));
+				case IMPACT -> List.of(
+						new Layer("lightning_thunder", 0.78F + volLift * 0.5F, 0.85F - (level - 1) * 0.06F),
+						new Layer("generic_explode", 0.48F + volLift * 0.4F, 1.35F),
+						new Layer("amethyst_chime", 0.32F, 1.95F));
+				default -> List.of(
+						new Layer("lightning_thunder", 0.35F + volLift, 1.2F));
+			};
+			case "dark_blast" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("warden_heartbeat", 0.78F + volLift * 0.4F, 0.68F),
+						new Layer("generic_explode", 0.55F + volLift * 0.4F, 0.55F),
+						new Layer("page_turn", 0.58F, 0.78F));
+				case IMPACT -> List.of(
+						new Layer("warden_heartbeat", 0.65F + volLift * 0.4F, 0.60F),
+						new Layer("fire_extinguish", 0.52F, 0.52F));
+				default -> List.of(
+						new Layer("warden_heartbeat", 0.55F + volLift, 0.75F),
+						new Layer("fire_extinguish", 0.4F, 0.55F));
+			};
+			case "wisp" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("amethyst_chime", 0.48F + volLift * 0.3F, 1.55F + pitchLift * 0.5F),
+						new Layer("xp_pickup", 0.25F, 1.75F),
+						new Layer("page_turn", 0.55F, 1.30F));
+				case IMPACT -> List.of(
+						new Layer("beacon_activate", 0.45F + volLift * 0.3F, 1.65F),
+						new Layer("amethyst_chime", 0.48F, 1.85F));
+				default -> List.of(
+						new Layer("amethyst_resonate", 0.20F, 1.75F));
+			};
+			case "rock" -> switch (phase) {
+				case CAST -> List.of(
+						new Layer("generic_explode", 0.48F + volLift * 0.4F, 0.62F),
+						new Layer("stone_break", 0.72F + volLift * 0.3F, 0.78F),
+						new Layer("page_turn", 0.58F, 0.88F));
+				case IMPACT -> List.of(
+						new Layer("stone_break", 0.85F + volLift * 0.4F, 0.68F),
+						new Layer("generic_explode", 0.35F, 0.80F));
+				default -> List.of(
+						new Layer("stone_break", 0.55F, 0.85F));
+			};
+			case "doom" -> List.of(new Layer("warden_heartbeat", 0.55F + volLift, 0.75F), new Layer("fire_extinguish", 0.4F, 0.55F));
 			case "divine_light" -> List.of(new Layer("beacon_activate", 0.4F + volLift, 1.35F), new Layer("amethyst_chime", 0.45F, 1.2F));
 			default -> switch (phase) {
 				case CAST -> List.of(new Layer("amethyst_chime", 0.4F + volLift, 1.2F + pitchLift), new Layer("page_turn", 0.6F, 1.15F));

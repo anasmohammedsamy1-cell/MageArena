@@ -27,10 +27,18 @@ import com.magearena.spell.tongue.StickyTongueSpell;
 import com.magearena.spell.ThawHook;
 import com.magearena.spell.wormhole.WormHoleManager;
 import com.magearena.spell.wormhole.WormHoleSpell;
+import com.magearena.spell.thunderbolt.ThunderboltManager;
+import com.magearena.spell.thunderbolt.ThunderboltSpell;
+import com.magearena.spell.darkblast.DarkBlastSpell;
+import com.magearena.spell.wisp.WispManager;
+import com.magearena.spell.wisp.WispSpell;
+import com.magearena.spell.rock.RockManager;
+import com.magearena.spell.rock.RockSpell;
 import com.magearena.core.PlayerMana;
 import com.magearena.items.DungeonItems;
 import com.magearena.items.FireBallVisualItems;
 import com.magearena.items.SpellBook;
+import com.magearena.items.TornPages;
 import com.magearena.block.MageBlocks;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.dungeon.DungeonEngine;
@@ -70,9 +78,21 @@ public final class MageArena implements ModInitializer {
 		FireBallVisualItems.register();
 		MageBlocks.register();
 		DungeonItems.register();
+		TornPages.register();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
-		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
-				!com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player)));
+		// Hitting or attempting to break a Rock pillar accelerates shattering even while holding a Spell Book.
+		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+			if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+				RockManager.onBlockHit(sl, pos);
+			}
+			return !com.magearena.items.SpellBookRules.forbidsBlockBreak(SpellBook.held(player));
+		});
+		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+			if (!level.isClientSide() && level instanceof net.minecraft.server.level.ServerLevel sl) {
+				RockManager.onBlockHit(sl, pos);
+			}
+			return net.minecraft.world.InteractionResult.PASS;
+		});
 		SpellRegistry.register(new MagicMissileSpell());
 		SpellRegistry.register(new FireBallSpell());
 		SpellRegistry.register(new FreezeSpell());
@@ -81,6 +101,10 @@ public final class MageArena implements ModInitializer {
 		SpellRegistry.register(new DragonsBreathSpell());
 		SpellRegistry.register(new PixieDustSpell());
 		SpellRegistry.register(new PolymorphSpell());
+		SpellRegistry.register(new ThunderboltSpell());
+		SpellRegistry.register(new DarkBlastSpell());
+		SpellRegistry.register(new WispSpell());
+		SpellRegistry.register(new RockSpell());
 		ThawHook.register(FreezeManager::onThaw);
 		MageCommands.register();
 
@@ -143,6 +167,9 @@ public final class MageArena implements ModInitializer {
 			DragonsBreathManager.clear();
 			PixieDustManager.clear(server);
 			PolymorphManager.clear(server);
+			ThunderboltManager.clear();
+			WispManager.clear();
+			RockManager.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -159,6 +186,9 @@ public final class MageArena implements ModInitializer {
 		DragonsBreathManager.tick(server);
 		PixieDustManager.tick(server);
 		PolymorphManager.tick(server);
+		ThunderboltManager.tick(server);
+		WispManager.tick(server);
+		RockManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {

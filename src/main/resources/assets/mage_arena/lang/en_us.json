@@ -238,5 +238,22 @@
   "block.mage_arena.talking_mirror": "Talking Mirror",
   "item.mage_arena.dungeon_note": "Sanctum Note",
   "item.mage_arena.dungeon_note.lore": "Found in the S05 test dungeon",
-  "item.mage_arena.dungeon_note.body": "Sanctum Note: \"Five flags sleep across the realm. Seek the next seal when the flames settle.\""
+  "item.mage_arena.dungeon_note.body": "Sanctum Note: \"Five flags sleep across the realm. Seek the next seal when the flames settle.\"",
+  "mage_arena.spell.thunderbolt.name": "Thunderbolt",
+  "mage_arena.spell.thunderbolt.roof_blocked": "Thunderbolt needs open sky above the target.",
+  "mage_arena.spell.dark_blast.name": "Dark Blast",
+  "mage_arena.spell.wisp.name": "Wisp",
+  "mage_arena.spell.rock.name": "Rock",
+  "item.mage_arena.torn_page_thunderbolt": "Torn Page: Thunderbolt",
+  "item.mage_arena.torn_page_dark_blast": "Torn Page: Dark Blast",
+  "item.mage_arena.torn_page_wisp": "Torn Page: Wisp",
+  "item.mage_arena.torn_page_rock": "Torn Page: Rock",
+  "mage_arena.scroll.loaded": "Loaded %s into Spell Book scroll slot.",
+  "mage_arena.scroll.ejected": "Removed %s from Spell Book scroll slot.",
+  "mage_arena.scroll.cast": "Cast scroll: %s (level I)",
+  "mage_arena.scroll.slot_empty": "Scroll slot: Empty",
+  "mage_arena.scroll.slot_loaded": "Scroll slot: %s",
+  "mage_arena.binding.unlocked": "Bound %s (level I)!",
+  "mage_arena.binding.upgraded": "Upgraded %s to level %s!",
+  "mage_arena.binding.resources_unavailable": "Required upgrade materials are not available yet."
 }

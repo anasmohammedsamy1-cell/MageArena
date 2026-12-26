@@ -43,6 +43,11 @@ jobs:
             echo "ERROR: expected exactly 2 fire_ball rows in keywords.tsv, got $FB_COUNT"
             exit 1
           fi
+          TB_COUNT=$(grep -c '^thunderbolt	' src/main/resources/assets/mage_arena/voice/keywords.tsv || true)
+          if [ "$TB_COUNT" -ne 2 ]; then
+            echo "ERROR: expected exactly 2 thunderbolt rows in keywords.tsv, got $TB_COUNT"
+            exit 1
+          fi
 
       - name: Run JUnit unit tests
         run: |
@@ -192,7 +197,19 @@ jobs:
               "assets/mage_arena/textures/block/dungeon_chest.png" \
               "assets/mage_arena/textures/block/dungeon_chest_unlocked.png" \
               "assets/mage_arena/textures/block/talking_mirror.png" \
-              "assets/mage_arena/textures/item/dungeon_note.png"; do
+              "assets/mage_arena/textures/item/dungeon_note.png" \
+              "assets/mage_arena/items/torn_page_thunderbolt.json" \
+              "assets/mage_arena/items/torn_page_dark_blast.json" \
+              "assets/mage_arena/items/torn_page_wisp.json" \
+              "assets/mage_arena/items/torn_page_rock.json" \
+              "assets/mage_arena/models/item/torn_page_thunderbolt.json" \
+              "assets/mage_arena/models/item/torn_page_dark_blast.json" \
+              "assets/mage_arena/models/item/torn_page_wisp.json" \
+              "assets/mage_arena/models/item/torn_page_rock.json" \
+              "assets/mage_arena/textures/item/torn_page_thunderbolt.png" \
+              "assets/mage_arena/textures/item/torn_page_dark_blast.png" \
+              "assets/mage_arena/textures/item/torn_page_wisp.png" \
+              "assets/mage_arena/textures/item/torn_page_rock.png"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -218,6 +235,7 @@ jobs:
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
           cp docs/checklists/S06.md delivery-out/S06-checklist.md 2>/dev/null || true
           cp docs/checklists/S07.md delivery-out/S07-checklist.md 2>/dev/null || true
+          cp docs/checklists/S08.md delivery-out/S08-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -313,6 +331,8 @@ jobs:
             filter: "mage_arena_gametest:s06spells_game_tests_*"
           - name: S07SpellsGameTests
             filter: "mage_arena_gametest:s07spells_game_tests_*"
+          - name: S08SpellsGameTests
+            filter: "mage_arena_gametest:s08spells_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -365,6 +385,8 @@ jobs:
               net.minecraft.world.item.Item \
               net.minecraft.world.level.gamerules.GameRules \
               net.minecraft.world.entity.monster.Creeper \
+              net.minecraft.world.entity.LightningBolt \
+              net.minecraft.world.level.block.LadderBlock \
               net.minecraft.world.entity.item.PrimedTnt \
               net.minecraft.world.entity.Display \
               'net.minecraft.world.entity.Display$ItemDisplay' \

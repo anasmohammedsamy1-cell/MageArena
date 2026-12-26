@@ -172,6 +172,46 @@ public final class FxSync {
 				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
 	}
 
+	public static void sendThunderboltStrike(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.THUNDERBOLT_STRIKE.id(), "thunderbolt", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1,
+				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+	}
+
+	public static void sendDarkBlastBeam(ServerLevel world, int level, Vec3 start, Vec3 end) {
+		Vec3 delta = end.subtract(start);
+		broadcastAround(world, start, new FxEventPayload(
+				FxKind.DARK_BLAST_BEAM.id(), "dark_blast", level,
+				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1,
+				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+	}
+
+	public static void sendWispTrail(ServerLevel world, int level, Vec3 pos, Vec3 vel) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.WISP_TRAIL.id(), "wisp", level,
+				pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, -1, 0));
+	}
+
+	public static void sendWispImpact(ServerLevel world, int level, Vec3 pos) {
+		broadcastAround(world, pos, new FxEventPayload(
+				FxKind.WISP_IMPACT.id(), "wisp", level,
+				pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
+	public static void sendRockErupt(ServerLevel world, int level, Vec3 baseCenter, double height) {
+		broadcastAround(world, baseCenter, new FxEventPayload(
+				FxKind.ROCK_ERUPT.id(), "rock", level,
+				baseCenter.x, baseCenter.y, baseCenter.z, 0.0, height, 0.0, -1,
+				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+	}
+
+	public static void sendRockShatter(ServerLevel world, int level, Vec3 center) {
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.ROCK_SHATTER.id(), "rock", level,
+				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
+	}
+
 	public static void sendPolymorphSync(ServerLevel world, int entityId, boolean active) {
 		if (world == null) {
 			return;

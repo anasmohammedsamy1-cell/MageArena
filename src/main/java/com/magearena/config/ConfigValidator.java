@@ -145,6 +145,21 @@ public final class ConfigValidator {
 		if (c.world == null) {
 			c.world = new MageArenaConfig.World();
 		}
+		if (c.binding == null) {
+			c.binding = new MageArenaConfig.Binding();
+		}
+		if (c.spells.thunderbolt == null) {
+			c.spells.thunderbolt = new MageArenaConfig.Thunderbolt();
+		}
+		if (c.spells.darkBlast == null) {
+			c.spells.darkBlast = new MageArenaConfig.DarkBlast();
+		}
+		if (c.spells.wisp == null) {
+			c.spells.wisp = new MageArenaConfig.Wisp();
+		}
+		if (c.spells.rock == null) {
+			c.spells.rock = new MageArenaConfig.Rock();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -288,6 +303,70 @@ public final class ConfigValidator {
 		pm.durationLevel2 = clampDouble("spells.polymorph.durationLevel2", pm.durationLevel2, pm.durationLevel1, 60.0, warnings);
 		pm.durationLevel3 = clampDouble("spells.polymorph.durationLevel3", pm.durationLevel3, pm.durationLevel2, 60.0, warnings);
 		pm.level3BreakDelaySeconds = clampDouble("spells.polymorph.level3BreakDelaySeconds", pm.level3BreakDelaySeconds, 0.0, 10.0, warnings);
+
+		MageArenaConfig.Thunderbolt tb = c.spells.thunderbolt;
+		tb.manaCost = clampInt("spells.thunderbolt.manaCost", tb.manaCost, 0, 200, warnings);
+		tb.cooldownSeconds = clampDouble("spells.thunderbolt.cooldownSeconds", tb.cooldownSeconds, 0.0, 600.0, warnings);
+		tb.baseDamage = clampDouble("spells.thunderbolt.baseDamage", tb.baseDamage, 0.0, 100.0, warnings);
+		tb.targetRange = clampDouble("spells.thunderbolt.targetRange", tb.targetRange, 4.0, 96.0, warnings);
+		tb.strikeRadius = clampDouble("spells.thunderbolt.strikeRadius", tb.strikeRadius, 1.0, 10.0, warnings);
+		tb.thawRadius = clampDouble("spells.thunderbolt.thawRadius", tb.thawRadius, 0.5, 16.0, warnings);
+		tb.roofCheckHeight = clampInt("spells.thunderbolt.roofCheckHeight", tb.roofCheckHeight, 4, 256, warnings);
+		tb.strikesLevel1 = clampInt("spells.thunderbolt.strikesLevel1", tb.strikesLevel1, 1, 8, warnings);
+		tb.strikesLevel2 = clampInt("spells.thunderbolt.strikesLevel2", tb.strikesLevel2, tb.strikesLevel1, 10, warnings);
+		tb.strikesLevel3 = clampInt("spells.thunderbolt.strikesLevel3", tb.strikesLevel3, tb.strikesLevel2, 12, warnings);
+		tb.strikeSpreadRadius = clampDouble("spells.thunderbolt.strikeSpreadRadius", tb.strikeSpreadRadius, 0.0, 12.0, warnings);
+		tb.strikeIntervalTicks = clampInt("spells.thunderbolt.strikeIntervalTicks", tb.strikeIntervalTicks, 1, 40, warnings);
+		tb.fxDensity = clampDouble("spells.thunderbolt.fxDensity", tb.fxDensity, 0.2, 3.0, warnings);
+
+		MageArenaConfig.DarkBlast dbl = c.spells.darkBlast;
+		dbl.manaCost = clampInt("spells.darkBlast.manaCost", dbl.manaCost, 0, 200, warnings);
+		dbl.cooldownSeconds = clampDouble("spells.darkBlast.cooldownSeconds", dbl.cooldownSeconds, 0.0, 600.0, warnings);
+		dbl.baseDamage = clampDouble("spells.darkBlast.baseDamage", dbl.baseDamage, 0.0, 120.0, warnings);
+		dbl.range = clampDouble("spells.darkBlast.range", dbl.range, 4.0, 64.0, warnings);
+		dbl.widthLevel1 = clampDouble("spells.darkBlast.widthLevel1", dbl.widthLevel1, 0.2, 4.0, warnings);
+		dbl.widthLevel2 = clampDouble("spells.darkBlast.widthLevel2", dbl.widthLevel2, dbl.widthLevel1, 5.0, warnings);
+		dbl.widthLevel3 = clampDouble("spells.darkBlast.widthLevel3", dbl.widthLevel3, dbl.widthLevel2, 6.0, warnings);
+		dbl.knockbackHorizontal = clampDouble("spells.darkBlast.knockbackHorizontal", dbl.knockbackHorizontal, 0.0, 3.0, warnings);
+		dbl.knockbackVertical = clampDouble("spells.darkBlast.knockbackVertical", dbl.knockbackVertical, 0.0, 1.5, warnings);
+		dbl.maxBlocksModified = clampInt("spells.darkBlast.maxBlocksModified", dbl.maxBlocksModified, 0, 2000, warnings);
+		dbl.maxBreakableHardness = clampDouble("spells.darkBlast.maxBreakableHardness", dbl.maxBreakableHardness, 0.0, 49.0, warnings);
+		dbl.fxDensity = clampDouble("spells.darkBlast.fxDensity", dbl.fxDensity, 0.2, 3.0, warnings);
+
+		MageArenaConfig.Wisp ws = c.spells.wisp;
+		ws.manaCost = clampInt("spells.wisp.manaCost", ws.manaCost, 0, 200, warnings);
+		ws.cooldownSeconds = clampDouble("spells.wisp.cooldownSeconds", ws.cooldownSeconds, 0.0, 600.0, warnings);
+		ws.searchRadius = clampDouble("spells.wisp.searchRadius", ws.searchRadius, 4.0, 96.0, warnings);
+		ws.speedBlocksPerTick = clampDouble("spells.wisp.speedBlocksPerTick", ws.speedBlocksPerTick, 0.05, 1.5, warnings);
+		ws.lifetimeTicks = clampInt("spells.wisp.lifetimeTicks", ws.lifetimeTicks, 20, 1200, warnings);
+		ws.retargetIntervalTicks = clampInt("spells.wisp.retargetIntervalTicks", ws.retargetIntervalTicks, 2, 100, warnings);
+		ws.glowingSeconds = clampDouble("spells.wisp.glowingSeconds", ws.glowingSeconds, 1.0, 120.0, warnings);
+		ws.wispsLevel1 = clampInt("spells.wisp.wispsLevel1", ws.wispsLevel1, 1, 6, warnings);
+		ws.wispsLevel2 = clampInt("spells.wisp.wispsLevel2", ws.wispsLevel2, ws.wispsLevel1, 8, warnings);
+		ws.wispsLevel3 = clampInt("spells.wisp.wispsLevel3", ws.wispsLevel3, ws.wispsLevel2, 12, warnings);
+		ws.hitMargin = clampDouble("spells.wisp.hitMargin", ws.hitMargin, 0.2, 3.0, warnings);
+		ws.maxActive = clampInt("spells.wisp.maxActive", ws.maxActive, 1, 256, warnings);
+
+		MageArenaConfig.Rock rk = c.spells.rock;
+		rk.manaCost = clampInt("spells.rock.manaCost", rk.manaCost, 0, 200, warnings);
+		rk.cooldownSeconds = clampDouble("spells.rock.cooldownSeconds", rk.cooldownSeconds, 0.0, 600.0, warnings);
+		rk.targetRange = clampDouble("spells.rock.targetRange", rk.targetRange, 3.0, 48.0, warnings);
+		rk.width = clampInt("spells.rock.width", rk.width, 1, 7, warnings);
+		rk.height = clampInt("spells.rock.height", rk.height, 2, 16, warnings);
+		rk.durationSeconds = clampDouble("spells.rock.durationSeconds", rk.durationSeconds, 2.0, 120.0, warnings);
+		rk.shatterSecondsPerHit = clampDouble("spells.rock.shatterSecondsPerHit", rk.shatterSecondsPerHit, 0.5, 60.0, warnings);
+		rk.pillarsLevel1 = clampInt("spells.rock.pillarsLevel1", rk.pillarsLevel1, 1, 5, warnings);
+		rk.pillarsLevel2 = clampInt("spells.rock.pillarsLevel2", rk.pillarsLevel2, rk.pillarsLevel1, 6, warnings);
+		rk.pillarsLevel3 = clampInt("spells.rock.pillarsLevel3", rk.pillarsLevel3, rk.pillarsLevel2, 8, warnings);
+		rk.pillarSpacing = clampDouble("spells.rock.pillarSpacing", rk.pillarSpacing, 2.0, 12.0, warnings);
+
+		MageArenaConfig.Binding bn = c.binding;
+		bn.initialPages = clampInt("binding.initialPages", bn.initialPages, 1, 64, warnings);
+		bn.level2Pages = clampInt("binding.level2Pages", bn.level2Pages, 1, 64, warnings);
+		bn.level2ManaDust = clampInt("binding.level2ManaDust", bn.level2ManaDust, 0, 256, warnings);
+		bn.level3Pages = clampInt("binding.level3Pages", bn.level3Pages, 1, 64, warnings);
+		bn.level3ManaDust = clampInt("binding.level3ManaDust", bn.level3ManaDust, 0, 256, warnings);
+		bn.level3ArcaneCores = clampInt("binding.level3ArcaneCores", bn.level3ArcaneCores, 0, 16, warnings);
 
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);

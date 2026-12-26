@@ -402,6 +402,114 @@ public final class ConfigManager {
 				defaults.spells.polymorph.durationLevel3, () -> get().spells.polymorph.durationLevel3);
 		TUNABLES.register("spells.polymorph.level3BreakDelaySeconds", "Polymorph level III delay before damage breaks sheep form (s)",
 				defaults.spells.polymorph.level3BreakDelaySeconds, () -> get().spells.polymorph.level3BreakDelaySeconds);
+		TUNABLES.register("spells.thunderbolt.manaCost", "Thunderbolt base mana cost",
+				defaults.spells.thunderbolt.manaCost, () -> get().spells.thunderbolt.manaCost);
+		TUNABLES.register("spells.thunderbolt.cooldownSeconds", "Thunderbolt base cooldown (s)",
+				defaults.spells.thunderbolt.cooldownSeconds, () -> get().spells.thunderbolt.cooldownSeconds);
+		TUNABLES.register("spells.thunderbolt.baseDamage", "Thunderbolt base lightning damage per strike (HP)",
+				defaults.spells.thunderbolt.baseDamage, () -> get().spells.thunderbolt.baseDamage);
+		TUNABLES.register("spells.thunderbolt.targetRange", "Thunderbolt target range (blocks)",
+				defaults.spells.thunderbolt.targetRange, () -> get().spells.thunderbolt.targetRange);
+		TUNABLES.register("spells.thunderbolt.strikeRadius", "Thunderbolt strike radius (blocks)",
+				defaults.spells.thunderbolt.strikeRadius, () -> get().spells.thunderbolt.strikeRadius);
+		TUNABLES.register("spells.thunderbolt.thawRadius", "Thunderbolt Freeze thaw radius (blocks)",
+				defaults.spells.thunderbolt.thawRadius, () -> get().spells.thunderbolt.thawRadius);
+		TUNABLES.register("spells.thunderbolt.roofCheckHeight", "Thunderbolt vertical roof blocking check height (blocks)",
+				defaults.spells.thunderbolt.roofCheckHeight, () -> get().spells.thunderbolt.roofCheckHeight);
+		TUNABLES.register("spells.thunderbolt.strikesLevel1", "Thunderbolt strikes at level I",
+				defaults.spells.thunderbolt.strikesLevel1, () -> get().spells.thunderbolt.strikesLevel1);
+		TUNABLES.register("spells.thunderbolt.strikesLevel2", "Thunderbolt strikes at level II",
+				defaults.spells.thunderbolt.strikesLevel2, () -> get().spells.thunderbolt.strikesLevel2);
+		TUNABLES.register("spells.thunderbolt.strikesLevel3", "Thunderbolt strikes at level III",
+				defaults.spells.thunderbolt.strikesLevel3, () -> get().spells.thunderbolt.strikesLevel3);
+		TUNABLES.register("spells.thunderbolt.strikeSpreadRadius", "Thunderbolt multi-strike spread radius (blocks)",
+				defaults.spells.thunderbolt.strikeSpreadRadius, () -> get().spells.thunderbolt.strikeSpreadRadius);
+		TUNABLES.register("spells.thunderbolt.strikeIntervalTicks", "Thunderbolt ticks between multi-strikes",
+				defaults.spells.thunderbolt.strikeIntervalTicks, () -> get().spells.thunderbolt.strikeIntervalTicks);
+		TUNABLES.register("spells.thunderbolt.fxDensity", "Thunderbolt FX density multiplier",
+				defaults.spells.thunderbolt.fxDensity, () -> get().spells.thunderbolt.fxDensity);
+		TUNABLES.register("spells.darkBlast.manaCost", "Dark Blast base mana cost",
+				defaults.spells.darkBlast.manaCost, () -> get().spells.darkBlast.manaCost);
+		TUNABLES.register("spells.darkBlast.cooldownSeconds", "Dark Blast base cooldown (s)",
+				defaults.spells.darkBlast.cooldownSeconds, () -> get().spells.darkBlast.cooldownSeconds);
+		TUNABLES.register("spells.darkBlast.baseDamage", "Dark Blast base dark damage (HP)",
+				defaults.spells.darkBlast.baseDamage, () -> get().spells.darkBlast.baseDamage);
+		TUNABLES.register("spells.darkBlast.range", "Dark Blast beam range (blocks)",
+				defaults.spells.darkBlast.range, () -> get().spells.darkBlast.range);
+		TUNABLES.register("spells.darkBlast.widthLevel1", "Dark Blast beam radius at level I (blocks)",
+				defaults.spells.darkBlast.widthLevel1, () -> get().spells.darkBlast.widthLevel1);
+		TUNABLES.register("spells.darkBlast.widthLevel2", "Dark Blast beam radius at level II (blocks)",
+				defaults.spells.darkBlast.widthLevel2, () -> get().spells.darkBlast.widthLevel2);
+		TUNABLES.register("spells.darkBlast.widthLevel3", "Dark Blast beam radius at level III (blocks)",
+				defaults.spells.darkBlast.widthLevel3, () -> get().spells.darkBlast.widthLevel3);
+		TUNABLES.register("spells.darkBlast.knockbackHorizontal", "Dark Blast caster horizontal recoil",
+				defaults.spells.darkBlast.knockbackHorizontal, () -> get().spells.darkBlast.knockbackHorizontal);
+		TUNABLES.register("spells.darkBlast.knockbackVertical", "Dark Blast caster vertical recoil",
+				defaults.spells.darkBlast.knockbackVertical, () -> get().spells.darkBlast.knockbackVertical);
+		TUNABLES.register("spells.darkBlast.maxBlocksModified", "Dark Blast max weak blocks pierced per cast",
+				defaults.spells.darkBlast.maxBlocksModified, () -> get().spells.darkBlast.maxBlocksModified);
+		TUNABLES.register("spells.darkBlast.maxBreakableHardness", "Dark Blast max block hardness pierced",
+				defaults.spells.darkBlast.maxBreakableHardness, () -> get().spells.darkBlast.maxBreakableHardness);
+		TUNABLES.register("spells.darkBlast.fxDensity", "Dark Blast FX density multiplier",
+				defaults.spells.darkBlast.fxDensity, () -> get().spells.darkBlast.fxDensity);
+		TUNABLES.register("spells.wisp.manaCost", "Wisp base mana cost",
+				defaults.spells.wisp.manaCost, () -> get().spells.wisp.manaCost);
+		TUNABLES.register("spells.wisp.cooldownSeconds", "Wisp base cooldown (s)",
+				defaults.spells.wisp.cooldownSeconds, () -> get().spells.wisp.cooldownSeconds);
+		TUNABLES.register("spells.wisp.searchRadius", "Wisp target search radius (blocks)",
+				defaults.spells.wisp.searchRadius, () -> get().spells.wisp.searchRadius);
+		TUNABLES.register("spells.wisp.speedBlocksPerTick", "Wisp movement speed (blocks/tick)",
+				defaults.spells.wisp.speedBlocksPerTick, () -> get().spells.wisp.speedBlocksPerTick);
+		TUNABLES.register("spells.wisp.lifetimeTicks", "Wisp max lifetime (ticks)",
+				defaults.spells.wisp.lifetimeTicks, () -> get().spells.wisp.lifetimeTicks);
+		TUNABLES.register("spells.wisp.retargetIntervalTicks", "Wisp retarget scan interval (ticks)",
+				defaults.spells.wisp.retargetIntervalTicks, () -> get().spells.wisp.retargetIntervalTicks);
+		TUNABLES.register("spells.wisp.glowingSeconds", "Wisp Glowing mark duration (s)",
+				defaults.spells.wisp.glowingSeconds, () -> get().spells.wisp.glowingSeconds);
+		TUNABLES.register("spells.wisp.wispsLevel1", "Wisps spawned at level I",
+				defaults.spells.wisp.wispsLevel1, () -> get().spells.wisp.wispsLevel1);
+		TUNABLES.register("spells.wisp.wispsLevel2", "Wisps spawned at level II",
+				defaults.spells.wisp.wispsLevel2, () -> get().spells.wisp.wispsLevel2);
+		TUNABLES.register("spells.wisp.wispsLevel3", "Wisps spawned at level III",
+				defaults.spells.wisp.wispsLevel3, () -> get().spells.wisp.wispsLevel3);
+		TUNABLES.register("spells.wisp.hitMargin", "Wisp hit margin (blocks)",
+				defaults.spells.wisp.hitMargin, () -> get().spells.wisp.hitMargin);
+		TUNABLES.register("spells.wisp.maxActive", "Max active Wisps server-wide",
+				defaults.spells.wisp.maxActive, () -> get().spells.wisp.maxActive);
+		TUNABLES.register("spells.rock.manaCost", "Rock base mana cost",
+				defaults.spells.rock.manaCost, () -> get().spells.rock.manaCost);
+		TUNABLES.register("spells.rock.cooldownSeconds", "Rock base cooldown (s)",
+				defaults.spells.rock.cooldownSeconds, () -> get().spells.rock.cooldownSeconds);
+		TUNABLES.register("spells.rock.targetRange", "Rock placement range (blocks)",
+				defaults.spells.rock.targetRange, () -> get().spells.rock.targetRange);
+		TUNABLES.register("spells.rock.width", "Rock pillar width (blocks)",
+				defaults.spells.rock.width, () -> get().spells.rock.width);
+		TUNABLES.register("spells.rock.height", "Rock pillar height (blocks)",
+				defaults.spells.rock.height, () -> get().spells.rock.height);
+		TUNABLES.register("spells.rock.durationSeconds", "Rock pillar lifetime (s)",
+				defaults.spells.rock.durationSeconds, () -> get().spells.rock.durationSeconds);
+		TUNABLES.register("spells.rock.shatterSecondsPerHit", "Rock seconds shaved off lifetime per hit",
+				defaults.spells.rock.shatterSecondsPerHit, () -> get().spells.rock.shatterSecondsPerHit);
+		TUNABLES.register("spells.rock.pillarsLevel1", "Rock pillars at level I",
+				defaults.spells.rock.pillarsLevel1, () -> get().spells.rock.pillarsLevel1);
+		TUNABLES.register("spells.rock.pillarsLevel2", "Rock pillars at level II",
+				defaults.spells.rock.pillarsLevel2, () -> get().spells.rock.pillarsLevel2);
+		TUNABLES.register("spells.rock.pillarsLevel3", "Rock pillars at level III",
+				defaults.spells.rock.pillarsLevel3, () -> get().spells.rock.pillarsLevel3);
+		TUNABLES.register("spells.rock.pillarSpacing", "Rock multi-pillar spacing (blocks)",
+				defaults.spells.rock.pillarSpacing, () -> get().spells.rock.pillarSpacing);
+		TUNABLES.register("binding.initialPages", "Torn Pages required to bind a new page spell",
+				defaults.binding.initialPages, () -> get().binding.initialPages);
+		TUNABLES.register("binding.level2Pages", "Torn Pages required to upgrade a page spell to level II",
+				defaults.binding.level2Pages, () -> get().binding.level2Pages);
+		TUNABLES.register("binding.level2ManaDust", "Mana Dust required to upgrade a page spell to level II",
+				defaults.binding.level2ManaDust, () -> get().binding.level2ManaDust);
+		TUNABLES.register("binding.level3Pages", "Torn Pages required to upgrade a page spell to level III",
+				defaults.binding.level3Pages, () -> get().binding.level3Pages);
+		TUNABLES.register("binding.level3ManaDust", "Mana Dust required to upgrade a page spell to level III",
+				defaults.binding.level3ManaDust, () -> get().binding.level3ManaDust);
+		TUNABLES.register("binding.level3ArcaneCores", "Arcane Cores required to upgrade a page spell to level III",
+				defaults.binding.level3ArcaneCores, () -> get().binding.level3ArcaneCores);
 		TUNABLES.register("spells.levels.damageLevel2", "Level II damage multiplier",
 				defaults.spells.levels.damageLevel2, () -> get().spells.levels.damageLevel2);
 		TUNABLES.register("spells.levels.areaLevel2", "Level II area multiplier",

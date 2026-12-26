@@ -60,11 +60,14 @@ public final class CastService {
 		Spell spell = found.get();
 		Component name = spellName(spell);
 
-		// 1. Learned
+		// 1. Learned (or single-use Torn Page scroll for unlearned page spells)
 		PlayerMageData data = player.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
 		Integer learned = data.learnedSpells().get(spellId);
 		SpellLevel level = learned == null ? null : SpellLevel.ofNumber(learned);
 		if (level == null) {
+			if (com.magearena.items.ScrollSlotService.hasScrollAvailable(player, spellId)) {
+				return tryCastScroll(player, spell, source);
+			}
 			feedback(player, spellId, "mage_arena.spell.not_learned", name);
 			return CastResult.NOT_LEARNED;
 		}
@@ -105,6 +108,44 @@ public final class CastService {
 		spell.cast(player, level);
 		feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
 		com.magearena.MageArena.LOGGER.debug("Cast {} level {} from {}", spellId, level, source);
+		return CastResult.SUCCESS;
+	}
+
+	/**
+	 * Single-use scroll cast path for unlearned page spells (S08, spec 02.4).
+	 *
+	 * <p>Scroll casts are always Level I, cost 0 mana, and start no spell cooldown.
+	 * The Torn Page is validated with {@link Spell#canCast} first and consumed atomically only
+	 * when the cast is guaranteed to succeed.
+	 */
+	public static CastResult tryCastScroll(ServerPlayer player, Spell spell, CastSource source) {
+		if (source == CastSource.DEV_CHAT && !DevBuildFlags.CHAT_CAST) {
+			return CastResult.SOURCE_DISABLED;
+		}
+		if (player == null || spell == null) {
+			return CastResult.UNKNOWN_SPELL;
+		}
+		String spellId = spell.id();
+		if (!com.magearena.items.TornPages.isPageSpell(spellId)
+				|| !com.magearena.items.ScrollSlotService.hasScrollAvailable(player, spellId)) {
+			feedback(player, spellId, "mage_arena.spell.not_learned", spellName(spell));
+			return CastResult.NOT_LEARNED;
+		}
+
+		// Validate pre-cast rules (roof check, mobGriefing, forbidden structure, etc.) BEFORE consuming the page.
+		if (!spell.canCast(player, SpellLevel.I)) {
+			return CastResult.CONDITION_FAILED;
+		}
+
+		// Atomically consume exactly 1 page so concurrent duplicate triggers can never double-cast or double-consume.
+		if (!com.magearena.items.ScrollSlotService.consumeScroll(player, spellId)) {
+			return CastResult.CONDITION_FAILED;
+		}
+
+		com.magearena.net.BookCastSync.sendCast(player, spellId, SpellLevel.I.number(), 0);
+		spell.cast(player, SpellLevel.I);
+		feedback(player, spellId, "mage_arena.scroll.cast", spellName(spell));
+		com.magearena.MageArena.LOGGER.debug("Scroll-cast {} level I from {}", spellId, source);
 		return CastResult.SUCCESS;
 	}
 

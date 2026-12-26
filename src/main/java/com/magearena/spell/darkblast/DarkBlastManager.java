@@ -1,0 +1,192 @@
+package com.magearena.spell.darkblast;
+
+import com.magearena.block.TempBlocks;
+import com.magearena.config.ConfigManager;
+import com.magearena.config.MageArenaConfig;
+import com.magearena.fx.BookMath;
+import com.magearena.net.FxSync;
+import com.magearena.spell.CastBudget;
+import com.magearena.spell.SpellDamage;
+import com.magearena.spell.SpellLevel;
+import com.magearena.spell.SpellRules;
+import com.magearena.spell.wormhole.WormHoleManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Server-authoritative Dark Blast manager (S08, spec 05.2 / 06).
+ *
+ * <ul>
+ *   <li>Instantaneous long narrow beam along aim direction originating from the floating Spell Book.</li>
+ *   <li>Pierces multiple living entities with zero duplicate hits per cast (~30 HP * level mult, magic_dark).</li>
+ *   <li>Pierces weak blocks when {@code mobGriefing} is enabled, respecting spawn protection, forbidden structures,
+ *       and the per-cast block cap. Always stops at obsidian, crying obsidian, bedrock, and unbreakable blocks.</li>
+ *   <li>Knocks the caster backward safely on release.</li>
+ *   <li>Beam thickness widens substantially at Levels II and III.</li>
+ * </ul>
+ */
+public final class DarkBlastManager {
+	private static final double STEP_BLOCKS = 0.5;
+
+	private DarkBlastManager() {
+	}
+
+	/** Fires a Dark Blast from {@code caster}'s book along their aim direction. */
+	public static Result cast(ServerPlayer caster, SpellLevel level) {
+		MageArenaConfig.Book book = ConfigManager.get().fx.book;
+		Vec3 eye = caster.getEyePosition();
+		Vec3 look = caster.getLookAngle().normalize();
+		double[] bookOff = BookMath.bookWorldOffset(caster.getYRot(),
+				book.forward, book.right, book.down, book.hoverHeight);
+		Vec3 origin = eye.add(bookOff[0], bookOff[1], bookOff[2]);
+		return fireBeam((ServerLevel) caster.level(), caster, origin, look, level, null);
+	}
+
+	/**
+	 * Executes the instantaneous piercing beam from {@code origin} along {@code direction}.
+	 * Public so GameTests can assert exact geometry, piercing, hardness stops, PvP, and budgets.
+	 */
+	public static Result fireBeam(ServerLevel world, ServerPlayer caster, Vec3 origin, Vec3 direction,
+			SpellLevel spellLevel, CastBudget budgetOverride) {
+		MageArenaConfig cfg = ConfigManager.get();
+		MageArenaConfig.DarkBlast db = cfg.spells.darkBlast;
+		Vec3 dir = direction.lengthSqr() > 1e-6 ? direction.normalize() : new Vec3(0.0, 0.0, 1.0);
+		double maxRange = DarkBlastMath.beamRange(spellLevel, db, cfg.spells.levels);
+		double radius = DarkBlastMath.beamRadius(spellLevel, db);
+		float damage = DarkBlastMath.beamDamage(db.baseDamage, spellLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap);
+		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
+		int cap = DarkBlastMath.effectiveBlockCap(db.maxBlocksModified, cfg.fx.tempBlockCapPerCast);
+		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cap);
+		DamageSource source = SpellDamage.source(world, SpellDamage.MAGIC_DARK, caster);
+
+		Set<UUID> hitEntities = new HashSet<>();
+		Set<BlockPos> checkedBlocks = new HashSet<>();
+		int blocksBroken = 0;
+		Vec3 end = origin.add(dir.scale(maxRange));
+
+		double traveled = 0.0;
+		int blockRadius = Math.max(0, (int) Math.floor(radius * 0.6));
+		boolean stopped = false;
+
+		while (traveled <= maxRange && !stopped) {
+			Vec3 sample = origin.add(dir.scale(traveled));
+			BlockPos samplePos = BlockPos.containing(sample);
+			if (!world.isLoaded(samplePos)) {
+				end = sample;
+				break;
+			}
+
+			// 1. Check blocks in the beam cross-section.
+			for (int ox = -blockRadius; ox <= blockRadius && !stopped; ox++) {
+				for (int oy = -blockRadius; oy <= blockRadius && !stopped; oy++) {
+					for (int oz = -blockRadius; oz <= blockRadius && !stopped; oz++) {
+						BlockPos bp = samplePos.offset(ox, oy, oz);
+						if (!checkedBlocks.add(bp)) {
+							continue;
+						}
+						if (!world.isLoaded(bp)) {
+							end = sample;
+							stopped = true;
+							break;
+						}
+						BlockState state = world.getBlockState(bp);
+						if (state.isAir() || state.canBeReplaced()) {
+							continue;
+						}
+						if (isHardStopBlock(state)
+								|| !DarkBlastMath.isPierceableHardness(state.getDestroySpeed(world, bp), db.maxBreakableHardness)
+								|| WormHoleManager.isForbiddenStructure(world, bp)
+								|| (caster != null && world.getServer().isUnderSpawnProtection(world, bp, caster))) {
+							end = sample;
+							stopped = true;
+							break;
+						}
+						if (!mobGriefing) {
+							end = sample;
+							stopped = true;
+							break;
+						}
+						if (!budget.spend(1)) {
+							end = sample;
+							stopped = true;
+							break;
+						}
+						// Do not silently destroy active temp-block structures without restoring them properly.
+						TempBlocks.restorePositionsNow(world, List.of(bp));
+						if (world.destroyBlock(bp, true, caster)) {
+							blocksBroken++;
+						}
+					}
+				}
+			}
+
+			// 2. Collect piercing living entity hits along this segment (strictly deduplicated by UUID).
+			double checkR = radius + 0.5;
+			AABB hitBox = AABB.ofSize(sample, checkR * 2.0, checkR * 2.0, checkR * 2.0);
+			List<LivingEntity> nearby = world.getEntitiesOfClass(LivingEntity.class, hitBox);
+			for (LivingEntity target : nearby) {
+				if (!target.isAlive() || target.isRemoved() || target.isSpectator() || target == caster) {
+					continue;
+				}
+				if (!hitEntities.add(target.getUUID())) {
+					continue;
+				}
+				if (!SpellRules.mayDamage(world, target)) {
+					continue;
+				}
+				Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+				double dist = DarkBlastMath.pointToSegmentDistance(
+						center.x, center.y, center.z,
+						origin.x, origin.y, origin.z,
+						end.x, end.y, end.z);
+				if (dist <= radius + Math.max(target.getBbWidth(), target.getBbHeight()) * 0.5) {
+					target.hurtServer(world, source, damage);
+				}
+			}
+
+			traveled += STEP_BLOCKS;
+		}
+
+		// 3. Controlled recoil knockback on the caster.
+		if (caster != null) {
+			double[] kb = DarkBlastMath.casterKnockback(dir.x, dir.y, dir.z, db.knockbackHorizontal, db.knockbackVertical);
+			caster.setDeltaMovement(caster.getDeltaMovement().add(kb[0], kb[1], kb[2]));
+			caster.syncVelocity = true;
+		}
+
+		FxSync.sendDarkBlastBeam(world, spellLevel.number(), origin, end);
+		return new Result(origin, end, hitEntities.size(), blocksBroken, stopped);
+	}
+
+	/** Hard-coded unbreakable / blast-stopping blocks that Dark Blast must NEVER pierce. */
+	public static boolean isHardStopBlock(BlockState state) {
+		return state.is(Blocks.OBSIDIAN)
+				|| state.is(Blocks.CRYING_OBSIDIAN)
+				|| state.is(Blocks.BEDROCK)
+				|| state.is(Blocks.REINFORCED_DEEPSLATE)
+				|| state.is(Blocks.BARRIER)
+				|| state.is(Blocks.END_PORTAL_FRAME)
+				|| state.is(Blocks.END_PORTAL)
+				|| state.is(Blocks.NETHER_PORTAL)
+				|| state.is(Blocks.COMMAND_BLOCK)
+				|| state.is(Blocks.CHAIN_COMMAND_BLOCK)
+				|| state.is(Blocks.REPEATING_COMMAND_BLOCK);
+	}
+
+	/** Diagnostic summary returned by {@link #fireBeam} (used by GameTests). */
+	public record Result(Vec3 start, Vec3 end, int entitiesHit, int blocksBroken, boolean stoppedEarly) {
+	}
+}
