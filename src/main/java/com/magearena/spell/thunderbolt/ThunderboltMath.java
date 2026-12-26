@@ -57,4 +57,39 @@ public final class ThunderboltMath {
 		}
 		return out;
 	}
+
+	/**
+	 * Deterministic integer XZ block offsets inside {@code radius}, sorted center-out
+	 * and capped at {@code maxFires}, used by Thunderbolt Level III fire ignition.
+	 */
+	public static List<int[]> fireOffsets(double radius, int maxFires) {
+		int cap = Math.max(0, maxFires);
+		if (cap == 0) {
+			return List.of();
+		}
+		double r = Math.max(0.0, radius);
+		int bound = (int) Math.floor(r);
+		double rSq = r * r + 1e-6;
+		List<int[]> candidates = new ArrayList<>();
+		for (int dx = -bound; dx <= bound; dx++) {
+			for (int dz = -bound; dz <= bound; dz++) {
+				int distSq = dx * dx + dz * dz;
+				if (distSq <= rSq) {
+					candidates.add(new int[]{dx, dz});
+				}
+			}
+		}
+		candidates.sort((a, b) -> {
+			int cmp = Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]);
+			if (cmp != 0) {
+				return cmp;
+			}
+			cmp = Integer.compare(a[0], b[0]);
+			return cmp != 0 ? cmp : Integer.compare(a[1], b[1]);
+		});
+		if (candidates.size() > cap) {
+			return new ArrayList<>(candidates.subList(0, cap));
+		}
+		return candidates;
+	}
 }

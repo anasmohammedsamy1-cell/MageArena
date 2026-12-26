@@ -210,6 +210,50 @@ public class S08SpellsGameTests {
 				ThunderboltManager.tick(level.getServer());
 			}
 			h.assertTrue(ThunderboltManager.pendingCount() == 0, "Scheduled Thunderbolt strikes must fire and clear");
+
+			// Level III summons vanilla fire blocks when mobGriefing=true, and respects mobGriefing=false.
+			boolean prevGrief = level.getGameRules().get(GameRules.MOB_GRIEFING);
+			try {
+				BlockPos firePad = h.absolutePos(new BlockPos(12, 2, 16));
+				clearArea(h, firePad, 3, 12, 3);
+				for (int dx = -3; dx <= 3; dx++) {
+					for (int dz = -3; dz <= 3; dz++) {
+						level.setBlock(firePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+					}
+				}
+				level.getGameRules().set(GameRules.MOB_GRIEFING, true, level.getServer());
+				ThunderboltManager.strikeAt(level, caster, firePad, SpellLevel.III);
+				int fireCount = 0;
+				for (int dx = -3; dx <= 3; dx++) {
+					for (int dz = -3; dz <= 3; dz++) {
+						if (level.getBlockState(firePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
+							fireCount++;
+						}
+					}
+				}
+				h.assertTrue(fireCount >= 1, "Level III Thunderbolt must ignite Blocks.FIRE when mobGriefing=true");
+
+				BlockPos noFirePad = h.absolutePos(new BlockPos(22, 2, 16));
+				clearArea(h, noFirePad, 3, 12, 3);
+				for (int dx = -3; dx <= 3; dx++) {
+					for (int dz = -3; dz <= 3; dz++) {
+						level.setBlock(noFirePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+					}
+				}
+				level.getGameRules().set(GameRules.MOB_GRIEFING, false, level.getServer());
+				ThunderboltManager.strikeAt(level, caster, noFirePad, SpellLevel.III);
+				int protectedFires = 0;
+				for (int dx = -3; dx <= 3; dx++) {
+					for (int dz = -3; dz <= 3; dz++) {
+						if (level.getBlockState(noFirePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
+							protectedFires++;
+						}
+					}
+				}
+				h.assertTrue(protectedFires == 0, "Level III Thunderbolt must not place fire when mobGriefing=false");
+			} finally {
+				level.getGameRules().set(GameRules.MOB_GRIEFING, prevGrief, level.getServer());
+			}
 		} finally {
 			ThunderboltManager.clear();
 		}
@@ -224,6 +268,7 @@ public class S08SpellsGameTests {
 	public void darkBlastPiercesMultipleMobsStopsOnHardBlocksAndRespectsMobGriefing(GameTestHelper h) {
 		var level = h.getLevel();
 		boolean prevGrief = level.getGameRules().get(GameRules.MOB_GRIEFING);
+		DarkBlastManager.clear();
 		try {
 			level.getGameRules().set(GameRules.MOB_GRIEFING, true, level.getServer());
 			ServerPlayer caster = casterWith(h, Map.of(DarkBlastSpell.ID, 2), 2.5, 4.5, -90.0F);
@@ -239,6 +284,13 @@ public class S08SpellsGameTests {
 			Vec3 origin = h.absoluteVec(new Vec3(3.0, 3.0, 4.5));
 			DarkBlastManager.Result res = DarkBlastManager.fireBeam(
 					level, caster, origin, new Vec3(1.0, 0.0, 0.0), SpellLevel.I, new CastBudget(4));
+			h.assertTrue(DarkBlastManager.beamFxEventCount() == 1, "Dark Blast must emit an immediate beam FX event");
+			h.assertTrue(DarkBlastManager.pendingAfterglowCount() >= 1, "Dark Blast must schedule afterglow echo pulses");
+			for (int i = 0; i < 10; i++) {
+				DarkBlastManager.tick(level.getServer());
+			}
+			h.assertTrue(DarkBlastManager.beamFxEventCount() >= 4, "Dark Blast must emit initial + afterglow FX pulses");
+			h.assertTrue(DarkBlastManager.pendingAfterglowCount() == 0, "Dark Blast afterglow queue must drain cleanly");
 
 			// At least both planted zombies; any other living target crossing the beam is pierced too.
 			h.assertTrue(res.entitiesHit() >= 2,
@@ -274,6 +326,7 @@ public class S08SpellsGameTests {
 			h.assertTrue(caster.getDeltaMovement().x < -0.2, "Dark Blast must apply backward recoil knockback to caster");
 		} finally {
 			level.getGameRules().set(GameRules.MOB_GRIEFING, prevGrief, level.getServer());
+			DarkBlastManager.clear();
 		}
 		h.succeed();
 	}
@@ -306,6 +359,32 @@ public class S08SpellsGameTests {
 			h.assertTrue(z1.getHealth() == z1Hp && z2.getHealth() == z2Hp, "Wisp must deal zero damage");
 			h.assertTrue(!caster.hasEffect(MobEffects.GLOWING), "Wisp must never target the caster");
 			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == 0, "Delivered wisps must clean up immediately");
+		} finally {
+			WispManager.clear();
+		}
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY)
+	public void wispLevel3TargetsEveryMobWithinThirtyBlocks(GameTestHelper h) {
+		var level = h.getLevel();
+		WispManager.clear();
+		try {
+			ServerPlayer caster = casterWith(h, Map.of(WispSpell.ID, 3), 2.5, 4.5, -90.0F);
+			double[] insideX = {6.5, 10.5, 16.5, 22.5, 26.5};
+			for (double x : insideX) {
+				level.getChunkAt(h.absolutePos(BlockPos.containing(x, 2, 4.5)));
+				spawnMob(h, EntityTypes.ZOMBIE, x, 4.5);
+			}
+			// Outside 30 blocks from the caster book position (~3.25, 2, 4.5).
+			level.getChunkAt(h.absolutePos(BlockPos.containing(36.5, 2, 4.5)));
+			spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
+
+			int spawned = WispManager.cast(caster, SpellLevel.III);
+			h.assertTrue(spawned == 5,
+					"Level III Wisp must launch 1 wisp per valid mob within 30 blocks (got " + spawned + ")");
+			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == 5,
+					"All 5 Level III wisps must be actively tracked");
 		} finally {
 			WispManager.clear();
 		}

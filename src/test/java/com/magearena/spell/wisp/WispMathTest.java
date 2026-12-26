@@ -41,4 +41,12 @@ class WispMathTest {
 		assertTrue(WispMath.shouldRetarget(10, 10, true));
 		assertTrue(WispMath.shouldRetarget(20, 10, true));
 	}
+
+	@Test
+	void level3TargetsCoversEmptyNormalAndCappedCounts() {
+		assertEquals(1, WispMath.level3Targets(0, 32));
+		assertEquals(5, WispMath.level3Targets(5, 32));
+		assertEquals(32, WispMath.level3Targets(50, 32));
+		assertEquals(1, WispMath.level3Targets(4, 0));
+	}
 }

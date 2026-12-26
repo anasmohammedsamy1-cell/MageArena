@@ -32,4 +32,20 @@ class StickyTongueMathTest {
 		assertTrue(grapple[1] >= 0.36, "grapple Y should lift caster");
 		assertTrue(Math.hypot(grapple[0], grapple[2]) <= 1.55 + 1e-6);
 	}
+
+	@Test
+	void level3HoldAndReelHelpersAreBounded() {
+		assertEquals(23, StickyTongueMath.level3HoldTicks(1.15));
+		assertEquals(4, StickyTongueMath.level3HoldTicks(0.0));
+
+		double[] reel = StickyTongueMath.level3ReelVelocity(0, 0, 0, 12, 2, 0, 0.85, 0.36);
+		assertTrue(reel[0] > 0.0, "reel X should pull toward target/anchor");
+		assertTrue(reel[1] >= 0.36 * 0.45 - 1e-6, "reel Y should apply gentle lift");
+		assertTrue(Math.hypot(reel[0], reel[2]) <= 0.85 + 1e-6);
+
+		double[] zero = StickyTongueMath.level3ReelVelocity(3, 4, 5, 3, 4, 5, 0.85, 0.36);
+		assertEquals(0.0, zero[0], 1e-6);
+		assertEquals(0.0, zero[1], 1e-6);
+		assertEquals(0.0, zero[2], 1e-6);
+	}
 }

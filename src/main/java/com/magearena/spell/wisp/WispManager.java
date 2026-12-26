@@ -92,8 +92,11 @@ public final class WispManager {
 				book.forward, book.right, book.down, book.hoverHeight);
 		Vec3 origin = eye.add(bookOff[0], bookOff[1], bookOff[2]);
 
-		int desired = WispMath.wispCount(level, ws);
-		List<LivingEntity> candidates = findSortedTargets(world, caster, origin, ws.searchRadius);
+		double searchRadius = (level == SpellLevel.III) ? ws.level3Radius : ws.searchRadius;
+		List<LivingEntity> candidates = findSortedTargets(world, caster, origin, searchRadius);
+		int desired = (level == SpellLevel.III)
+				? WispMath.level3Targets(candidates.size(), ws.level3MaxTargets)
+				: WispMath.wispCount(level, ws);
 		Set<UUID> reserved = new HashSet<>();
 		int spawned = 0;
 
@@ -115,7 +118,8 @@ public final class WispManager {
 					targetId = candidates.get(0).getUUID();
 				}
 				double angle = (desired <= 1) ? 0.0 : (2.0 * Math.PI * i / desired);
-				Vec3 spawnPos = origin.add(Math.cos(angle) * 0.45, 0.25, Math.sin(angle) * 0.45);
+				double spread = (desired > 6) ? 0.75 : 0.45;
+				Vec3 spawnPos = origin.add(Math.cos(angle) * spread, 0.25, Math.sin(angle) * spread);
 				ACTIVE.add(new ActiveWisp(world.dimension(), caster.getUUID(), level.number(), spawnPos, targetId, ws.lifetimeTicks));
 				spawned++;
 			}

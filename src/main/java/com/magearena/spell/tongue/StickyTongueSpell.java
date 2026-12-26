@@ -11,6 +11,8 @@ import com.magearena.spell.SpellRules;
 import com.magearena.spell.freeze.FreezeManager;
 import com.magearena.spell.freeze.FreezeMath;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -20,10 +22,16 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Sticky Tongue (S06, spec 05 / 06).
@@ -38,6 +46,148 @@ import net.minecraft.world.phys.Vec3;
 public final class StickyTongueSpell implements Spell {
 	public static final String ID = "sticky_tongue";
 	private static final int FROZEN_PULL_GRACE_TICKS = 14;
+	private static final double TARGET_ARRIVE_DIST_SQ = 1.8 * 1.8;
+	private static final double GRAPPLE_ARRIVE_DIST_SQ = 2.0 * 2.0;
+
+	private static final class ActiveTether {
+		final ResourceKey<Level> dimension;
+		final UUID casterId;
+		final UUID targetId;
+		final Vec3 anchor;
+		int remainingTicks;
+		int ticksSincePulse;
+		final double maxDistSq;
+
+		ActiveTether(ResourceKey<Level> dimension, UUID casterId, UUID targetId, Vec3 anchor,
+				int durationTicks, double maxDist) {
+			this.dimension = dimension;
+			this.casterId = casterId;
+			this.targetId = targetId;
+			this.anchor = anchor;
+			this.remainingTicks = durationTicks;
+			this.ticksSincePulse = 0;
+			this.maxDistSq = maxDist * maxDist;
+		}
+	}
+
+	private static final List<ActiveTether> ACTIVE_TETHERS = new ArrayList<>();
+
+	/** Active sustained Level III tethers (used by GameTests). */
+	public static synchronized int activeTetherCount() {
+		return ACTIVE_TETHERS.size();
+	}
+
+	public static synchronized void forgetPlayer(UUID playerId) {
+		if (playerId == null) {
+			return;
+		}
+		ACTIVE_TETHERS.removeIf(t -> t.casterId.equals(playerId)
+				|| (t.targetId != null && t.targetId.equals(playerId)));
+	}
+
+	public static synchronized void clear() {
+		ACTIVE_TETHERS.clear();
+	}
+
+	private static void replaceTether(ActiveTether tether) {
+		synchronized (StickyTongueSpell.class) {
+			ACTIVE_TETHERS.removeIf(t -> t.casterId.equals(tether.casterId));
+			ACTIVE_TETHERS.add(tether);
+		}
+	}
+
+	/** Advances sustained Level III Sticky Tongue tethers and grapple holds. */
+	public static void tick(MinecraftServer server) {
+		MageArenaConfig.StickyTongue cfg = ConfigManager.get().spells.stickyTongue;
+		MageArenaConfig.Book book = ConfigManager.get().fx.book;
+		int pulseInterval = Math.max(1, cfg.level3PulseIntervalTicks);
+
+		List<ActiveTether> snapshot;
+		synchronized (StickyTongueSpell.class) {
+			if (ACTIVE_TETHERS.isEmpty()) {
+				return;
+			}
+			snapshot = new ArrayList<>(ACTIVE_TETHERS);
+		}
+
+		List<ActiveTether> ended = new ArrayList<>();
+		for (ActiveTether t : snapshot) {
+			t.remainingTicks--;
+			t.ticksSincePulse++;
+			if (t.remainingTicks <= 0) {
+				ended.add(t);
+				continue;
+			}
+			ServerLevel world = server.getLevel(t.dimension);
+			ServerPlayer caster = server.getPlayerList().getPlayer(t.casterId);
+			if (world == null || caster == null || !caster.isAlive() || caster.isRemoved() || caster.isSpectator()
+					|| !caster.level().dimension().equals(t.dimension)) {
+				ended.add(t);
+				continue;
+			}
+
+			Vec3 eye = caster.getEyePosition();
+			double[] bookOff = BookMath.bookWorldOffset(caster.getYRot(),
+					book.forward, book.right, book.down, book.hoverHeight);
+			Vec3 bookPos = eye.add(bookOff[0], bookOff[1], bookOff[2]);
+
+			if (t.targetId != null) {
+				Entity raw = world.getEntity(t.targetId);
+				if (!(raw instanceof LivingEntity target) || !target.isAlive() || target.isRemoved()
+						|| target.isSpectator() || SpellRules.isBoss(target)) {
+					ended.add(t);
+					continue;
+				}
+				Vec3 targetCenter = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+				double distSq = caster.position().distanceToSqr(target.position());
+				if (distSq <= TARGET_ARRIVE_DIST_SQ || distSq > t.maxDistSq) {
+					ended.add(t);
+					continue;
+				}
+				if (t.ticksSincePulse >= pulseInterval) {
+					t.ticksSincePulse = 0;
+					FxSync.sendTongueBeam(world, 3, bookPos, targetCenter, false);
+					if (FreezeManager.isFrozen(target)) {
+						FreezeManager.grantMotionGrace(target, world.getGameTime(), FROZEN_PULL_GRACE_TICKS);
+					}
+					double[] vel = StickyTongueMath.level3ReelVelocity(
+							target.getX(), target.getY(), target.getZ(),
+							caster.getX(), caster.getY() + 0.5, caster.getZ(),
+							cfg.level3ReelSpeed, cfg.pullLift);
+					applyVelocity(target, vel[0], vel[1], vel[2]);
+				}
+			} else if (t.anchor != null) {
+				caster.resetFallDistance();
+				double distSq = caster.position().distanceToSqr(t.anchor);
+				if (distSq <= GRAPPLE_ARRIVE_DIST_SQ || distSq > t.maxDistSq) {
+					ended.add(t);
+					continue;
+				}
+				if (t.ticksSincePulse >= pulseInterval) {
+					t.ticksSincePulse = 0;
+					FxSync.sendTongueBeam(world, 3, bookPos, t.anchor, false);
+					double[] vel = StickyTongueMath.level3ReelVelocity(
+							caster.getX(), caster.getY(), caster.getZ(),
+							t.anchor.x, t.anchor.y, t.anchor.z,
+							cfg.level3ReelSpeed, cfg.grappleLift);
+					applyVelocity(caster, vel[0], vel[1], vel[2]);
+				}
+			} else {
+				ended.add(t);
+			}
+		}
+
+		if (!ended.isEmpty()) {
+			synchronized (StickyTongueSpell.class) {
+				Iterator<ActiveTether> it = ACTIVE_TETHERS.iterator();
+				while (it.hasNext()) {
+					if (ended.contains(it.next())) {
+						it.remove();
+					}
+				}
+			}
+		}
+	}
 
 	@Override
 	public String id() {
@@ -77,7 +227,12 @@ public final class StickyTongueSpell implements Spell {
 		if (hitLiving != null) {
 			Vec3 targetCenter = hitLiving.position().add(0.0, hitLiving.getBbHeight() * 0.5, 0.0);
 			FxSync.sendTongueBeam(world, level.number(), bookPos, targetCenter);
-			pullLivingTarget(world, caster, hitLiving, level.number());
+			boolean pulledTarget = pullLivingTarget(world, caster, hitLiving, level.number());
+			if (level == SpellLevel.III && pulledTarget) {
+				replaceTether(new ActiveTether(
+						world.dimension(), caster.getUUID(), hitLiving.getUUID(), null,
+						StickyTongueMath.level3HoldTicks(cfg.level3HoldSeconds), range + 8.0));
+			}
 			// Also pull nearby dropped items on Level II+.
 			if (StickyTongueMath.canPullItemsAndDisarm(level.number())) {
 				pullItemsAlongRay(world, caster, eye, targetCenter, cfg.itemPullRadius, cfg.pullSpeed, cfg.pullLift);
@@ -185,7 +340,7 @@ public final class StickyTongueSpell implements Spell {
 		return count;
 	}
 
-	/** Level III grapple: swings {@code caster} toward a solid anchor point and resets fall distance. */
+	/** Level III grapple: swings {@code caster} toward a solid anchor point, holds the tether, and resets fall distance. */
 	public static void grappleToPoint(ServerLevel world, ServerPlayer caster, Vec3 anchor) {
 		MageArenaConfig.StickyTongue cfg = ConfigManager.get().spells.stickyTongue;
 		caster.resetFallDistance();
@@ -194,6 +349,9 @@ public final class StickyTongueSpell implements Spell {
 				anchor.x, anchor.y, anchor.z,
 				cfg.grappleSpeed, cfg.grappleLift);
 		applyVelocity(caster, vel[0], vel[1], vel[2]);
+		replaceTether(new ActiveTether(
+				world.dimension(), caster.getUUID(), null, anchor,
+				StickyTongueMath.level3HoldTicks(cfg.level3HoldSeconds), cfg.rangeLevel3 + 8.0));
 		FxSync.sendTongueHit(world, 3, anchor);
 	}
 

@@ -251,11 +251,27 @@ public class S06SpellsGameTests {
 		h.assertTrue(pulled >= 1, "Level II+ Sticky Tongue must pull dropped items in ray corridor");
 		h.assertTrue(drop.getDeltaMovement().x < -0.1, "Pulled item must move toward caster");
 
-		// Level III block grapple resets fall distance and swings caster toward anchor.
-		p.fallDistance = 12.0;
-		StickyTongueSpell.grappleToPoint(level, p, h.absoluteVec(new Vec3(16.5, 6.0, 2.5)));
-		h.assertTrue(p.fallDistance == 0.0, "Grapple must reset caster fall distance");
-		h.assertTrue(p.getDeltaMovement().x > 0.1, "Grapple must accelerate caster toward anchor block");
+		// Level III block grapple resets fall distance, swings caster toward anchor, and sustains a tether.
+		StickyTongueSpell.clear();
+		try {
+			p.fallDistance = 12.0;
+			StickyTongueSpell.grappleToPoint(level, p, h.absoluteVec(new Vec3(16.5, 6.0, 2.5)));
+			h.assertTrue(p.fallDistance == 0.0, "Grapple must reset caster fall distance");
+			h.assertTrue(p.getDeltaMovement().x > 0.1, "Grapple must accelerate caster toward anchor block");
+			h.assertTrue(StickyTongueSpell.activeTetherCount() == 1,
+					"Level III Sticky Tongue grapple must keep a sustained tether active");
+			StickyTongueSpell.tick(level.getServer());
+			StickyTongueSpell.tick(level.getServer());
+			h.assertTrue(StickyTongueSpell.activeTetherCount() == 1,
+					"Level III Sticky Tongue tether must persist beyond initial cast ticks");
+			for (int i = 0; i < 30; i++) {
+				StickyTongueSpell.tick(level.getServer());
+			}
+			h.assertTrue(StickyTongueSpell.activeTetherCount() == 0,
+					"Level III Sticky Tongue tether must expire and clean up cleanly");
+		} finally {
+			StickyTongueSpell.clear();
+		}
 		FreezeManager.clear(level.getServer());
 		h.succeed();
 	}

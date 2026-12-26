@@ -947,3 +947,31 @@ tunables, spec behaviour and delivery scope stay exactly as S08 defined them.
      height and Wisp flight speed re-tuned first?
   2. Do you want the jars uploaded to Google Drive again for S08? The sandbox cannot fetch the CI artifacts, so this needs
      either a one-off manual upload by you or a CI job with Drive credentials.
+
+## S08 Playtest Fix Pass (2026-12-26)
+Focused 4-item fix pass based on human in-game feedback (all snapshot improvements from the build-fix pass preserved):
+1. **Thunderbolt Level III — fire, power VFX, stronger shake:**
+   - Added tunables `spells.thunderbolt.level3FireRadius = 2.5` (0..6) and `spells.thunderbolt.level3MaxFires = 12` (0..32).
+   - Added pure `ThunderboltMath.fireOffsets(radius, maxFires)` (center-out deterministic XZ offsets) and unit test.
+   - `ThunderboltManager.igniteLevel3Fires(...)` places `Blocks.FIRE` on Level III strikes honoring `GameRules.MOB_GRIEFING`, spawn protection, `!WormHoleManager.isForbiddenStructure`, and `fireState.canSurvive` (checking `y`, `y+1`, `y-1`).
+   - `FxSoundSpec` upgrades `thunderbolt` `IMPACT` at level III to 5 heavy layers (`lightning_thunder` ×2, `generic_explode`, `blaze_shoot`, `amethyst_chime`).
+   - `ClientFxEngine` (`THUNDERBOLT_STRIKE`) boosts bolt height/thickness/branching sparks with non-starving visible floor inside 64 m, radial `EXPLOSION` flashes, secondary orange fire shockwave ring, `FLAME`/`LAVA`/`LARGE_SMOKE`/`CAMPFIRE_COSY_SMOKE` eruption, and stronger shake (`1.1° / 1.8° / 3.4°`, `0.38 / 0.48 / 0.72 s`, radius `42.0`; strictly `0` under `reduceMotion`).
+2. **Dark Blast — invisible beam VFX fix + afterglow:**
+   - Root cause: `DARK_BLAST_BEAM` previously drew microscopic `0.55`/`0.42` dust specks (rendered `0.275F`/`0.21F` with `fx.particleSize = 0.5`), starved down to 6 specks under budget load, with zero muzzle/impact bursts and zero lingering echo while caster recoil immediately knocked the player back.
+   - `DarkBlastManager` now emits the initial beam (`withSound=true, withShake=true`) plus 3 silent afterglow echo pulses at `+2, +4, +6` ticks (`tick(MinecraftServer)`, `clear()`, `beamFxEventCount()`, `pendingAfterglowCount()`, wired into `MageArena`).
+   - `ClientFxEngine` (`DARK_BLAST_BEAM`) renders a dense `addAlwaysVisibleParticle` white-violet core + swirling violet/obsidian sheath (`1.8–3.8` scaled by `fx.particleSize`), non-starving visible floor inside 64 m, muzzle blast + impact burst (guarded for point-blank `beamLen < 0.25`), and stronger recoil shake (`1.3° / 1.9° / 2.6°`, strictly `0` under `reduceMotion`).
+3. **Wisp Level III — every valid mob in 30 blocks range:**
+   - Added tunables `spells.wisp.level3Radius = 30.0` (4..64) and `spells.wisp.level3MaxTargets = 32` (1..128).
+   - Added pure `WispMath.level3Targets(candidateCount, maxTargets)` and unit test.
+   - `WispManager.cast(...)` at Level III queries `ws.level3Radius` and spawns 1 seeking Wisp per distinct valid mob (up to `level3MaxTargets` and `maxActive`; 1 hovering Wisp if 0 targets). Levels I & II unchanged.
+   - `ClientFxEngine` boosts `WISP_TRAIL`/`WISP_IMPACT` visibility using `addAlwaysVisibleParticle` and larger dust scales (`0.65–0.95`).
+4. **Sticky Tongue Level III — sustained tether/grapple:**
+   - Added tunables `spells.stickyTongue.level3HoldSeconds = 1.15` (0.2..4.0), `spells.stickyTongue.level3ReelSpeed = 0.85` (0.15..3.0), and `spells.stickyTongue.level3PulseIntervalTicks = 2` (1..10).
+   - Added pure `StickyTongueMath.level3HoldTicks` and `StickyTongueMath.level3ReelVelocity` and unit tests.
+   - `StickyTongueSpell` keeps Levels I & II completely immediate and adds an `ActiveTether` list (`tick(MinecraftServer)`, `forgetPlayer(UUID)`, `clear()`, `activeTetherCount()`, wired into `MageArena`) for Level III target pulls and block grapples, refreshing silent `FxSync.sendTongueBeam` pulses and smoothly reeling with frozen motion grace / fall-distance reset until arrival, expiry, death, or disconnect.
+   - `ClientFxEngine` (`TONGUE_BEAM`) bumps dust scale (`0.95`/`0.72`) with `addAlwaysVisibleParticle` and a non-starving visible floor inside 64 m.
+- **Tests & Docs:**
+  - Extended `ThunderboltMathTest`, `WispMathTest`, `StickyTongueMathTest`, `S08SpellsGameTests` (Level III fire + `mobGriefing=false`, Dark Blast afterglow pulse counts, Wisp III 30-block sweep), `S06SpellsGameTests` (Sticky Tongue III sustained grapple tether lifecycle), and `docs/checklists/S08.md`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit on all modified Java files (balanced delimiters, zero banned MC 26.4.1 APIs, pure math classes free of `net.minecraft`, zero outer-local shadowing in `ClientFxEngine.play(...)`, all sound keys mapped, new tunables registered/clamped).
+  - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit, GameTests, jar packaging, and in-game visual/audio/feel testing. Push to GitHub Actions to compile/test/package, then verify via `docs/checklists/S08.md`.

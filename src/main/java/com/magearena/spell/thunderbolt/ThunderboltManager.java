@@ -8,6 +8,7 @@ import com.magearena.spell.SpellDamage;
 import com.magearena.spell.SpellLevel;
 import com.magearena.spell.SpellRules;
 import com.magearena.spell.ThawHook;
+import com.magearena.spell.wormhole.WormHoleManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -23,7 +24,9 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -251,8 +254,50 @@ public final class ThunderboltManager {
 			target.hurtServer(level, source, damage);
 		}
 
+		// 3. Level III summons scorching lightning fires around the impact spot.
+		if (spellLevel == SpellLevel.III) {
+			igniteLevel3Fires(level, caster, pos, tb);
+		}
+
 		FxSync.sendThunderboltStrike(level, spellLevel.number(), strikeVec);
 		return true;
+	}
+
+	/** Places bounded vanilla fire around a Level III strike, honoring game rules and protection. */
+	private static int igniteLevel3Fires(ServerLevel level, ServerPlayer caster, BlockPos center,
+			MageArenaConfig.Thunderbolt tb) {
+		if (tb.level3MaxFires <= 0 || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+			return 0;
+		}
+		BlockState fireState = Blocks.FIRE.defaultBlockState();
+		int placed = 0;
+		for (int[] off : ThunderboltMath.fireOffsets(tb.level3FireRadius, tb.level3MaxFires)) {
+			if (placed >= tb.level3MaxFires) {
+				break;
+			}
+			BlockPos base = center.offset(off[0], 0, off[1]);
+			for (int dy : new int[]{0, 1, -1}) {
+				BlockPos candidate = base.offset(0, dy, 0);
+				if (!level.isLoaded(candidate)) {
+					continue;
+				}
+				if (!level.getBlockState(candidate).isAir()) {
+					continue;
+				}
+				if (WormHoleManager.isForbiddenStructure(level, candidate)) {
+					continue;
+				}
+				if (caster != null && level.getServer().isUnderSpawnProtection(level, candidate, caster)) {
+					continue;
+				}
+				if (fireState.canSurvive(level, candidate)) {
+					level.setBlock(candidate, fireState, 3);
+					placed++;
+					break;
+				}
+			}
+		}
+		return placed;
 	}
 
 	/** Fires scheduled staggered Level II / III strikes. */

@@ -77,4 +77,34 @@ public final class StickyTongueMath {
 				dz * inv * speed
 		};
 	}
+
+	/** Level III sustained tether duration in server ticks (minimum 4 ticks). */
+	public static int level3HoldTicks(double holdSeconds) {
+		return Math.max(4, (int) Math.round(Math.max(0.2, holdSeconds) * 20.0));
+	}
+
+	/**
+	 * Smooth per-pulse reel velocity used during the sustained Level III tether/grapple hold.
+	 * Gently slows as the entity approaches the anchor so it does not overshoot violently.
+	 */
+	public static double[] level3ReelVelocity(
+			double fx, double fy, double fz,
+			double tx, double ty, double tz,
+			double reelSpeed, double lift) {
+		double dx = tx - fx;
+		double dy = ty - fy;
+		double dz = tz - fz;
+		double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (dist <= 1.0e-5) {
+			return new double[]{0.0, 0.0, 0.0};
+		}
+		double capped = Math.max(0.15, reelSpeed);
+		double speed = Math.min(capped, Math.max(0.22, dist * 0.14));
+		double inv = 1.0 / dist;
+		return new double[]{
+				dx * inv * speed,
+				Math.max(lift * 0.45, dy * inv * speed + lift * 0.25),
+				dz * inv * speed
+		};
+	}
 }

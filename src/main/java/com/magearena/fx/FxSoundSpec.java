@@ -172,10 +172,17 @@ public final class FxSoundSpec {
 						new Layer("wind_charge_burst", 0.40F + volLift * 0.4F, 1.85F),
 						new Layer("amethyst_chime", 0.35F, 1.95F),
 						new Layer("page_turn", 0.62F, 1.35F));
-				case IMPACT -> List.of(
-						new Layer("lightning_thunder", 0.78F + volLift * 0.5F, 0.85F - (level - 1) * 0.06F),
-						new Layer("generic_explode", 0.48F + volLift * 0.4F, 1.35F),
-						new Layer("amethyst_chime", 0.32F, 1.95F));
+				case IMPACT -> level >= 3
+						? List.of(
+								new Layer("lightning_thunder", 1.0F, 0.70F),
+								new Layer("lightning_thunder", 0.85F, 0.50F),
+								new Layer("generic_explode", 0.85F, 0.85F),
+								new Layer("blaze_shoot", 0.60F, 0.75F),
+								new Layer("amethyst_chime", 0.45F, 1.85F))
+						: List.of(
+								new Layer("lightning_thunder", 0.82F + volLift * 0.5F, 0.85F - (level - 1) * 0.06F),
+								new Layer("generic_explode", 0.52F + volLift * 0.4F, 1.25F),
+								new Layer("amethyst_chime", 0.34F, 1.95F));
 				default -> List.of(
 						new Layer("lightning_thunder", 0.35F + volLift, 1.2F));
 			};

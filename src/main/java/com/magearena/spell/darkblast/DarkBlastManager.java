@@ -11,17 +11,22 @@ import com.magearena.spell.SpellLevel;
 import com.magearena.spell.SpellRules;
 import com.magearena.spell.wormhole.WormHoleManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -40,8 +45,75 @@ import java.util.UUID;
  */
 public final class DarkBlastManager {
 	private static final double STEP_BLOCKS = 0.5;
+	private static final int[] AFTERGLOW_DELAYS = {2, 4, 6};
+
+	private static final class AfterglowBeam {
+		final ResourceKey<Level> dimension;
+		final int spellLevel;
+		final Vec3 start;
+		final Vec3 end;
+		int ticksUntilFire;
+
+		AfterglowBeam(ResourceKey<Level> dimension, int spellLevel, Vec3 start, Vec3 end, int ticksUntilFire) {
+			this.dimension = dimension;
+			this.spellLevel = spellLevel;
+			this.start = start;
+			this.end = end;
+			this.ticksUntilFire = ticksUntilFire;
+		}
+	}
+
+	private static final List<AfterglowBeam> AFTERGLOW = new ArrayList<>();
+	private static int beamFxEventCount = 0;
 
 	private DarkBlastManager() {
+	}
+
+	/** Total Dark Blast beam FX events emitted since last {@link #clear()} (used by GameTests). */
+	public static synchronized int beamFxEventCount() {
+		return beamFxEventCount;
+	}
+
+	/** Pending afterglow echo pulses waiting to fire (used by GameTests). */
+	public static synchronized int pendingAfterglowCount() {
+		return AFTERGLOW.size();
+	}
+
+	public static synchronized void clear() {
+		AFTERGLOW.clear();
+		beamFxEventCount = 0;
+	}
+
+	/** Emits scheduled silent afterglow echo pulses so the beam stays visible after caster recoil. */
+	public static void tick(MinecraftServer server) {
+		List<AfterglowBeam> due = new ArrayList<>();
+		synchronized (DarkBlastManager.class) {
+			if (AFTERGLOW.isEmpty()) {
+				return;
+			}
+			Iterator<AfterglowBeam> it = AFTERGLOW.iterator();
+			while (it.hasNext()) {
+				AfterglowBeam b = it.next();
+				if (server.getLevel(b.dimension) == null) {
+					it.remove();
+					continue;
+				}
+				if (--b.ticksUntilFire <= 0) {
+					due.add(b);
+					it.remove();
+				}
+			}
+		}
+		for (AfterglowBeam b : due) {
+			ServerLevel level = server.getLevel(b.dimension);
+			if (level == null) {
+				continue;
+			}
+			FxSync.sendDarkBlastBeamPulse(level, b.spellLevel, b.start, b.end, false, false);
+			synchronized (DarkBlastManager.class) {
+				beamFxEventCount++;
+			}
+		}
 	}
 
 	/** Fires a Dark Blast from {@code caster}'s book along their aim direction. */
@@ -170,7 +242,13 @@ public final class DarkBlastManager {
 			caster.syncVelocity = true;
 		}
 
-		FxSync.sendDarkBlastBeam(world, spellLevel.number(), origin, end);
+		FxSync.sendDarkBlastBeamPulse(world, spellLevel.number(), origin, end, true, true);
+		synchronized (DarkBlastManager.class) {
+			beamFxEventCount++;
+			for (int delay : AFTERGLOW_DELAYS) {
+				AFTERGLOW.add(new AfterglowBeam(world.dimension(), spellLevel.number(), origin, end, delay));
+			}
+		}
 		return new Result(origin, end, entitiesHit, blocksBroken, stopped);
 	}
 

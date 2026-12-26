@@ -56,4 +56,21 @@ class ThunderboltMathTest {
 		cfg.targetRange = 200.0;
 		assertEquals(96.0, ThunderboltMath.targetRange(SpellLevel.III, cfg, levels), 1e-6);
 	}
+
+	@Test
+	void fireOffsetsCoverCenterAndRespectRadiusAndCap() {
+		assertTrue(ThunderboltMath.fireOffsets(2.5, 0).isEmpty());
+		List<int[]> small = ThunderboltMath.fireOffsets(0.0, 5);
+		assertEquals(1, small.size());
+		assertEquals(0, small.get(0)[0]);
+		assertEquals(0, small.get(0)[1]);
+
+		List<int[]> ring = ThunderboltMath.fireOffsets(2.5, 12);
+		assertEquals(12, ring.size());
+		assertEquals(0, ring.get(0)[0]);
+		assertEquals(0, ring.get(0)[1]);
+		for (int[] off : ring) {
+			assertTrue(Math.hypot(off[0], off[1]) <= 2.5 + 1e-6);
+		}
+	}
 }

@@ -22,6 +22,17 @@ public final class WispMath {
 		};
 	}
 
+	/**
+	 * Number of Wisps launched at Level III when sweeping all mobs in range:
+	 * one seeking Wisp per distinct valid mob up to {@code maxTargets}, or 1 hovering Wisp if none are nearby.
+	 */
+	public static int level3Targets(int candidateCount, int maxTargets) {
+		if (candidateCount <= 0) {
+			return 1;
+		}
+		return Math.min(candidateCount, Math.max(1, maxTargets));
+	}
+
 	/** Glowing status duration in ticks (spec 05.2: 30 s = 600 ticks). */
 	public static int glowingTicks(MageArenaConfig.Wisp cfg) {
 		return Math.max(20, (int) Math.round(cfg.glowingSeconds * TICKS_PER_SECOND));

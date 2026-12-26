@@ -256,6 +256,12 @@ public final class MageArenaConfig {
 		public double grappleLift = 0.36;
 		/** Level II item pull corridor radius around the aim ray (blocks). Proposal. */
 		public double itemPullRadius = 2.5;
+		/** Level III sustained tether/grapple hold duration (seconds). */
+		public double level3HoldSeconds = 1.15;
+		/** Level III sustained reel velocity applied each pulse (blocks/tick). */
+		public double level3ReelSpeed = 0.85;
+		/** Level III tether pulse/beam-refresh interval (ticks). */
+		public int level3PulseIntervalTicks = 2;
 	}
 
 	/** Dragon's Breath tunables (S07, spec 05 / 06). Base values are level I. */
@@ -380,6 +386,10 @@ public final class MageArenaConfig {
 		public int strikeIntervalTicks = 6;
 		/** Client FX density multiplier. Proposal. */
 		public double fxDensity = 1.0;
+		/** Level III fire ignition radius around each strike (blocks). */
+		public double level3FireRadius = 2.5;
+		/** Level III maximum fire blocks placed per strike. */
+		public int level3MaxFires = 12;
 	}
 
 	/** Dark Blast tunables (S08, spec 05.2 / 06). Base values are level I. */
@@ -432,6 +442,10 @@ public final class MageArenaConfig {
 		public double hitMargin = 0.85;
 		/** Server-wide cap on active Wisps. Proposal. */
 		public int maxActive = 64;
+		/** Level III all-mob sweep radius (blocks). */
+		public double level3Radius = 30.0;
+		/** Level III maximum distinct mobs targeted per cast. */
+		public int level3MaxTargets = 32;
 	}
 
 	/** Rock tunables (S08, spec 05.2 / 06). Base values are level I. */

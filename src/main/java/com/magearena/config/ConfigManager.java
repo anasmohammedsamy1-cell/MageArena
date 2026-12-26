@@ -310,6 +310,12 @@ public final class ConfigManager {
 				defaults.spells.stickyTongue.grappleLift, () -> get().spells.stickyTongue.grappleLift);
 		TUNABLES.register("spells.stickyTongue.itemPullRadius", "Sticky Tongue level II item pull radius (blocks)",
 				defaults.spells.stickyTongue.itemPullRadius, () -> get().spells.stickyTongue.itemPullRadius);
+		TUNABLES.register("spells.stickyTongue.level3HoldSeconds", "Sticky Tongue level III sustained tether/grapple hold duration (s)",
+				defaults.spells.stickyTongue.level3HoldSeconds, () -> get().spells.stickyTongue.level3HoldSeconds);
+		TUNABLES.register("spells.stickyTongue.level3ReelSpeed", "Sticky Tongue level III sustained reel velocity (blocks/tick)",
+				defaults.spells.stickyTongue.level3ReelSpeed, () -> get().spells.stickyTongue.level3ReelSpeed);
+		TUNABLES.register("spells.stickyTongue.level3PulseIntervalTicks", "Sticky Tongue level III tether pulse interval (ticks)",
+				defaults.spells.stickyTongue.level3PulseIntervalTicks, () -> get().spells.stickyTongue.level3PulseIntervalTicks);
 		TUNABLES.register("spells.dragonsBreath.manaCost", "Dragon's Breath base mana cost",
 				defaults.spells.dragonsBreath.manaCost, () -> get().spells.dragonsBreath.manaCost);
 		TUNABLES.register("spells.dragonsBreath.cooldownSeconds", "Dragon's Breath base cooldown (s)",
@@ -428,6 +434,10 @@ public final class ConfigManager {
 				defaults.spells.thunderbolt.strikeIntervalTicks, () -> get().spells.thunderbolt.strikeIntervalTicks);
 		TUNABLES.register("spells.thunderbolt.fxDensity", "Thunderbolt FX density multiplier",
 				defaults.spells.thunderbolt.fxDensity, () -> get().spells.thunderbolt.fxDensity);
+		TUNABLES.register("spells.thunderbolt.level3FireRadius", "Thunderbolt level III fire ignition radius (blocks)",
+				defaults.spells.thunderbolt.level3FireRadius, () -> get().spells.thunderbolt.level3FireRadius);
+		TUNABLES.register("spells.thunderbolt.level3MaxFires", "Thunderbolt level III max fire blocks placed per strike",
+				defaults.spells.thunderbolt.level3MaxFires, () -> get().spells.thunderbolt.level3MaxFires);
 		TUNABLES.register("spells.darkBlast.manaCost", "Dark Blast base mana cost",
 				defaults.spells.darkBlast.manaCost, () -> get().spells.darkBlast.manaCost);
 		TUNABLES.register("spells.darkBlast.cooldownSeconds", "Dark Blast base cooldown (s)",
@@ -476,6 +486,10 @@ public final class ConfigManager {
 				defaults.spells.wisp.hitMargin, () -> get().spells.wisp.hitMargin);
 		TUNABLES.register("spells.wisp.maxActive", "Max active Wisps server-wide",
 				defaults.spells.wisp.maxActive, () -> get().spells.wisp.maxActive);
+		TUNABLES.register("spells.wisp.level3Radius", "Wisp level III all-mob sweep radius (blocks)",
+				defaults.spells.wisp.level3Radius, () -> get().spells.wisp.level3Radius);
+		TUNABLES.register("spells.wisp.level3MaxTargets", "Wisp level III max distinct mobs targeted per cast",
+				defaults.spells.wisp.level3MaxTargets, () -> get().spells.wisp.level3MaxTargets);
 		TUNABLES.register("spells.rock.manaCost", "Rock base mana cost",
 				defaults.spells.rock.manaCost, () -> get().spells.rock.manaCost);
 		TUNABLES.register("spells.rock.cooldownSeconds", "Rock base cooldown (s)",

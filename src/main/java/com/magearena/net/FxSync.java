@@ -116,10 +116,15 @@ public final class FxSync {
 	}
 
 	public static void sendTongueBeam(ServerLevel world, int level, Vec3 start, Vec3 end) {
+		sendTongueBeam(world, level, start, end, true);
+	}
+
+	public static void sendTongueBeam(ServerLevel world, int level, Vec3 start, Vec3 end, boolean withSound) {
 		Vec3 delta = end.subtract(start);
+		int flags = withSound ? FxEventPayload.FLAG_WITH_SOUND : 0;
 		broadcastAround(world, start, new FxEventPayload(
 				FxKind.TONGUE_BEAM.id(), "sticky_tongue", level,
-				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, FxEventPayload.FLAG_WITH_SOUND));
+				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, flags));
 	}
 
 	public static void sendTongueHit(ServerLevel world, int level, Vec3 pos) {
@@ -180,11 +185,17 @@ public final class FxSync {
 	}
 
 	public static void sendDarkBlastBeam(ServerLevel world, int level, Vec3 start, Vec3 end) {
+		sendDarkBlastBeamPulse(world, level, start, end, true, true);
+	}
+
+	public static void sendDarkBlastBeamPulse(ServerLevel world, int level, Vec3 start, Vec3 end,
+			boolean withSound, boolean withShake) {
 		Vec3 delta = end.subtract(start);
+		int flags = (withSound ? FxEventPayload.FLAG_WITH_SOUND : 0)
+				| (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
 		broadcastAround(world, start, new FxEventPayload(
 				FxKind.DARK_BLAST_BEAM.id(), "dark_blast", level,
-				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1,
-				FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE));
+				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, flags));
 	}
 
 	public static void sendWispTrail(ServerLevel world, int level, Vec3 pos, Vec3 vel) {

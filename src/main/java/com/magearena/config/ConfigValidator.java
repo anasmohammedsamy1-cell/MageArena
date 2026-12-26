@@ -251,6 +251,9 @@ public final class ConfigValidator {
 		st.grappleSpeed = clampDouble("spells.stickyTongue.grappleSpeed", st.grappleSpeed, 0.2, 4.0, warnings);
 		st.grappleLift = clampDouble("spells.stickyTongue.grappleLift", st.grappleLift, 0.0, 1.5, warnings);
 		st.itemPullRadius = clampDouble("spells.stickyTongue.itemPullRadius", st.itemPullRadius, 0.5, 8.0, warnings);
+		st.level3HoldSeconds = clampDouble("spells.stickyTongue.level3HoldSeconds", st.level3HoldSeconds, 0.2, 4.0, warnings);
+		st.level3ReelSpeed = clampDouble("spells.stickyTongue.level3ReelSpeed", st.level3ReelSpeed, 0.15, 3.0, warnings);
+		st.level3PulseIntervalTicks = clampInt("spells.stickyTongue.level3PulseIntervalTicks", st.level3PulseIntervalTicks, 1, 10, warnings);
 
 		MageArenaConfig.DragonsBreath db = c.spells.dragonsBreath;
 		db.manaCost = clampInt("spells.dragonsBreath.manaCost", db.manaCost, 0, 200, warnings);
@@ -318,6 +321,8 @@ public final class ConfigValidator {
 		tb.strikeSpreadRadius = clampDouble("spells.thunderbolt.strikeSpreadRadius", tb.strikeSpreadRadius, 0.0, 12.0, warnings);
 		tb.strikeIntervalTicks = clampInt("spells.thunderbolt.strikeIntervalTicks", tb.strikeIntervalTicks, 1, 40, warnings);
 		tb.fxDensity = clampDouble("spells.thunderbolt.fxDensity", tb.fxDensity, 0.2, 3.0, warnings);
+		tb.level3FireRadius = clampDouble("spells.thunderbolt.level3FireRadius", tb.level3FireRadius, 0.0, 6.0, warnings);
+		tb.level3MaxFires = clampInt("spells.thunderbolt.level3MaxFires", tb.level3MaxFires, 0, 32, warnings);
 
 		MageArenaConfig.DarkBlast dbl = c.spells.darkBlast;
 		dbl.manaCost = clampInt("spells.darkBlast.manaCost", dbl.manaCost, 0, 200, warnings);
@@ -346,6 +351,8 @@ public final class ConfigValidator {
 		ws.wispsLevel3 = clampInt("spells.wisp.wispsLevel3", ws.wispsLevel3, ws.wispsLevel2, 12, warnings);
 		ws.hitMargin = clampDouble("spells.wisp.hitMargin", ws.hitMargin, 0.2, 3.0, warnings);
 		ws.maxActive = clampInt("spells.wisp.maxActive", ws.maxActive, 1, 256, warnings);
+		ws.level3Radius = clampDouble("spells.wisp.level3Radius", ws.level3Radius, 4.0, 64.0, warnings);
+		ws.level3MaxTargets = clampInt("spells.wisp.level3MaxTargets", ws.level3MaxTargets, 1, 128, warnings);
 
 		MageArenaConfig.Rock rk = c.spells.rock;
 		rk.manaCost = clampInt("spells.rock.manaCost", rk.manaCost, 0, 200, warnings);

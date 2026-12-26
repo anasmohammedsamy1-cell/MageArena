@@ -118,6 +118,8 @@ public final class MageArena implements ModInitializer {
 			PixieDustManager.endForPlayer(oldPlayer, false);
 			PixieDustManager.endForPlayer(newPlayer, false);
 			DragonsBreathManager.forgetPlayer(oldPlayer.getUUID());
+			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(oldPlayer.getUUID());
+			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(newPlayer.getUUID());
 			PolymorphManager.restoreEntity(server, oldPlayer);
 			PolymorphManager.restoreEntity(server, newPlayer);
 			PolymorphManager.syncAllToPlayer(newPlayer);
@@ -126,6 +128,7 @@ public final class MageArena implements ModInitializer {
 			MinecraftServer server = destination.getServer();
 			PixieDustManager.endForPlayer(player, false);
 			DragonsBreathManager.forgetPlayer(player.getUUID());
+			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(player.getUUID());
 			PolymorphManager.restoreEntity(server, player);
 			PolymorphManager.syncAllToPlayer(player);
 		});
@@ -147,6 +150,7 @@ public final class MageArena implements ModInitializer {
 			CastService.forget(player);
 			VoiceNetworking.forget(player);
 			DragonsBreathManager.forgetPlayer(player.getUUID());
+			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(player.getUUID());
 			PixieDustManager.endForPlayer(player, false);
 			PolymorphManager.restoreEntity(server, player);
 		});
@@ -168,6 +172,8 @@ public final class MageArena implements ModInitializer {
 			PixieDustManager.clear(server);
 			PolymorphManager.clear(server);
 			ThunderboltManager.clear();
+			com.magearena.spell.darkblast.DarkBlastManager.clear();
+			com.magearena.spell.tongue.StickyTongueSpell.clear();
 			WispManager.clear();
 			RockManager.clear();
 			PlacementScheduler.clear();
@@ -187,6 +193,8 @@ public final class MageArena implements ModInitializer {
 		PixieDustManager.tick(server);
 		PolymorphManager.tick(server);
 		ThunderboltManager.tick(server);
+		com.magearena.spell.darkblast.DarkBlastManager.tick(server);
+		com.magearena.spell.tongue.StickyTongueSpell.tick(server);
 		WispManager.tick(server);
 		RockManager.tick(server);
 		PlacementScheduler.tick(server);
