@@ -1055,4 +1055,25 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - *Verified locally:* Python static audit across all modified/added Java and JSON files (balanced delimiters, zero banned MC 26.4.1 APIs, pure helper classes free of `net.minecraft`, zero outer-local shadowing in `ClientFxEngine.play(...)`, tunable parity across Config/Validator/Manager, JSON validity, zero `ar_eg.json` changes, `fire_ball` unchanged).
   - *NOT executed locally (no JDK 25, Gradle, microphone, display, or `.git` remote in this container):* Java compilation, JUnit (including real-recording `FireBallRecordingTest`), GameTests, release build / 5 variant jars / SHA-256, live microphone testing, and in-game visual verification. Push to GitHub Actions to run compile/tests/packaging, then playtest via `docs/checklists/VOICE-DOOM-FIX.md`.
 
+## Post-S09 Fix — DOOM Knockback Pull & 4-Spell Voice Calibration (v3)
+- **`S09SpellsGameTests.doomPullsAndHurtsUnlessProtectedByBubbleAndCapsCooldown` fix (`DoomManager.java`):**
+  - Snapshotted `preDamageVel` before `hurtServer(...)`, skipped dead entities, and applied the inward pull on top of `preDamageVel` (or restored it inside the core `dist <= 0.25`) so vanilla damage knockback cannot cancel or reverse DOOM's vortex pull on tick 0.
+- **Boost-only automatic gain normalization (`AudioPreprocessor.java`):**
+  - Prevented `autoGain < 1.0` (`Math.max(1.0, Math.min(peakLimited, rmsLimited))`) and relaxed the headroom clamp to `MAX_ABS_SAMPLE` (`0.98`) so loud/normal speech (such as `doom` and `rock`) is no longer crushed and pumped between `0.26x` and `1.71x` mid-word while quiet mics still get boosted.
+- **Voice defaults bumped to v3 (`MageArenaConfig.java`, `ConfigValidator.java`, `ConfigValidatorTest.java`):**
+  - `worm_hole` (`"worm"`): `0.18 / 1.2 → 0.12 / 1.0`
+  - `worm_hole_exit` (`"hole"`): `0.24 / 1.3 → 0.15 / 1.0`
+  - `polymorph`: `0.17 / 1.2 → 0.10 / 1.0`
+  - `rock`: `0.35 / 2.0 → 0.16 / 1.0` (previously left untuned in `VOICE-DOOM-FIX`)
+  - `doom`: `0.24 / 1.3 → 0.15 / 1.0`
+  - `VOICE_DEFAULTS_VERSION` bumped from `2` to `3`; migrates exact prior defaults while preserving custom values, `fire_ball` (`0.15 / 1.0`), `pixie_dust` (`0.17 / 1.2`), and `wisp` (`0.35 / 2.0`).
+- **4-spell real-recording CI calibration test:**
+  - Converted user-provided 5x recordings to test-only 16 kHz mono `pcm_s16le` WAV fixtures: `src/test/resources/voice/{doom,polymorph,rock,worm_hole}_5x.wav` (excluded from release jars by `.github/workflows/build.yml`).
+  - Added `src/test/java/com/magearena/voice/VoiceFourSpellsRecordingTest.java` running all 4 fixtures through `SpeechPipeline`, `AudioPreprocessor`, `VoiceRouter`, and the full 17-phrase `KeywordTable` + GigaSpeech 3.3M + Silero VAD, asserting `>= 3/5` per word and emitting a compact `VOICE-4SPELLS-SWEEP` diagnostic table if any word falls short.
+  - Added a `Report the 4-spell recording calibration test` step to `.github/workflows/build.yml` writing results to `$GITHUB_STEP_SUMMARY`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit on all modified/created Java files (balanced delimiters, zero banned MC 26.4.1 APIs), WAV fixture presence/format, and boost-only AGC envelope check on all 4 recordings plus `fire_ball_normal_mic.wav`.
+  - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, GigaSpeech 3.3M model, Silero VAD, or `.git` remote in this container):* Java compilation, `ConfigValidatorTest`, `AudioPreprocessorTest`, `FireBallRecordingTest`, `VoiceFourSpellsRecordingTest` exact `X/5` scores, and `S09SpellsGameTests`. Push to GitHub Actions to verify.
+
+
 

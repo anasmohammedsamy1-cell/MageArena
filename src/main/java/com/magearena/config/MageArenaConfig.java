@@ -813,22 +813,22 @@ public final class MageArenaConfig {
 		// Tuned on the user's recording at normal mic distance (CONTEXT.md, "S04 voice tuning"). A higher boost detects less.
 		m.put("fire_ball", new SpellKeyword("fire ball", 0.15, 1.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
-		// Tuned for weak microphones (VOICE-DOOM-FIX): lower boost and threshold than the 2.0 / 0.25-0.35 defaults,
-		// while keeping short single words ("hole", "doom") stricter than multi-word phrases.
-		m.put("worm_hole", new SpellKeyword("worm", 0.18, 1.2));
-		m.put("worm_hole_exit", new SpellKeyword("hole", 0.24, 1.3));
+		// Tuned for weak microphones (v3, calibrated against the user's 5x recordings in VoiceFourSpellsRecordingTest):
+		// lower boost detects significantly better on GigaSpeech 3.3M than the old 2.0 default.
+		m.put("worm_hole", new SpellKeyword("worm", 0.12, 1.0));
+		m.put("worm_hole_exit", new SpellKeyword("hole", 0.15, 1.0));
 		m.put("magic_missile", new SpellKeyword("magic missile", normal));
 		m.put("pixie_dust", new SpellKeyword("pixie dust", 0.17, 1.2));
-		m.put("polymorph", new SpellKeyword("polymorph", 0.17, 1.2));
+		m.put("polymorph", new SpellKeyword("polymorph", 0.10, 1.0));
 		m.put("sticky_tongue", new SpellKeyword("sticky tongue", normal));
 		m.put("dragons_breath", new SpellKeyword("dragon's breath", normal));
 		m.put("thunderbolt", new SpellKeyword("thunderbolt", normal));
 		m.put("dark_blast", new SpellKeyword("dark blast", normal));
 		m.put("wisp", new SpellKeyword("wisp", shortWord));
-		m.put("rock", new SpellKeyword("rock", shortWord));
+		m.put("rock", new SpellKeyword("rock", 0.16, 1.0));
 		m.put("divine_light", new SpellKeyword("divine light", normal));
 		m.put("blink", new SpellKeyword("blink", shortWord));
-		m.put("doom", new SpellKeyword("doom", 0.24, 1.3));
+		m.put("doom", new SpellKeyword("doom", 0.15, 1.0));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
 		return m;
 	}

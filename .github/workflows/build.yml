@@ -86,6 +86,24 @@ jobs:
           fi
           echo "::notice title=Fire Ball recording test::${RESULT#VOICE-RECORDING }"
 
+      - name: Report the 4-spell recording calibration test
+        if: always()
+        run: |
+          XML=build/test-results/test/TEST-com.magearena.voice.VoiceFourSpellsRecordingTest.xml
+          if [ ! -f "$XML" ]; then
+            echo "::warning title=4-spell recording test::Test report missing"
+            exit 0
+          fi
+          {
+            echo "## Voice 4-Spell Recording Test"
+            echo '```'
+            grep -o 'VOICE-4SPELLS.*' "$XML" || echo "(no VOICE-4SPELLS lines emitted)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -o 'VOICE-4SPELLS .*' "$XML" | while IFS= read -r line; do
+            echo "::notice title=4-spell voice::${line#VOICE-4SPELLS }"
+          done
+
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true
 

@@ -104,10 +104,12 @@ public final class AudioPreprocessor {
 			double targetRms = clamp(s.normalizeTargetRms(), 0.02, 0.5);
 			double peakLimited = targetPeak / Math.max(peak, EPS);
 			double rmsLimited = targetRms / Math.max(rms, EPS);
-			double autoGain = Math.min(peakLimited, rmsLimited);
+			// Boost-only AGC: amplify quiet weak-mic speech without attenuating normal/loud speech
+			// (which causes gain pumping inside a single word). Peak clipping is guarded below.
+			double autoGain = Math.max(1.0, Math.min(peakLimited, rmsLimited));
 			targetGain = clamp(autoGain * baseGain, MIN_GAIN, maxGain);
 			// Prevent loud speech from being clipped by enforcing peak headroom after user gain.
-			if (peak * targetGain > targetPeak && peak > EPS) {
+			if (peak * targetGain > MAX_ABS_SAMPLE && peak > EPS) {
 				targetGain = Math.max(MIN_GAIN, Math.min(targetGain, MAX_ABS_SAMPLE / peak));
 			}
 			double alpha = targetGain < smoothedGain ? ATTACK_ALPHA : RELEASE_ALPHA;

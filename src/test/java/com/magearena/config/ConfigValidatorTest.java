@@ -116,9 +116,11 @@ class ConfigValidatorTest {
 			c.voice.spells.get("pixie_dust").boost = 2.0;
 			c.voice.spells.get("polymorph").threshold = 0.25;
 			c.voice.spells.get("polymorph").boost = 2.0;
+			c.voice.spells.get("rock").threshold = 0.35;
+			c.voice.spells.get("rock").boost = 2.0;
 			c.voice.spells.get("doom").threshold = 0.35;
 			c.voice.spells.get("doom").boost = 2.0;
-			assertEquals(6, ConfigValidator.migrateVoice(c).size(), "fire_ball plus 5 weak-mic entries must be logged");
+			assertEquals(7, ConfigValidator.migrateVoice(c).size(), "fire_ball plus 6 weak-mic entries must be logged");
 			assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
 			assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
 			assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "other spells stay as they are");
@@ -140,26 +142,50 @@ class ConfigValidatorTest {
 		c.voice.spells.get("pixie_dust").boost = 2.0;
 		c.voice.spells.get("polymorph").threshold = 0.22; // custom user value must stay untouched
 		c.voice.spells.get("polymorph").boost = 1.8;
+		c.voice.spells.get("rock").threshold = 0.35;
+		c.voice.spells.get("rock").boost = 2.0;
 		c.voice.spells.get("doom").threshold = 0.35;
 		c.voice.spells.get("doom").boost = 2.0;
 
 		List<String> warnings = ConfigValidator.migrateVoice(c);
-		assertEquals(4, warnings.size(), "only the 4 entries still at old defaults should migrate");
+		assertEquals(5, warnings.size(), "only the 5 entries still at old defaults should migrate");
 		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, c.voice.voiceDefaultsVersion);
 		assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
-		assertEquals(0.18, c.voice.spells.get("worm_hole").threshold, 1e-6);
-		assertEquals(1.2, c.voice.spells.get("worm_hole").boost, 1e-6);
-		assertEquals(0.24, c.voice.spells.get("worm_hole_exit").threshold, 1e-6);
-		assertEquals(1.3, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
+		assertEquals(0.12, c.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("worm_hole").boost, 1e-6);
+		assertEquals(0.15, c.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
 		assertEquals(0.17, c.voice.spells.get("pixie_dust").threshold, 1e-6);
 		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
-		assertEquals(0.24, c.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(1.3, c.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.16, c.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("rock").boost, 1e-6);
+		assertEquals(0.15, c.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
 		assertEquals(1.8, c.voice.spells.get("polymorph").boost, 1e-6, "custom user boost must be kept");
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "unrelated spells stay untouched");
 		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6, "unrelated spells stay untouched");
+
+		// A v2 config migrates only untouched v2/old defaults to v3.
+		MageArenaConfig v2 = new MageArenaConfig();
+		v2.voice.voiceDefaultsVersion = 2;
+		v2.voice.spells.get("worm_hole").threshold = 0.18;
+		v2.voice.spells.get("worm_hole").boost = 1.2;
+		v2.voice.spells.get("worm_hole_exit").threshold = 0.24;
+		v2.voice.spells.get("worm_hole_exit").boost = 1.3;
+		v2.voice.spells.get("polymorph").threshold = 0.17;
+		v2.voice.spells.get("polymorph").boost = 1.2;
+		v2.voice.spells.get("rock").threshold = 0.35;
+		v2.voice.spells.get("rock").boost = 2.0;
+		v2.voice.spells.get("doom").threshold = 0.24;
+		v2.voice.spells.get("doom").boost = 1.3;
+		assertEquals(5, ConfigValidator.migrateVoice(v2).size());
+		assertEquals(0.12, v2.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(0.15, v2.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(0.10, v2.voice.spells.get("polymorph").threshold, 1e-6);
+		assertEquals(0.16, v2.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.15, v2.voice.spells.get("doom").threshold, 1e-6);
 	}
 
 	@Test
