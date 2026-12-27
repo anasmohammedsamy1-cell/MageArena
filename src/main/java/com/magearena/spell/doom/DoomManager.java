@@ -212,6 +212,22 @@ public final class DoomManager {
 				}
 				boolean rockProtected = RockManager.isNearActivePillar(world, entity.position(), ROCK_RESIST_MARGIN);
 
+				// Snapshot velocity before hurtServer so vanilla damage knockback (away from caster or random)
+				// never cancels or reverses DOOM's inward black-hole pull.
+				Vec3 preDamageVel = entity.getDeltaMovement();
+
+				// Friendly fire is intentional (players still respect the PvP game rule).
+				boolean tookDamage = false;
+				if (SpellRules.mayDamage(world, entity)) {
+					float dmg = (float) DoomMath.effectiveAmount(zone.damagePerPulse, rockProtected, cfg.rockResistance);
+					if (dmg > 0.0F) {
+						tookDamage = entity.hurtServer(world, darkSource, dmg);
+					}
+				}
+				if (!entity.isAlive()) {
+					continue;
+				}
+
 				// Pull toward vortex center, clamped across overlapping DOOM zones this tick.
 				Vec3 entityMid = entity.position().add(0.0, entity.getBbHeight() * 0.4, 0.0);
 				Vec3 toCenter = zone.center.subtract(entityMid);
@@ -222,7 +238,8 @@ public final class DoomManager {
 					double clamped = DoomMath.clampPullBudget(rawPull, used, cfg.maxPullSpeedPerPulse);
 					if (clamped > 1.0e-4) {
 						Vec3 push = toCenter.scale(clamped / dist);
-						entity.setDeltaMovement(entity.getDeltaMovement().add(push));
+						Vec3 baseVel = tookDamage ? preDamageVel : entity.getDeltaMovement();
+						entity.setDeltaMovement(baseVel.add(push));
 						entity.syncVelocity = true;
 						appliedPullThisTick.put(entity.getUUID(), used + clamped);
 						if (trailsSent < maxTrails) {
@@ -233,14 +250,10 @@ public final class DoomManager {
 							FxSync.sendDoomPullTrail(world, zone.spellLevel, entityMid, zone.center);
 						}
 					}
-				}
-
-				// Friendly fire is intentional (players still respect the PvP game rule).
-				if (SpellRules.mayDamage(world, entity)) {
-					float dmg = (float) DoomMath.effectiveAmount(zone.damagePerPulse, rockProtected, cfg.rockResistance);
-					if (dmg > 0.0F) {
-						entity.hurtServer(world, darkSource, dmg);
-					}
+				} else if (tookDamage) {
+					// Keep entities already at the vortex core from being knocked outward by damage knockback.
+					entity.setDeltaMovement(preDamageVel);
+					entity.syncVelocity = true;
 				}
 			}
 
