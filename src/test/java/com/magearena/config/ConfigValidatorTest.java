@@ -152,24 +152,25 @@ class ConfigValidatorTest {
 		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, c.voice.voiceDefaultsVersion);
 		assertEquals(0.15, c.voice.spells.get("fire_ball").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("fire_ball").boost, 1e-6);
-		assertEquals(0.12, c.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(0.09, c.voice.spells.get("worm_hole").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("worm_hole").boost, 1e-6);
-		assertEquals(0.15, c.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(0.09, c.voice.spells.get("worm_hole_exit").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
 		assertEquals(0.17, c.voice.spells.get("pixie_dust").threshold, 1e-6);
 		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
 		assertEquals(0.16, c.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("rock").boost, 1e-6);
-		assertEquals(0.15, c.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(1.0, c.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.20, c.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.5, c.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
 		assertEquals(1.8, c.voice.spells.get("polymorph").boost, 1e-6, "custom user boost must be kept");
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "unrelated spells stay untouched");
 		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6, "unrelated spells stay untouched");
 
-		// A v2 config migrates only untouched v2/old defaults to v3.
+		// A v2 config migrates untouched v2/old defaults directly to v4.
 		MageArenaConfig v2 = new MageArenaConfig();
 		v2.voice.voiceDefaultsVersion = 2;
+		v2.voice.normalizeTargetRms = 0.14;
 		v2.voice.spells.get("worm_hole").threshold = 0.18;
 		v2.voice.spells.get("worm_hole").boost = 1.2;
 		v2.voice.spells.get("worm_hole_exit").threshold = 0.24;
@@ -180,12 +181,35 @@ class ConfigValidatorTest {
 		v2.voice.spells.get("rock").boost = 2.0;
 		v2.voice.spells.get("doom").threshold = 0.24;
 		v2.voice.spells.get("doom").boost = 1.3;
-		assertEquals(5, ConfigValidator.migrateVoice(v2).size());
-		assertEquals(0.12, v2.voice.spells.get("worm_hole").threshold, 1e-6);
-		assertEquals(0.15, v2.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(6, ConfigValidator.migrateVoice(v2).size());
+		assertEquals(0.08, v2.voice.normalizeTargetRms, 1e-6);
+		assertEquals(0.09, v2.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(0.09, v2.voice.spells.get("worm_hole_exit").threshold, 1e-6);
 		assertEquals(0.10, v2.voice.spells.get("polymorph").threshold, 1e-6);
 		assertEquals(0.16, v2.voice.spells.get("rock").threshold, 1e-6);
-		assertEquals(0.15, v2.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.20, v2.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.5, v2.voice.spells.get("doom").boost, 1e-6);
+
+		// A v3 config migrates untouched v3 defaults to v4 while keeping custom entries.
+		MageArenaConfig v3 = new MageArenaConfig();
+		v3.voice.voiceDefaultsVersion = 3;
+		v3.voice.normalizeTargetRms = 0.14;
+		v3.voice.spells.get("worm_hole").threshold = 0.12;
+		v3.voice.spells.get("worm_hole").boost = 1.0;
+		v3.voice.spells.get("worm_hole_exit").threshold = 0.15;
+		v3.voice.spells.get("worm_hole_exit").boost = 1.0;
+		v3.voice.spells.get("doom").threshold = 0.15;
+		v3.voice.spells.get("doom").boost = 1.0;
+		v3.voice.spells.get("rock").threshold = 0.21; // custom
+		v3.voice.spells.get("rock").boost = 1.4;
+		assertEquals(4, ConfigValidator.migrateVoice(v3).size());
+		assertEquals(0.08, v3.voice.normalizeTargetRms, 1e-6);
+		assertEquals(0.09, v3.voice.spells.get("worm_hole").threshold, 1e-6);
+		assertEquals(0.09, v3.voice.spells.get("worm_hole_exit").threshold, 1e-6);
+		assertEquals(0.20, v3.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.5, v3.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.21, v3.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.4, v3.voice.spells.get("rock").boost, 1e-6);
 	}
 
 	@Test

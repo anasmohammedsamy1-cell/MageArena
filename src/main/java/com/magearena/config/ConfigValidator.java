@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 3;
+	static final int VOICE_DEFAULTS_VERSION = 4;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 
@@ -81,6 +81,17 @@ public final class ConfigValidator {
 			migrateKeywordIfDefault(c.voice.spells, defaults, "polymorph", 0.17, 1.2, warnings);
 			migrateKeywordIfDefault(c.voice.spells, defaults, "rock", 0.35, 2.0, warnings);
 			migrateKeywordIfDefault(c.voice.spells, defaults, "doom", 0.24, 1.3, warnings);
+		}
+		if (fromVersion < 4) {
+			if (Math.abs(c.voice.normalizeTargetRms - 0.14) < 1e-6) {
+				warnings.add("voice.normalizeTargetRms updated from 0.14 to 0.08 to preserve normal-volume consonants while boosting quiet mics");
+				c.voice.normalizeTargetRms = 0.08;
+			}
+			if (c.voice.spells != null) {
+				migrateKeywordIfDefault(c.voice.spells, defaults, "worm_hole", 0.12, 1.0, warnings);
+				migrateKeywordIfDefault(c.voice.spells, defaults, "worm_hole_exit", 0.15, 1.0, warnings);
+				migrateKeywordIfDefault(c.voice.spells, defaults, "doom", 0.15, 1.0, warnings);
+			}
 		}
 		return warnings;
 	}

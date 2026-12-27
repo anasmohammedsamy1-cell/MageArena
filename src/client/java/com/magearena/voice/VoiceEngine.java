@@ -240,7 +240,8 @@ public final class VoiceEngine {
 		// Empty keywords file: keywords are per stream (checked in the offline harness, see CONTEXT.md).
 		KeywordSpotterConfig kc = KeywordSpotterConfig.builder()
 				.setOnlineModelConfig(mc)
-						.setKeywordsFile(models.emptyKeywords().toString())
+				.setKeywordsFile(models.emptyKeywords().toString())
+				.setMaxActivePaths(SpeechPipeline.MAX_ACTIVE_PATHS)
 				.build();
 		return new KeywordSpotter(kc);
 	}

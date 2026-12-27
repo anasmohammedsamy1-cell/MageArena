@@ -1075,5 +1075,21 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - *Verified locally:* Python static audit on all modified/created Java files (balanced delimiters, zero banned MC 26.4.1 APIs), WAV fixture presence/format, and boost-only AGC envelope check on all 4 recordings plus `fire_ball_normal_mic.wav`.
   - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, GigaSpeech 3.3M model, Silero VAD, or `.git` remote in this container):* Java compilation, `ConfigValidatorTest`, `AudioPreprocessorTest`, `FireBallRecordingTest`, `VoiceFourSpellsRecordingTest` exact `X/5` scores, and `S09SpellsGameTests`. Push to GitHub Actions to verify.
 
+## Post-S09 Fix — 4-Spell Voice Calibration v4 (CI ASR & Beam Sweep)
+- **Root causes proven by CI `VOICE-4SPELLS-ASR` / `VOICE-4SPELLS-SWEEP`:**
+  - `doom`: GigaSpeech 3.3M decoded **5/5 raw** takes as `▁DO` (dropping final `-m`); `▁DO OM` alone topped out at `2/5` (`boost=0.5`).
+  - `worm_hole`: full-stream greedy ASR decoded `"hole"` as its exact homophone **`whole` (`▁WHO LE`)** 3/5 times and `"worm"` as `warm`/`warner`/`warmer`.
+  - `polymorph`: default `maxActivePaths=4` pruned valid keyword paths; increasing to **`8`** lifted raw recall from `3/5 → 4/5` (`boost=1.0`, `t=0.03..0.12`), and lowering `normalizeTargetRms` from `0.14 → 0.08` fixed live distortion (`polymorph 2/5 → 3/5`, `worm_hole 0/5 → 2/5 w3/h4` even before aliases).
+  - `rock`: already passed **`4/5 live` / `3/5 raw`** with zero false positives — left unchanged.
+- **Changes (v4):**
+  - `tools/voice/phrases.tsv`: added `worm_hole	warm`, `worm_hole_exit	whole`, `polymorph	poly morph`, and `doom	do` (CI regenerates `keywords.tsv` via `generate_keywords.py`; `KeywordTable.ids().size()` stays `17`).
+  - `SpeechPipeline.MAX_ACTIVE_PATHS = 8`, applied in both `SpeechPipeline.create(...)` and `VoiceEngine.buildSpotter()` (method signature `setMaxActivePaths([int])` verified via CI reflection probe).
+  - `AudioPreprocessor.Settings.defaults()` & `MageArenaConfig.Voice.normalizeTargetRms`: `0.14 → 0.08`.
+  - `MageArenaConfig.defaultSpells()` & `ConfigValidator.migrateVoice` (`VOICE_DEFAULTS_VERSION` `3 → 4`): `doom` `0.15/1.0 → 0.20/0.5` (stricter threshold for high-confidence `▁DO`), `worm_hole` `0.12/1.0 → 0.09/1.0`, `worm_hole_exit` `0.15/1.0 → 0.09/1.0`; migrates untouched v3 defaults and `normalizeTargetRms=0.14` while preserving custom values, `fire_ball`, `pixie_dust`, `polymorph`, and `rock`.
+  - Streamlined `VoiceFourSpellsRecordingTest` to test the real v4 defaults + `SpeechPipeline.MAX_ACTIVE_PATHS` and extended `ConfigValidatorTest` for v3 → v4 migration.
+- **Verification limits (honest):**
+  - Python static audit pending/completed locally; exact `X/5` results for v4 and `FireBallRecordingTest` zero-false-positive check require pushing to GitHub Actions.
+
+
 
 

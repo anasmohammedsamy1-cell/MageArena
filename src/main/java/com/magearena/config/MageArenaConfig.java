@@ -772,8 +772,8 @@ public final class MageArenaConfig {
 		public double noiseFloorRms = 0.012;
 		/** Target peak amplitude during auto-normalization (leaves headroom below the 0.98 clip guard). */
 		public double normalizeTargetPeak = 0.65;
-		/** Target speech RMS during auto-normalization. */
-		public double normalizeTargetRms = 0.14;
+		/** Target speech RMS during auto-normalization (0.08 boosts weak mics without distorting normal speech). */
+		public double normalizeTargetRms = 0.08;
 		/** Removes per-chunk DC offset before VAD and keyword spotting. */
 		public boolean removeDcOffset = true;
 		/** Per-spell keyword settings, keyed by spell id. "worm_hole_exit" is the "hole" word. Boost and threshold are proposals. */
@@ -813,10 +813,10 @@ public final class MageArenaConfig {
 		// Tuned on the user's recording at normal mic distance (CONTEXT.md, "S04 voice tuning"). A higher boost detects less.
 		m.put("fire_ball", new SpellKeyword("fire ball", 0.15, 1.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
-		// Tuned for weak microphones (v3, calibrated against the user's 5x recordings in VoiceFourSpellsRecordingTest):
-		// lower boost detects significantly better on GigaSpeech 3.3M than the old 2.0 default.
-		m.put("worm_hole", new SpellKeyword("worm", 0.12, 1.0));
-		m.put("worm_hole_exit", new SpellKeyword("hole", 0.15, 1.0));
+		// Tuned for weak microphones (v4, calibrated against the user's 5x recordings in VoiceFourSpellsRecordingTest
+		// with maxActivePaths=8, normalizeTargetRms=0.08, and ASR-verified phrase aliases in tools/voice/phrases.tsv).
+		m.put("worm_hole", new SpellKeyword("worm", 0.09, 1.0));
+		m.put("worm_hole_exit", new SpellKeyword("hole", 0.09, 1.0));
 		m.put("magic_missile", new SpellKeyword("magic missile", normal));
 		m.put("pixie_dust", new SpellKeyword("pixie dust", 0.17, 1.2));
 		m.put("polymorph", new SpellKeyword("polymorph", 0.10, 1.0));
@@ -828,7 +828,7 @@ public final class MageArenaConfig {
 		m.put("rock", new SpellKeyword("rock", 0.16, 1.0));
 		m.put("divine_light", new SpellKeyword("divine light", normal));
 		m.put("blink", new SpellKeyword("blink", shortWord));
-		m.put("doom", new SpellKeyword("doom", 0.15, 1.0));
+		m.put("doom", new SpellKeyword("doom", 0.20, 0.5));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
 		return m;
 	}

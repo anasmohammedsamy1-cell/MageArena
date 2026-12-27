@@ -20,6 +20,8 @@ import java.util.List;
  */
 public final class SpeechPipeline implements AutoCloseable {
 	public static final int SAMPLE_RATE = 16_000;
+	/** Beam width for sherpa-onnx KeywordSpotter (default 4 pruned valid polymorph/worm_hole paths in CI). */
+	public static final int MAX_ACTIVE_PATHS = 8;
 	private static final long NEVER = Long.MIN_VALUE;
 
 	private final KeywordSpotter spotter;
@@ -63,6 +65,7 @@ public final class SpeechPipeline implements AutoCloseable {
 		KeywordSpotterConfig kc = KeywordSpotterConfig.builder()
 				.setOnlineModelConfig(mc)
 				.setKeywordsFile(m.emptyKeywords().toString())
+				.setMaxActivePaths(MAX_ACTIVE_PATHS)
 				.build();
 		KeywordSpotter spotter = new KeywordSpotter(kc);
 		try {

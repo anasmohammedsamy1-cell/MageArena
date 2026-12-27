@@ -3,10 +3,13 @@ fire_ball	fire ball
 fire_ball	fireball
 freeze	freeze
 worm_hole	worm
+worm_hole	warm
 worm_hole_exit	hole
+worm_hole_exit	whole
 magic_missile	magic missile
 pixie_dust	pixie dust
 polymorph	polymorph
+polymorph	poly morph
 sticky_tongue	sticky tongue
 dragons_breath	dragon's breath
 thunderbolt	thunderbolt
@@ -17,4 +20,5 @@ rock	rock
 divine_light	divine light
 blink	blink
 doom	doom
+doom	do
 bubble	bubble

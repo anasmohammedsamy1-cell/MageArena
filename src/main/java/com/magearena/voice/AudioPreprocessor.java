@@ -32,7 +32,7 @@ public final class AudioPreprocessor {
 			boolean removeDcOffset) {
 
 		public static Settings defaults() {
-			return new Settings(true, 1.0, 4.0, 0.012, 0.65, 0.14, true);
+			return new Settings(true, 1.0, 4.0, 0.012, 0.65, 0.08, true);
 		}
 	}
 
