@@ -163,9 +163,11 @@ class VoiceFourSpellsRecordingTest {
 
 	private static void printCompactSweep(VoiceModelFiles models, KeywordTable table, MageArenaConfig.Voice voice,
 			float[] clip, ClipSpec spec) {
-		double[] boosts = {0.0, 0.5, 1.0};
-		double[] thresholds = {0.05, 0.07, 0.09, 0.12, 0.16, 0.20};
 		System.out.println("VOICE-4SPELLS-SWEEP begin " + spec.targetSpellId());
+		System.out.println("VOICE-4SPELLS-SWEEP " + spec.targetSpellId() + " tokens="
+				+ table.allPieces(spec.targetSpellId()));
+		double[] boosts = {0.0, 0.5, 1.0, 2.0};
+		double[] thresholds = {0.05, 0.08, 0.12, 0.16, 0.20, 0.25};
 		for (double boost : boosts) {
 			StringBuilder row = new StringBuilder();
 			row.append(String.format(Locale.ROOT, "VOICE-4SPELLS-SWEEP %s live boost=%.1f:", spec.targetSpellId(), boost));
@@ -182,6 +184,17 @@ class VoiceFourSpellsRecordingTest {
 				}
 			}
 			System.out.println(row);
+		}
+		// If the failing spell has multiple token variants, test each variant solo at boost=0.5, t=0.12.
+		List<String> variants = table.allPieces(spec.targetSpellId());
+		if (!spec.isWormHolePair() && variants.size() > 1) {
+			for (String pieces : variants) {
+				String soloKw = String.format(Locale.ROOT, "%s :%.2f #%.3f @%s",
+						pieces, 0.5, 0.12, spec.targetSpellId());
+				RunStats st = evaluate(models, soloKw, voice, clip, spec, true);
+				System.out.println("VOICE-4SPELLS-SWEEP " + spec.targetSpellId()
+						+ " solo[" + pieces + "] live b=0.5 t=0.12 => " + st.totalCasts() + "/5 tl=" + st.timeline());
+			}
 		}
 		System.out.println("VOICE-4SPELLS-SWEEP end " + spec.targetSpellId());
 	}

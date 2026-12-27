@@ -1087,8 +1087,16 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - `AudioPreprocessor.Settings.defaults()` & `MageArenaConfig.Voice.normalizeTargetRms`: `0.14 → 0.08`.
   - `MageArenaConfig.defaultSpells()` & `ConfigValidator.migrateVoice` (`VOICE_DEFAULTS_VERSION` `3 → 4`): `doom` `0.15/1.0 → 0.20/0.5` (stricter threshold for high-confidence `▁DO`), `worm_hole` `0.12/1.0 → 0.09/1.0`, `worm_hole_exit` `0.15/1.0 → 0.09/1.0`; migrates untouched v3 defaults and `normalizeTargetRms=0.14` while preserving custom values, `fire_ball`, `pixie_dust`, `polymorph`, and `rock`.
   - Streamlined `VoiceFourSpellsRecordingTest` to test the real v4 defaults + `SpeechPipeline.MAX_ACTIVE_PATHS` and extended `ConfigValidatorTest` for v3 → v4 migration.
-- **Verification limits (honest):**
-  - Python static audit pending/completed locally; exact `X/5` results for v4 and `FireBallRecordingTest` zero-false-positive check require pushing to GitHub Actions.
+- **CI results for v4 (3/4 passing):**
+  - `polymorph`: **`live=4/5`, `raw=4/5`** (passes; 1 harmless `worm_hole_exit` at `3.8s` without `worm` armed).
+  - `rock`: **`live=3/5`**, `raw=2/5` (passes).
+  - `worm_hole`: **`live=3/5 (worm=4, hole=4)`, `raw=3/5 (worm=4, hole=4)`** (passes).
+  - `doom`: `live=1/5`, `raw=1/5` (`timeline=[2.1s:doom]`) — repeated 1-syllable `doom` takes (0.60–0.70 s gaps < 0.85 s effective VAD hangover) kept one `OnlineStream` open; `spotter.reset(stream)` did not clear Zipformer `left-64` encoder context, and `getKeyword()` was only checked after the `while (spotter.isReady(stream))` loop.
+- **Follow-up fix:**
+  - `SpeechPipeline.accept` & `VoiceEngine.loop`: check `getKeyword()` inside `while (spotter.isReady(stream))`, close the `OnlineStream` + clear `PreRollBuffer` on hit (skipping `preRoll.write` for the hit chunk) so repeated short words get a fresh encoder context.
+  - `.github/workflows/build.yml`: added `|| true` to the `VOICE-4SPELLS` notice `grep` loop so zero matches cannot fail the reporting step under `pipefail`.
+  - `VoiceFourSpellsRecordingTest.printCompactSweep`: prints bundled token rows and solo-variant scores only when a word misses `< 3/5`.
+
 
 
 

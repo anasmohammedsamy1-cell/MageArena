@@ -102,7 +102,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           grep -o 'VOICE-4SPELLS .*' "$XML" | while IFS= read -r line; do
             echo "::notice title=4-spell voice::${line#VOICE-4SPELLS }"
-          done
+          done || true
 
       - name: Build release-mode check (verify DevBuildFlags.DEV_TOOLS = false compiles)
         run: gradle compileClientJava --no-daemon -Pmagearena.release=true

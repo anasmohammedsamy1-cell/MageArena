@@ -185,26 +185,35 @@ public final class VoiceEngine {
 					stream.acceptWaveform(before, SAMPLE_RATE);
 				}
 			}
+			boolean hit = false;
 			if (active) {
 				state = State.HEARING;
 				stream.acceptWaveform(samples, SAMPLE_RATE);
 				while (spotter.isReady(stream)) {
 					spotter.decode(stream);
-				}
-				KeywordSpotterResult result = spotter.getResult(stream);
-				String id = result.getKeyword();
-				if (id != null && !id.isEmpty()) {
-					onKeyword.accept(id);
-					spotter.reset(stream);
-					VoiceRouter.RouteResult routed = router.route(id, now);
-					onRoute.accept(routed);
-					routed.spellId().ifPresent(onSpell);
+					KeywordSpotterResult result = spotter.getResult(stream);
+					String id = result.getKeyword();
+					if (id != null && !id.isEmpty()) {
+						onKeyword.accept(id);
+						// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
+						// context does not suppress repeated short spells like "doom ... doom ... doom".
+						closeStream(stream);
+						stream = null;
+						preRoll.clear();
+						hit = true;
+						VoiceRouter.RouteResult routed = router.route(id, now);
+						onRoute.accept(routed);
+						routed.spellId().ifPresent(onSpell);
+						break;
+					}
 				}
 			} else if (stream != null) {
 				closeStream(stream);
 				stream = null;
 			}
-			preRoll.write(samples); // last, so the block that opens a stream is not fed twice
+			if (!hit) {
+				preRoll.write(samples); // last, so the block that opens a stream is not fed twice
+			}
 		}
 		if (mic != null) {
 			mic.close();

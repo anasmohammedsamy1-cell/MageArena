@@ -104,6 +104,7 @@ public final class SpeechPipeline implements AutoCloseable {
 		boolean active = lastSpeechAt != NEVER && nowMillis - lastSpeechAt <= hangoverMs;
 		speechActive = active;
 		List<String> hits = new ArrayList<>();
+		boolean hit = false;
 		if (active) {
 			if (stream == null) {
 				stream = spotter.createStream(keywords);
@@ -115,16 +116,23 @@ public final class SpeechPipeline implements AutoCloseable {
 			stream.acceptWaveform(samples, SAMPLE_RATE);
 			while (spotter.isReady(stream)) {
 				spotter.decode(stream);
-			}
-			String id = spotter.getResult(stream).getKeyword();
-			if (id != null && !id.isEmpty()) {
-				spotter.reset(stream);
-				hits.add(id);
+				String id = spotter.getResult(stream).getKeyword();
+				if (id != null && !id.isEmpty()) {
+					// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
+					// context does not suppress repeated short spells like "doom ... doom ... doom".
+					closeStream();
+					preRoll.clear();
+					hits.add(id);
+					hit = true;
+					break;
+				}
 			}
 		} else {
 			closeStream();
 		}
-		preRoll.write(samples); // last, so the block that opens a stream is not fed twice
+		if (!hit) {
+			preRoll.write(samples); // last, so the block that opens a stream is not fed twice
+		}
 		return hits;
 	}
 
