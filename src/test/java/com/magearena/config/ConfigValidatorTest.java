@@ -158,8 +158,8 @@ class ConfigValidatorTest {
 		assertEquals(1.0, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
 		assertEquals(0.17, c.voice.spells.get("pixie_dust").threshold, 1e-6);
 		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
-		assertEquals(0.16, c.voice.spells.get("rock").threshold, 1e-6);
-		assertEquals(1.0, c.voice.spells.get("rock").boost, 1e-6);
+		assertEquals(0.10, c.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.5, c.voice.spells.get("rock").boost, 1e-6);
 		assertEquals(0.20, c.voice.spells.get("doom").threshold, 1e-6);
 		assertEquals(0.5, c.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
@@ -167,7 +167,7 @@ class ConfigValidatorTest {
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "unrelated spells stay untouched");
 		assertEquals(2.0, c.voice.spells.get("magic_missile").boost, 1e-6, "unrelated spells stay untouched");
 
-		// A v2 config migrates untouched v2/old defaults directly to v4.
+		// A v2 config migrates untouched v2/old defaults directly to v5.
 		MageArenaConfig v2 = new MageArenaConfig();
 		v2.voice.voiceDefaultsVersion = 2;
 		v2.voice.normalizeTargetRms = 0.14;
@@ -186,11 +186,12 @@ class ConfigValidatorTest {
 		assertEquals(0.09, v2.voice.spells.get("worm_hole").threshold, 1e-6);
 		assertEquals(0.09, v2.voice.spells.get("worm_hole_exit").threshold, 1e-6);
 		assertEquals(0.10, v2.voice.spells.get("polymorph").threshold, 1e-6);
-		assertEquals(0.16, v2.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.10, v2.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.5, v2.voice.spells.get("rock").boost, 1e-6);
 		assertEquals(0.20, v2.voice.spells.get("doom").threshold, 1e-6);
 		assertEquals(0.5, v2.voice.spells.get("doom").boost, 1e-6);
 
-		// A v3 config migrates untouched v3 defaults to v4 while keeping custom entries.
+		// A v3 config migrates untouched v3 defaults to v5 while keeping custom entries.
 		MageArenaConfig v3 = new MageArenaConfig();
 		v3.voice.voiceDefaultsVersion = 3;
 		v3.voice.normalizeTargetRms = 0.14;
@@ -210,6 +211,15 @@ class ConfigValidatorTest {
 		assertEquals(0.5, v3.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.21, v3.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.4, v3.voice.spells.get("rock").boost, 1e-6);
+
+		// A v4 config migrates untouched rock (0.16/1.0) to v5 (0.10/0.5).
+		MageArenaConfig v4 = new MageArenaConfig();
+		v4.voice.voiceDefaultsVersion = 4;
+		v4.voice.spells.get("rock").threshold = 0.16;
+		v4.voice.spells.get("rock").boost = 1.0;
+		assertEquals(1, ConfigValidator.migrateVoice(v4).size());
+		assertEquals(0.10, v4.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.5, v4.voice.spells.get("rock").boost, 1e-6);
 	}
 
 	@Test

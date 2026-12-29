@@ -118,12 +118,18 @@ public final class SpeechPipeline implements AutoCloseable {
 				spotter.decode(stream);
 				String id = spotter.getResult(stream).getKeyword();
 				if (id != null && !id.isEmpty()) {
-					// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
-					// context does not suppress repeated short spells like "doom ... doom ... doom".
-					closeStream();
-					preRoll.clear();
+					if (VoiceRouter.WORM.equals(id)) {
+						// Keep encoder context warm across the two-word "worm" -> "hole" pair so the
+						// follow-up "hole" spoken immediately after "worm" is not clipped.
+						spotter.reset(stream);
+					} else {
+						// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
+						// context does not suppress repeated short spells like "doom ... doom ... doom".
+						closeStream();
+						preRoll.clear();
+						hit = true;
+					}
 					hits.add(id);
-					hit = true;
 					break;
 				}
 			}

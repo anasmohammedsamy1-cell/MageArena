@@ -1096,6 +1096,15 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - `SpeechPipeline.accept` & `VoiceEngine.loop`: check `getKeyword()` inside `while (spotter.isReady(stream))`, close the `OnlineStream` + clear `PreRollBuffer` on hit (skipping `preRoll.write` for the hit chunk) so repeated short words get a fresh encoder context.
   - `.github/workflows/build.yml`: added `|| true` to the `VOICE-4SPELLS` notice `grep` loop so zero matches cannot fail the reporting step under `pipefail`.
   - `VoiceFourSpellsRecordingTest.printCompactSweep`: prints bundled token rows and solo-variant scores only when a word misses `< 3/5`.
+- **CI result with `closeStream()` on hit (`227/228` tests passed; `FireBallRecordingTest` green):**
+  - `doom`: jumped **`1/5 → 4/5` live** (`[2.1s, 3.3s, 5.7s, 7.2s]`, `0` false positives).
+  - `polymorph`: **`3/5` live, `3/5` raw** (`0` false positives).
+  - `rock`: dropped `3/5 → 1/5` at `0.16/1.0`, while sweep proved a flat **`3/5` plateau at `boost=0.5, t=0.05..0.12`**.
+  - `worm_hole`: dropped `3/5 → 2/5` (`w=4, h=2`) because closing the stream on `"worm"` (`9.2s`) wiped context right before `"hole"` (`9.35s`).
+- **v5 final adjustment:**
+  - `SpeechPipeline` & `VoiceEngine`: keep `spotter.reset(stream)` when `VoiceRouter.WORM` fires so the follow-up `"hole"` retains encoder context; close stream + clear `preRoll` on every completed spell hit.
+  - `MageArenaConfig` & `ConfigValidator` (`VOICE_DEFAULTS_VERSION` `4 → 5`): `rock` `0.16/1.0 → 0.10/0.5`.
+
 
 
 

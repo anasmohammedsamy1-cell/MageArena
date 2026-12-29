@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 4;
+	static final int VOICE_DEFAULTS_VERSION = 5;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 
@@ -92,6 +92,9 @@ public final class ConfigValidator {
 				migrateKeywordIfDefault(c.voice.spells, defaults, "worm_hole_exit", 0.15, 1.0, warnings);
 				migrateKeywordIfDefault(c.voice.spells, defaults, "doom", 0.15, 1.0, warnings);
 			}
+		}
+		if (fromVersion < 5 && c.voice.spells != null) {
+			migrateKeywordIfDefault(c.voice.spells, defaults, "rock", 0.16, 1.0, warnings);
 		}
 		return warnings;
 	}

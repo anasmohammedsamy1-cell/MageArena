@@ -195,12 +195,17 @@ public final class VoiceEngine {
 					String id = result.getKeyword();
 					if (id != null && !id.isEmpty()) {
 						onKeyword.accept(id);
-						// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
-						// context does not suppress repeated short spells like "doom ... doom ... doom".
-						closeStream(stream);
-						stream = null;
-						preRoll.clear();
-						hit = true;
+						if (VoiceRouter.WORM.equals(id)) {
+							// Keep encoder context warm across the two-word "worm" -> "hole" pair.
+							spotter.reset(stream);
+						} else {
+							// Close the stream (not just reset decoder) so the Zipformer encoder's left-64
+							// context does not suppress repeated short spells like "doom ... doom ... doom".
+							closeStream(stream);
+							stream = null;
+							preRoll.clear();
+							hit = true;
+						}
 						VoiceRouter.RouteResult routed = router.route(id, now);
 						onRoute.accept(routed);
 						routed.spellId().ifPresent(onSpell);
