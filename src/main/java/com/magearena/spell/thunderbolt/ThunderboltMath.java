@@ -30,6 +30,19 @@ public final class ThunderboltMath {
 		return (float) Math.max(0.0, baseDamage * mult);
 	}
 
+	/** Effective magic_lightning damage per strike honoring Thunderbolt's optional L2/L3 overrides and global cap. */
+	public static float damagePerStrike(MageArenaConfig.Thunderbolt cfg, SpellLevel level,
+			MageArenaConfig.Levels levels, double cap) {
+		double override = switch (level) {
+			case I -> -1.0;
+			case II -> cfg.damageMultLevel2;
+			case III -> cfg.damageMultLevel3;
+		};
+		double rawMult = override >= 0.0 ? override : LevelMultipliers.forLevel(level, levels).damage();
+		double mult = LevelMultipliers.cappedDamage(rawMult, cap);
+		return (float) Math.max(0.0, cfg.baseDamage * mult);
+	}
+
 	/** Effective target raycast range scaled by level area multiplier (clamped safely). */
 	public static double targetRange(SpellLevel level, MageArenaConfig.Thunderbolt cfg, MageArenaConfig.Levels levels) {
 		double areaMult = LevelMultipliers.forLevel(level, levels).area();

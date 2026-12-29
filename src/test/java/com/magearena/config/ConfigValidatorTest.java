@@ -262,6 +262,50 @@ class ConfigValidatorTest {
 		assertEquals(3.0, current.voice.spells.get("fire_ball").boost, 1e-6);
 	}
 
+	@Test
+	void balanceDefaultsMigrationAndClamping() {
+		MageArenaConfig old = new MageArenaConfig();
+		old.balanceDefaultsVersion = 0;
+		old.spells.doom.cooldownSeconds = 60.0;
+		old.spells.doom.damagePerSecond = 6.0;
+		old.spells.freeze.baseDamage = 4.0;
+		List<String> migrated = ConfigValidator.migrateBalance(old);
+		assertEquals(3, migrated.size());
+		assertEquals(ConfigValidator.BALANCE_DEFAULTS_VERSION, old.balanceDefaultsVersion);
+		assertEquals(50.0, old.spells.doom.cooldownSeconds, 1e-6);
+		assertEquals(7.0, old.spells.doom.damagePerSecond, 1e-6);
+		assertEquals(5.0, old.spells.freeze.baseDamage, 1e-6);
+		// v5 voice defaults remain untouched.
+		assertEquals(0.20, old.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.5, old.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.10, old.voice.spells.get("rock").threshold, 1e-6);
+
+		// Player-customized values are never overwritten by balance migration.
+		MageArenaConfig custom = new MageArenaConfig();
+		custom.balanceDefaultsVersion = 0;
+		custom.spells.doom.cooldownSeconds = 42.0;
+		custom.spells.doom.damagePerSecond = 9.0;
+		custom.spells.freeze.baseDamage = 6.5;
+		assertTrue(ConfigValidator.migrateBalance(custom).isEmpty());
+		assertEquals(42.0, custom.spells.doom.cooldownSeconds, 1e-6);
+		assertEquals(9.0, custom.spells.doom.damagePerSecond, 1e-6);
+		assertEquals(6.5, custom.spells.freeze.baseDamage, 1e-6);
+
+		// Clamping of new override and visual scale fields.
+		MageArenaConfig bad = new MageArenaConfig();
+		bad.fx.fireballLevel3CoreScale = 9.0;
+		bad.spells.fireBall.manaCostLevel3 = 999;
+		bad.spells.darkBlast.manaCostLevel3 = -5;
+		bad.spells.magicMissile.damageMultLevel2 = 9.0;
+		bad.spells.thunderbolt.damageMultLevel3 = Double.NaN;
+		ConfigValidator.sanitize(bad);
+		assertEquals(1.5, bad.fx.fireballLevel3CoreScale, 1e-6);
+		assertEquals(200, bad.spells.fireBall.manaCostLevel3);
+		assertEquals(-1, bad.spells.darkBlast.manaCostLevel3);
+		assertEquals(4.0, bad.spells.magicMissile.damageMultLevel2, 1e-6);
+		assertEquals(-1.0, bad.spells.thunderbolt.damageMultLevel3, 1e-6);
+	}
+
 	private static MageArenaConfig withFireBallVoice(double threshold, double boost) {
 		MageArenaConfig c = new MageArenaConfig();
 		c.voice.spells.get("fire_ball").threshold = threshold;

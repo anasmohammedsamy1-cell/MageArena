@@ -217,8 +217,8 @@ public final class WormHoleManager {
 
 		double durationSec = WormHoleMath.durationSeconds(spellLevel, wCfg.durationLevel1, wCfg.durationLevel2, wCfg.durationLevel3);
 		int durationTicks = WormHoleMath.secondsToTicks(durationSec);
-		LevelMultipliers mult = LevelMultipliers.forLevel(SpellLevel.ofNumber(spellLevel), rootCfg.spells.levels);
-		long cooldownTicks = CooldownMath.cooldownTicks(wCfg.cooldownSeconds, mult.cooldown(), rootCfg.combat.cooldownMultiplierFloor);
+		long cooldownTicks = com.magearena.spell.SpellBalance.cooldownTicks(
+				WormHoleSpell.ID, wCfg.cooldownSeconds, SpellLevel.ofNumber(spellLevel), rootCfg);
 
 		PortalPair pair = new PortalPair(
 				caster.getUUID(),

@@ -184,8 +184,8 @@ public class S09SpellsGameTests {
 		RockManager.clear();
 		try {
 			ServerPlayer caster = casterWith(h, Map.of(DoomSpell.ID, 3), 4.5, 4.5, 0.0F);
-			// Verify actual CastService cooldown reduction never drops below 50% (60s * 0.5 = 600 ticks).
-			// DOOM III costs 90 * 1.5 = 135 mana, above default baseMax (100) before Arcane Rank armor exists.
+			// Verify actual CastService cooldown reduction never drops below 50% (50s * 0.5 = 500 ticks).
+			// DOOM III costs 115 mana (override), above default baseMax (100) before Arcane Rank armor exists.
 			int prevBaseMax = ConfigManager.get().mana.baseMax;
 			double prevLevel3Cd = ConfigManager.get().spells.levels.cooldownLevel3;
 			try {
@@ -195,7 +195,7 @@ public class S09SpellsGameTests {
 				CastResult res = CastService.tryCast(caster, DoomSpell.ID, CastSource.VOICE);
 				h.assertTrue(res == CastResult.SUCCESS, "DOOM III cast must succeed; got " + res);
 				long cd = CastService.remainingCooldownTicks(caster, DoomSpell.ID);
-				h.assertTrue(cd >= 600L, "DOOM cooldown must respect hard 50% cap (>= 600 ticks); got " + cd);
+				h.assertTrue(cd >= 500L, "DOOM cooldown must respect hard 50% cap (>= 500 ticks); got " + cd);
 			} finally {
 				ConfigManager.get().mana.baseMax = prevBaseMax;
 				ConfigManager.get().spells.levels.cooldownLevel3 = prevLevel3Cd;

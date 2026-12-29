@@ -1105,6 +1105,27 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - `SpeechPipeline` & `VoiceEngine`: keep `spotter.reset(stream)` when `VoiceRouter.WORM` fires so the follow-up `"hole"` retains encoder context; close stream + clear `preRoll` on every completed spell hit.
   - `MageArenaConfig` & `ConfigValidator` (`VOICE_DEFAULTS_VERSION` `4 → 5`): `rock` `0.16/1.0 → 0.10/0.5`.
 
+## Dedicated Balance Pass — Full Spell Balance Overhaul (v1)
+- **Scope:** Rebalanced all 16 spells across levels I/II/III using **spell-specific overrides** (`-1` falls back to global multipliers) without changing global `spells.levels`, voice `v5` defaults, or DOOM's tick-0 pull fix.
+- **Key changes:**
+  - Added pure single-source-of-truth helper `src/main/java/com/magearena/spell/SpellBalance.java` (zero `net.minecraft` imports) enforcing hard caps (`mana <= 200`, `dmgMult <= 4.0`, `cdFloor >= 0.5`, `explosionPower <= 16`).
+  - **DOOM:** `cooldownSeconds` `60.0 → 50.0` (L1 `50s`, L2 `50s`, L3 `40s`, 50% hard floor `25s = 500t`), `manaCostLevel2 = 100` (was `113`), `manaCostLevel3 = 115` (was `135`), `damagePerSecond` `6.0 → 7.0` (`35 / 52.5 / 70 HP` over 5s).
+  - **Fire Ball:** added spell-specific `manaCostLevel3 = 26` (was `30`; L1=`20`, L2=`25`, CD=`5/5/4s`, explosion/crater/damage/collision unchanged). Added visual-only `fx.fireballLevel3CoreScale = 0.82` applied **strictly** to `FireBallManager` Level III `coreDisplay` (`2.15F × 0.82 = 1.763F`); L1 (`0.80F`), L2 (`1.20F`), rings (`2.75F`), and `FireBallVisualClient` particles remain untouched.
+  - **Magic Missile:** added `damageMultLevel2 = 1.15`, `damageMultLevel3 = 1.25` (`6.0 / 11.5 / 17.5 HP` total) to curb count×damage double-scaling.
+  - **Thunderbolt:** added `damageMultLevel2 = 1.15`, `damageMultLevel3 = 1.25` (`20 / 23 / 25` per strike, `20 / 46 / 75` max overlap) via new `ThunderboltMath.damagePerStrike(cfg, ...)` overload (legacy 4-arg overload kept backwards compatible).
+  - **Dark Blast:** added `manaCostLevel2 = 95`, `manaCostLevel3 = 105` (was `100 / 120`).
+  - **Divine Light:** added `manaCostLevel2 = 60`, `manaCostLevel3 = 70` (was `63 / 75`).
+  - **Freeze:** `baseDamage` `4.0 → 5.0` (`5.0 / 7.5 / 10.0 HP`).
+  - **Config migration:** added `balanceDefaultsVersion = 0` (`ConfigValidator.BALANCE_DEFAULTS_VERSION = 1`) and `ConfigValidator.migrateBalance` (migrates exact prior defaults while preserving custom values and voice v5). All new tunables clamped in `ConfigValidator` and registered in `ConfigManager.TUNABLES`.
+  - **Dev command:** added OP command `/mage balance_report [spell_id]` in `MageCommands.java` with `en_us.json` translation keys only (`ar_eg.json` untouched).
+  - **Docs:** created `docs/balance/BASELINE.md`, `docs/balance/NEW_BALANCE.md`, and `docs/checklists/BALANCE-OVERHAUL.md`.
+  - **Tests:** added `src/test/java/com/magearena/spell/SpellBalanceTest.java`; updated `DoomMathTest.java`, `ConfigValidatorTest.java`, `S04FireBallGameTests.java` (L3 Fire Ball `74` mana left), and `S09SpellsGameTests.java` (DOOM 50% cap `>= 500L` ticks).
+- **Files added:** `SpellBalance.java`, `SpellBalanceTest.java`, `docs/balance/BASELINE.md`, `docs/balance/NEW_BALANCE.md`, `docs/checklists/BALANCE-OVERHAUL.md`.
+- **Files modified:** `MageArenaConfig.java`, `ConfigValidator.java`, `ConfigManager.java`, `CastService.java`, `WormHoleManager.java`, `MagicMissileSpell.java`, `ThunderboltMath.java`, `ThunderboltManager.java`, `FireBallManager.java`, `MageCommands.java`, `en_us.json`, `DoomMathTest.java`, `ConfigValidatorTest.java`, `S04FireBallGameTests.java`, `S09SpellsGameTests.java`, `CONTEXT.md`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit across all modified/added Java files (balanced delimiters, zero banned MC 26.4.1 APIs, pure helper isolation, tunable registration parity), JSON validation of `en_us.json`, math reproduction of all tables.
+  - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* `./gradlew build`, JUnit tests, GameTests, release jar / SHA-256 hash, and human in-game playtest. Push to GitHub Actions CI to build and verify.
+
 
 
 

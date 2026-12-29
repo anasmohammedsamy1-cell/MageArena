@@ -139,6 +139,14 @@ public final class MageCommands {
 					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 					.then(Commands.argument("index", IntegerArgument.integer(1, 5))
 							.executes(ctx -> tpToFlag(ctx, IntegerArgument.getInteger(ctx, "index")))));
+			var balanceReport = Commands.literal("balance_report")
+					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+					.executes(MageCommands::balanceReportAll);
+			for (Spell spell : SpellRegistry.all()) {
+				String id = spell.id();
+				balanceReport.then(Commands.literal(id).executes(ctx -> balanceReportOne(ctx, id)));
+			}
+			mage.then(balanceReport);
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -396,5 +404,52 @@ public final class MageCommands {
 					flagIndex, String.valueOf(ex.getMessage())));
 			return 0;
 		}
+	}
+
+	/** Dev-only OP command: prints effective runtime balance stats for all 16 spells across levels I/II/III. */
+	private static int balanceReportAll(CommandContext<CommandSourceStack> ctx) {
+		var cfg = ConfigManager.get();
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.header",
+				cfg.mana.baseMax, cfg.mana.cap, cfg.combat.damageMultiplierCap, cfg.combat.cooldownMultiplierFloor), false);
+		for (Spell spell : SpellRegistry.all()) {
+			String id = spell.id();
+			var s1 = com.magearena.spell.SpellBalance.effectiveStats(id, SpellLevel.I, cfg);
+			var s2 = com.magearena.spell.SpellBalance.effectiveStats(id, SpellLevel.II, cfg);
+			var s3 = com.magearena.spell.SpellBalance.effectiveStats(id, SpellLevel.III, cfg);
+			Component name = Component.translatable("mage_arena.spell." + id + ".name");
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.summary",
+					name,
+					s1.manaCost(), String.format(java.util.Locale.ROOT, "%.1f", s1.cooldownSeconds()),
+					s2.manaCost(), String.format(java.util.Locale.ROOT, "%.1f", s2.cooldownSeconds()),
+					s3.manaCost(), String.format(java.util.Locale.ROOT, "%.1f", s3.cooldownSeconds())), false);
+		}
+		return SpellRegistry.all().size();
+	}
+
+	/** Dev-only OP command: prints detailed level I/II/III effective stats and visual scale info for one spell. */
+	private static int balanceReportOne(CommandContext<CommandSourceStack> ctx, String spellId) {
+		var cfg = ConfigManager.get();
+		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.detail_header", name, spellId), false);
+		for (SpellLevel lv : new SpellLevel[]{SpellLevel.I, SpellLevel.II, SpellLevel.III}) {
+			var s = com.magearena.spell.SpellBalance.effectiveStats(spellId, lv, cfg);
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.detail_row",
+					Component.translatable("mage_arena.spell.level." + lv.number()),
+					s.manaCost(),
+					String.format(java.util.Locale.ROOT, "%.1f", s.cooldownSeconds()),
+					s.cooldownTicks(),
+					String.format(java.util.Locale.ROOT, "%.2f", s.damageMultiplier()),
+					s.effectSummary()), false);
+		}
+		if ("fire_ball".equals(spellId)) {
+			float l3Core = com.magearena.spell.SpellBalance.fireBallCoreScale(3, cfg.fx.fireballLevel3CoreScale)
+					* (float) cfg.fx.fireballScale;
+			float l3Ring = com.magearena.spell.SpellBalance.fireBallRingScale((float) cfg.fx.fireballScale);
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.fireball_scale",
+					String.format(java.util.Locale.ROOT, "%.2f", cfg.fx.fireballLevel3CoreScale),
+					String.format(java.util.Locale.ROOT, "%.3f", l3Core),
+					String.format(java.util.Locale.ROOT, "%.2f", l3Ring)), false);
+		}
+		return 1;
 	}
 }

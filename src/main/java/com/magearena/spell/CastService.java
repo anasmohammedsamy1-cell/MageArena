@@ -73,10 +73,9 @@ public final class CastService {
 		}
 
 		MageArenaConfig cfg = ConfigManager.get();
-		LevelMultipliers mult = LevelMultipliers.forLevel(level, cfg.spells.levels);
 
 		// 2. Mana (fizzle: no cooldown consumed)
-		int cost = ManaMath.manaCost(spell.baseManaCost(), mult.mana());
+		int cost = SpellBalance.manaCost(spellId, spell.baseManaCost(), level, cfg);
 		int mana = PlayerMana.mana(player);
 		if (!ManaMath.canAfford(mana, cost)) {
 			fizzle(player, spell, name, mana, cost);
@@ -98,8 +97,7 @@ public final class CastService {
 
 		// Commit: spend mana, start cooldown (unless spell manages its own expiry cooldown), run the effect
 		PlayerMana.setMana(player, mana - cost);
-		long cooldownTicks = CooldownMath.cooldownTicks(spell.baseCooldownSeconds(), mult.cooldown(),
-				cfg.combat.cooldownMultiplierFloor);
+		long cooldownTicks = SpellBalance.cooldownTicks(spellId, spell.baseCooldownSeconds(), level, cfg);
 		if (!spell.managesOwnCooldown()) {
 			COOLDOWNS.start(player.getUUID(), spellId, nowTick, cooldownTicks);
 		}

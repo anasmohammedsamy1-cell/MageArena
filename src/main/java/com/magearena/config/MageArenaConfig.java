@@ -12,6 +12,8 @@ import java.util.Map;
  */
 public final class MageArenaConfig {
 	public int schemaVersion = 1;
+	/** Version of spell balance defaults (1 = full balance overhaul). Older files migrate untouched defaults safely. */
+	public int balanceDefaultsVersion = 0;
 
 	public Accessibility accessibility = new Accessibility();
 	public Mana mana = new Mana();
@@ -97,8 +99,12 @@ public final class MageArenaConfig {
 		public int missilesLevel1 = 3;
 		public int missilesLevel2 = 5;
 		public int missilesLevel3 = 7;
-		/** Direct damage per missile at level I, in HP (spec 05: 2 HP each). Level multipliers apply per missile. */
+		/** Direct damage per missile at level I, in HP (spec 05: 2 HP each). */
 		public double missileDamage = 2.0;
+		/** Optional Level II damage multiplier override (-1 = use global spells.levels.damageLevel2). */
+		public double damageMultLevel2 = 1.15;
+		/** Optional Level III damage multiplier override (-1 = use global spells.levels.damageLevel3). */
+		public double damageMultLevel3 = 1.25;
 		/** Auto-target range in blocks (human decision: 24). The player does not aim. */
 		public double targetRange = 24.0;
 		/** Maximum turn toward the target per tick, in degrees. Proposal. */
@@ -140,6 +146,8 @@ public final class MageArenaConfig {
 	public static final class FireBall {
 		/** Base mana cost (spec 05: 20). */
 		public int manaCost = 20;
+		/** Optional Level III mana cost override (-1 = use global spells.levels.manaLevel3). */
+		public int manaCostLevel3 = 26;
 		/** Base cooldown in seconds (spec 05: 5; level III x0.8 = 4.0 s). */
 		public double cooldownSeconds = 5.0;
 		/** Direct hit damage at level I, in HP (spec 05: 16 HP, x level multiplier). */
@@ -197,8 +205,8 @@ public final class MageArenaConfig {
 		public int manaCost = 25;
 		/** Base cooldown in seconds (spec 05: 8). */
 		public double cooldownSeconds = 8.0;
-		/** Base damage at level I, in HP (spec 05: 4). */
-		public double baseDamage = 4.0;
+		/** Base damage at level I, in HP (balance overhaul: 5.0; spec 05 baseline: 4). */
+		public double baseDamage = 5.0;
 		/** Maximum raycast range in blocks. Proposal. */
 		public double rayRange = 32.0;
 		/** Frozen duration in seconds per level (spec 05: 4 / 5 / 6 s). */
@@ -372,6 +380,10 @@ public final class MageArenaConfig {
 		public double cooldownSeconds = 20.0;
 		/** Base magic_lightning damage per strike at level I, in HP (spec 05.2: ~20 HP). */
 		public double baseDamage = 20.0;
+		/** Optional Level II damage multiplier override (-1 = use global spells.levels.damageLevel2). */
+		public double damageMultLevel2 = 1.15;
+		/** Optional Level III damage multiplier override (-1 = use global spells.levels.damageLevel3). */
+		public double damageMultLevel3 = 1.25;
 		/** Maximum target raycast range in blocks. Proposal. */
 		public double targetRange = 36.0;
 		/** Strike damage/conversion radius in blocks (matches vanilla lightning reach ~3). */
@@ -400,6 +412,10 @@ public final class MageArenaConfig {
 	public static final class DarkBlast {
 		/** Base mana cost when bound (spec 05.2: 80). */
 		public int manaCost = 80;
+		/** Optional Level II mana cost override (-1 = use global spells.levels.manaLevel2). */
+		public int manaCostLevel2 = 95;
+		/** Optional Level III mana cost override (-1 = use global spells.levels.manaLevel3). */
+		public int manaCostLevel3 = 105;
 		/** Base cooldown in seconds when bound (spec 05.2: 25). */
 		public double cooldownSeconds = 25.0;
 		/** Base magic_dark damage at level I, in HP (spec 05.2: ~30 HP). */
@@ -480,6 +496,10 @@ public final class MageArenaConfig {
 	public static final class DivineLight {
 		/** Base mana cost (spec 05.2: 50). */
 		public int manaCost = 50;
+		/** Optional Level II mana cost override (-1 = use global spells.levels.manaLevel2). */
+		public int manaCostLevel2 = 60;
+		/** Optional Level III mana cost override (-1 = use global spells.levels.manaLevel3). */
+		public int manaCostLevel3 = 70;
 		/** Base cooldown in seconds (spec 05.2: 40). */
 		public double cooldownSeconds = 40.0;
 		/** Health restored to every non-undead living entity inside the beam (spec 05.2: 12 HP). */
@@ -528,8 +548,12 @@ public final class MageArenaConfig {
 	public static final class Doom {
 		/** Base mana cost (spec 05.2: 90). */
 		public int manaCost = 90;
-		/** Base cooldown in seconds (spec 05.2: 60). */
-		public double cooldownSeconds = 60.0;
+		/** Optional Level II mana cost override (-1 = use global spells.levels.manaLevel2). */
+		public int manaCostLevel2 = 100;
+		/** Optional Level III mana cost override (-1 = use global spells.levels.manaLevel3). */
+		public int manaCostLevel3 = 115;
+		/** Base cooldown in seconds (balance overhaul: 50; spec 05.2 baseline: 60). */
+		public double cooldownSeconds = 50.0;
 		/** Black-hole duration in seconds (spec 05.2: 5). */
 		public double durationSeconds = 5.0;
 		/** Pull/damage radius at level I (blocks). */
@@ -538,8 +562,8 @@ public final class MageArenaConfig {
 		public double radiusLevel2 = 8.0;
 		/** Pull/damage radius at level III (blocks). */
 		public double radiusLevel3 = 10.5;
-		/** Base damage per second at level I (friendly fire intentional). */
-		public double damagePerSecond = 6.0;
+		/** Base damage per second at level I (friendly fire intentional; balance overhaul: 7.0). */
+		public double damagePerSecond = 7.0;
 		/** Inward pull velocity impulse per pulse at level I. */
 		public double pullStrengthLevel1 = 0.22;
 		/** Inward pull velocity impulse per pulse at level II. */
@@ -640,6 +664,8 @@ public final class MageArenaConfig {
 		public double particleSize = 0.5;
 		/** Scale multiplier for the visible Fire Ball core orb (scaled per level). */
 		public double fireballScale = 1.0;
+		/** Visual-only scale multiplier applied strictly to the Level III Fire Ball core orb (leaves rings/VFX/hitboxes unchanged). */
+		public double fireballLevel3CoreScale = 0.82;
 		/** Dynamic MC light block level emitted by flying Fire Ball projectiles (air only). */
 		public int projectileLightLevel = 12;
 		/** Separate cap on active projectile dynamic light blocks (independent of tempBlockCapPerCast). */

@@ -245,7 +245,7 @@ public class S04FireBallGameTests {
 
 		ServerPlayer p3 = caster(h, 3, 1.5, 1.5, 0f);
 		h.assertTrue(CastService.tryCast(p3, FB, CastSource.DEV_CHAT) == CastResult.SUCCESS, "L3 cast must succeed");
-		h.assertTrue(PlayerMana.mana(p3) == 70, "L3 Fire Ball costs 30 mana, had " + PlayerMana.mana(p3));
+		h.assertTrue(PlayerMana.mana(p3) == 74, "L3 Fire Ball costs 26 mana, had " + PlayerMana.mana(p3));
 		h.assertTrue(CastService.remainingCooldownTicks(p3, FB) == 80, "L3 Fire Ball cooldown must be 80 ticks (x0.8)");
 		h.succeed();
 	}

@@ -214,7 +214,7 @@ public final class ThunderboltManager {
 		AABB box = AABB.ofSize(strikeVec, r * 2.0, r * 2.0 + 2.0, r * 2.0);
 		List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box);
 		Set<UUID> skipDamage = new HashSet<>();
-		float damage = ThunderboltMath.damagePerStrike(tb.baseDamage, spellLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap);
+		float damage = ThunderboltMath.damagePerStrike(tb, spellLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap);
 		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_LIGHTNING, caster);
 
 		// 1. Trigger authentic vanilla thunderHit conversions (Creeper -> charged, Villager -> Witch, Pig -> Zombified Piglin).

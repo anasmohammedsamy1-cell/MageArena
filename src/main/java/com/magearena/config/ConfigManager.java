@@ -111,6 +111,7 @@ public final class ConfigManager {
 			List<String> warnings = new java.util.ArrayList<>(ConfigValidator.migrateBook(parsed));
 			warnings.addAll(ConfigValidator.migrateVoice(parsed));
 			warnings.addAll(ConfigValidator.migratePixieDust(parsed));
+			warnings.addAll(ConfigValidator.migrateBalance(parsed));
 			boolean migrated = !warnings.isEmpty();
 			warnings.addAll(ConfigValidator.sanitize(parsed));
 			warnings.forEach(w -> MageArena.LOGGER.warn("Config: {}", w));
@@ -122,6 +123,7 @@ public final class ConfigManager {
 		config.fx.book.bookDefaultsVersion = ConfigValidator.BOOK_DEFAULTS_VERSION;
 		config.voice.voiceDefaultsVersion = ConfigValidator.VOICE_DEFAULTS_VERSION;
 		config.spells.pixieDust.pixieDefaultsVersion = ConfigValidator.PIXIE_DEFAULTS_VERSION;
+		config.balanceDefaultsVersion = ConfigValidator.BALANCE_DEFAULTS_VERSION;
 		Files.createDirectories(path.getParent());
 		try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 			GSON.toJson(config, w);
@@ -154,6 +156,10 @@ public final class ConfigManager {
 				defaults.spells.magicMissile.missilesLevel3, () -> get().spells.magicMissile.missilesLevel3);
 		TUNABLES.register("spells.magicMissile.missileDamage", "Magic Missile damage per missile at level I (HP)",
 				defaults.spells.magicMissile.missileDamage, () -> get().spells.magicMissile.missileDamage);
+		TUNABLES.register("spells.magicMissile.damageMultLevel2", "Magic Missile Level II damage multiplier override (-1 = global)",
+				defaults.spells.magicMissile.damageMultLevel2, () -> get().spells.magicMissile.damageMultLevel2);
+		TUNABLES.register("spells.magicMissile.damageMultLevel3", "Magic Missile Level III damage multiplier override (-1 = global)",
+				defaults.spells.magicMissile.damageMultLevel3, () -> get().spells.magicMissile.damageMultLevel3);
 		TUNABLES.register("spells.magicMissile.targetRange", "Magic Missile auto-target range (blocks)",
 				defaults.spells.magicMissile.targetRange, () -> get().spells.magicMissile.targetRange);
 		TUNABLES.register("spells.magicMissile.turnRate", "Magic Missile turn rate toward target (degrees per tick)",
@@ -656,6 +662,26 @@ public final class ConfigManager {
 				defaults.fx.particleSize, () -> get().fx.particleSize);
 		TUNABLES.register("fx.fireballScale", "Visible Fire Ball core orb scale multiplier",
 				defaults.fx.fireballScale, () -> get().fx.fireballScale);
+		TUNABLES.register("fx.fireballLevel3CoreScale", "Visual-only scale multiplier for Level III Fire Ball core orb",
+				defaults.fx.fireballLevel3CoreScale, () -> get().fx.fireballLevel3CoreScale);
+		TUNABLES.register("spells.fireBall.manaCostLevel3", "Fire Ball Level III mana cost override (-1 = global)",
+				defaults.spells.fireBall.manaCostLevel3, () -> get().spells.fireBall.manaCostLevel3);
+		TUNABLES.register("spells.thunderbolt.damageMultLevel2", "Thunderbolt Level II damage multiplier override (-1 = global)",
+				defaults.spells.thunderbolt.damageMultLevel2, () -> get().spells.thunderbolt.damageMultLevel2);
+		TUNABLES.register("spells.thunderbolt.damageMultLevel3", "Thunderbolt Level III damage multiplier override (-1 = global)",
+				defaults.spells.thunderbolt.damageMultLevel3, () -> get().spells.thunderbolt.damageMultLevel3);
+		TUNABLES.register("spells.darkBlast.manaCostLevel2", "Dark Blast Level II mana cost override (-1 = global)",
+				defaults.spells.darkBlast.manaCostLevel2, () -> get().spells.darkBlast.manaCostLevel2);
+		TUNABLES.register("spells.darkBlast.manaCostLevel3", "Dark Blast Level III mana cost override (-1 = global)",
+				defaults.spells.darkBlast.manaCostLevel3, () -> get().spells.darkBlast.manaCostLevel3);
+		TUNABLES.register("spells.divineLight.manaCostLevel2", "Divine Light Level II mana cost override (-1 = global)",
+				defaults.spells.divineLight.manaCostLevel2, () -> get().spells.divineLight.manaCostLevel2);
+		TUNABLES.register("spells.divineLight.manaCostLevel3", "Divine Light Level III mana cost override (-1 = global)",
+				defaults.spells.divineLight.manaCostLevel3, () -> get().spells.divineLight.manaCostLevel3);
+		TUNABLES.register("spells.doom.manaCostLevel2", "DOOM Level II mana cost override (-1 = global)",
+				defaults.spells.doom.manaCostLevel2, () -> get().spells.doom.manaCostLevel2);
+		TUNABLES.register("spells.doom.manaCostLevel3", "DOOM Level III mana cost override (-1 = global)",
+				defaults.spells.doom.manaCostLevel3, () -> get().spells.doom.manaCostLevel3);
 		TUNABLES.register("fx.projectileLightLevel", "Flying Fire Ball dynamic light level (0..15, air only)",
 				defaults.fx.projectileLightLevel, () -> get().fx.projectileLightLevel);
 		TUNABLES.register("fx.projectileLightCap", "Max active projectile dynamic light blocks",

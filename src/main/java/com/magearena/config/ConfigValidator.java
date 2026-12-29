@@ -14,6 +14,8 @@ public final class ConfigValidator {
 	static final int VOICE_DEFAULTS_VERSION = 5;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
+	/** Version of spell balance defaults, stored at root as {@code balanceDefaultsVersion}. */
+	static final int BALANCE_DEFAULTS_VERSION = 1;
 
 	private ConfigValidator() {
 	}
@@ -133,6 +135,35 @@ public final class ConfigValidator {
 		return warnings;
 	}
 
+	/**
+	 * Migrates untouched pre-overhaul spell balance defaults to v1 without altering player-customized values
+	 * or voice calibration defaults. Only for configs read from disk.
+	 */
+	public static List<String> migrateBalance(MageArenaConfig c) {
+		List<String> warnings = new ArrayList<>();
+		if (c.balanceDefaultsVersion >= BALANCE_DEFAULTS_VERSION) {
+			return warnings;
+		}
+		if (c.spells != null) {
+			if (c.spells.doom != null) {
+				if (Math.abs(c.spells.doom.cooldownSeconds - 60.0) < 1e-6) {
+					warnings.add("spells.doom.cooldownSeconds updated from 60.0 to 50.0 (balance overhaul v1)");
+					c.spells.doom.cooldownSeconds = 50.0;
+				}
+				if (Math.abs(c.spells.doom.damagePerSecond - 6.0) < 1e-6) {
+					warnings.add("spells.doom.damagePerSecond updated from 6.0 to 7.0 (balance overhaul v1)");
+					c.spells.doom.damagePerSecond = 7.0;
+				}
+			}
+			if (c.spells.freeze != null && Math.abs(c.spells.freeze.baseDamage - 4.0) < 1e-6) {
+				warnings.add("spells.freeze.baseDamage updated from 4.0 to 5.0 (balance overhaul v1)");
+				c.spells.freeze.baseDamage = 5.0;
+			}
+		}
+		c.balanceDefaultsVersion = BALANCE_DEFAULTS_VERSION;
+		return warnings;
+	}
+
 	public static List<String> sanitize(MageArenaConfig c) {
 		List<String> warnings = new ArrayList<>();
 		if (c.schemaVersion != 1) {
@@ -232,6 +263,8 @@ public final class ConfigValidator {
 		mm.missilesLevel2 = clampInt("spells.magicMissile.missilesLevel2", mm.missilesLevel2, 1, 32, warnings);
 		mm.missilesLevel3 = clampInt("spells.magicMissile.missilesLevel3", mm.missilesLevel3, 1, 32, warnings);
 		mm.missileDamage = clampDouble("spells.magicMissile.missileDamage", mm.missileDamage, 0.0, 40.0, warnings);
+		mm.damageMultLevel2 = clampOverrideDouble("spells.magicMissile.damageMultLevel2", mm.damageMultLevel2, 0.0, 4.0, warnings);
+		mm.damageMultLevel3 = clampOverrideDouble("spells.magicMissile.damageMultLevel3", mm.damageMultLevel3, 0.0, 4.0, warnings);
 		mm.targetRange = clampDouble("spells.magicMissile.targetRange", mm.targetRange, 1.0, 64.0, warnings);
 		mm.turnRate = clampDouble("spells.magicMissile.turnRate", mm.turnRate, 1.0, 180.0, warnings);
 		mm.retargetInterval = clampInt("spells.magicMissile.retargetInterval", mm.retargetInterval, 1, 200, warnings);
@@ -246,6 +279,7 @@ public final class ConfigValidator {
 
 		MageArenaConfig.FireBall fb = c.spells.fireBall;
 		fb.manaCost = clampInt("spells.fireBall.manaCost", fb.manaCost, 0, 200, warnings);
+		fb.manaCostLevel3 = clampOverrideInt("spells.fireBall.manaCostLevel3", fb.manaCostLevel3, 0, 200, warnings);
 		fb.cooldownSeconds = clampDouble("spells.fireBall.cooldownSeconds", fb.cooldownSeconds, 0.0, 600.0, warnings);
 		fb.directDamage = clampDouble("spells.fireBall.directDamage", fb.directDamage, 0.0, 200.0, warnings);
 		fb.burnSeconds = clampInt("spells.fireBall.burnSeconds", fb.burnSeconds, 0, 60, warnings);
@@ -371,6 +405,8 @@ public final class ConfigValidator {
 		tb.manaCost = clampInt("spells.thunderbolt.manaCost", tb.manaCost, 0, 200, warnings);
 		tb.cooldownSeconds = clampDouble("spells.thunderbolt.cooldownSeconds", tb.cooldownSeconds, 0.0, 600.0, warnings);
 		tb.baseDamage = clampDouble("spells.thunderbolt.baseDamage", tb.baseDamage, 0.0, 100.0, warnings);
+		tb.damageMultLevel2 = clampOverrideDouble("spells.thunderbolt.damageMultLevel2", tb.damageMultLevel2, 0.0, 4.0, warnings);
+		tb.damageMultLevel3 = clampOverrideDouble("spells.thunderbolt.damageMultLevel3", tb.damageMultLevel3, 0.0, 4.0, warnings);
 		tb.targetRange = clampDouble("spells.thunderbolt.targetRange", tb.targetRange, 4.0, 96.0, warnings);
 		tb.strikeRadius = clampDouble("spells.thunderbolt.strikeRadius", tb.strikeRadius, 1.0, 10.0, warnings);
 		tb.thawRadius = clampDouble("spells.thunderbolt.thawRadius", tb.thawRadius, 0.5, 16.0, warnings);
@@ -386,6 +422,8 @@ public final class ConfigValidator {
 
 		MageArenaConfig.DarkBlast dbl = c.spells.darkBlast;
 		dbl.manaCost = clampInt("spells.darkBlast.manaCost", dbl.manaCost, 0, 200, warnings);
+		dbl.manaCostLevel2 = clampOverrideInt("spells.darkBlast.manaCostLevel2", dbl.manaCostLevel2, 0, 200, warnings);
+		dbl.manaCostLevel3 = clampOverrideInt("spells.darkBlast.manaCostLevel3", dbl.manaCostLevel3, 0, 200, warnings);
 		dbl.cooldownSeconds = clampDouble("spells.darkBlast.cooldownSeconds", dbl.cooldownSeconds, 0.0, 600.0, warnings);
 		dbl.baseDamage = clampDouble("spells.darkBlast.baseDamage", dbl.baseDamage, 0.0, 120.0, warnings);
 		dbl.range = clampDouble("spells.darkBlast.range", dbl.range, 4.0, 64.0, warnings);
@@ -429,6 +467,8 @@ public final class ConfigValidator {
 
 		MageArenaConfig.DivineLight dl = c.spells.divineLight;
 		dl.manaCost = clampInt("spells.divineLight.manaCost", dl.manaCost, 0, 200, warnings);
+		dl.manaCostLevel2 = clampOverrideInt("spells.divineLight.manaCostLevel2", dl.manaCostLevel2, 0, 200, warnings);
+		dl.manaCostLevel3 = clampOverrideInt("spells.divineLight.manaCostLevel3", dl.manaCostLevel3, 0, 200, warnings);
 		dl.cooldownSeconds = clampDouble("spells.divineLight.cooldownSeconds", dl.cooldownSeconds, 0.0, 600.0, warnings);
 		dl.healAmount = clampDouble("spells.divineLight.healAmount", dl.healAmount, 0.0, 100.0, warnings);
 		dl.radiusLevel1 = clampDouble("spells.divineLight.radiusLevel1", dl.radiusLevel1, 1.0, 24.0, warnings);
@@ -453,6 +493,8 @@ public final class ConfigValidator {
 
 		MageArenaConfig.Doom dm = c.spells.doom;
 		dm.manaCost = clampInt("spells.doom.manaCost", dm.manaCost, 0, 200, warnings);
+		dm.manaCostLevel2 = clampOverrideInt("spells.doom.manaCostLevel2", dm.manaCostLevel2, 0, 200, warnings);
+		dm.manaCostLevel3 = clampOverrideInt("spells.doom.manaCostLevel3", dm.manaCostLevel3, 0, 200, warnings);
 		dm.cooldownSeconds = clampDouble("spells.doom.cooldownSeconds", dm.cooldownSeconds, 0.0, 600.0, warnings);
 		dm.durationSeconds = clampDouble("spells.doom.durationSeconds", dm.durationSeconds, 1.0, 30.0, warnings);
 		dm.radiusLevel1 = clampDouble("spells.doom.radiusLevel1", dm.radiusLevel1, 2.0, 24.0, warnings);
@@ -501,6 +543,7 @@ public final class ConfigValidator {
 		c.fx.particleBudgetLevel1 = clampInt("fx.particleBudgetLevel1", c.fx.particleBudgetLevel1, 0, 5000, warnings);
 		c.fx.particleSize = clampDouble("fx.particleSize", c.fx.particleSize, 0.05, 4.0, warnings);
 		c.fx.fireballScale = clampDouble("fx.fireballScale", c.fx.fireballScale, 0.2, 4.0, warnings);
+		c.fx.fireballLevel3CoreScale = clampDouble("fx.fireballLevel3CoreScale", c.fx.fireballLevel3CoreScale, 0.4, 1.5, warnings);
 		c.fx.projectileLightLevel = clampInt("fx.projectileLightLevel", c.fx.projectileLightLevel, 0, 15, warnings);
 		c.fx.projectileLightCap = clampInt("fx.projectileLightCap", c.fx.projectileLightCap, 0, 512, warnings);
 		c.fx.explosionShakeMaxDistance = clampDouble("fx.explosionShakeMaxDistance", c.fx.explosionShakeMaxDistance, 1.0, 128.0, warnings);
@@ -625,5 +668,29 @@ public final class ConfigValidator {
 			return clamped;
 		}
 		return value;
+	}
+
+	/** Clamps an optional integer override where {@code -1} means "use global multiplier". */
+	static int clampOverrideInt(String key, int value, int min, int max, List<String> warnings) {
+		if (value == -1) {
+			return -1;
+		}
+		if (value < 0) {
+			warnings.add(key + "=" + value + " invalid negative override; using -1 (global multiplier)");
+			return -1;
+		}
+		return clampInt(key, value, min, max, warnings);
+	}
+
+	/** Clamps an optional double override where {@code -1.0} means "use global multiplier". */
+	static double clampOverrideDouble(String key, double value, double min, double max, List<String> warnings) {
+		if (value == -1.0) {
+			return -1.0;
+		}
+		if (Double.isNaN(value) || value < 0.0) {
+			warnings.add(key + "=" + value + " invalid override; using -1.0 (global multiplier)");
+			return -1.0;
+		}
+		return clampDouble(key, value, min, max, warnings);
 	}
 }

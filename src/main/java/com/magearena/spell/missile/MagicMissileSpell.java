@@ -48,15 +48,13 @@ public final class MagicMissileSpell implements Spell {
 	public void cast(ServerPlayer caster, SpellLevel level) {
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.MagicMissile mm = cfg.spells.magicMissile;
-		LevelMultipliers mult = LevelMultipliers.forLevel(level, cfg.spells.levels);
-
 		int count = switch (level) {
 			case I -> mm.missilesLevel1;
 			case II -> mm.missilesLevel2;
 			case III -> mm.missilesLevel3;
 		};
-		// Each missile keeps its own damage with the spec 02 level multiplier.
-		float damage = (float) (mm.missileDamage * LevelMultipliers.cappedDamage(mult.damage(), cfg.combat.damageMultiplierCap));
+		// Per-missile damage uses SpellBalance so overrides prevent double-scaling (count x damage) while respecting hard caps.
+		float damage = (float) (mm.missileDamage * com.magearena.spell.SpellBalance.damageMultiplier(ID, level, cfg));
 
 		ServerLevel world = (ServerLevel) caster.level();
 		Vec3 eye = caster.getEyePosition();

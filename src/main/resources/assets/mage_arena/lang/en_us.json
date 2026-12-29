@@ -268,5 +268,10 @@
   "item.mage_arena.torn_page_bubble": "Torn Page: Bubble",
   "mage_arena.spell.worm_hole.armed": "Worm Hole armed — say \"hole\" within %s s.",
   "mage_arena.spell.worm_hole.expired": "Worm Hole window expired — say \"worm\" again.",
-  "mage_arena.voice.hud.worm_armed": "Say \"hole\" (%ss)"
+  "mage_arena.voice.hud.worm_armed": "Say \"hole\" (%ss)",
+  "mage_arena.command.balance.header": "Spell Balance Report (baseMax=%s, cap=%s, dmgCap=x%s, cdFloor=x%s):",
+  "mage_arena.command.balance.summary": "%s — L1: %sm/%ss | L2: %sm/%ss | L3: %sm/%ss",
+  "mage_arena.command.balance.detail_header": "Balance Detail — %s (%s):",
+  "mage_arena.command.balance.detail_row": "  %s: %s mana, %ss (%st) CD, dmg x%s — %s",
+  "mage_arena.command.balance.fireball_scale": "  L3 visual core mult=%s (core=%s, ring=%s unchanged)"
 }

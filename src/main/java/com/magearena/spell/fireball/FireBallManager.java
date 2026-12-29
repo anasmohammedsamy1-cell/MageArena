@@ -231,10 +231,10 @@ public final class FireBallManager {
 	private static void spawnDisplays(FireBall fb, MageArenaConfig rootCfg) {
 		try {
 			float scaleMul = (float) Math.max(0.2, Math.min(4.0, rootCfg.fx.fireballScale));
-			float coreScale = coreScaleForLevel(fb.spellLevel) * scaleMul;
+			float coreScale = coreScaleForLevel(fb.spellLevel, rootCfg.fx.fireballLevel3CoreScale) * scaleMul;
 			fb.coreDisplay = createDisplay(fb.level, FireBallVisualItems.ORB, fb.pos, coreScale, new Quaternionf());
 			if (fb.spellLevel >= 3) {
-				float ringScale = 2.75F * scaleMul;
+				float ringScale = com.magearena.spell.SpellBalance.fireBallRingScale(scaleMul);
 				fb.ringDisplay = createDisplay(fb.level, FireBallVisualItems.RING, fb.pos, ringScale,
 						new Quaternionf().rotationXYZ(0.35F, 0.0F, 0.25F));
 			}
@@ -271,7 +271,7 @@ public final class FireBallManager {
 		if (fb.coreDisplay != null && !fb.coreDisplay.isRemoved()) {
 			fb.coreDisplay.setPos(fb.pos.x, fb.pos.y, fb.pos.z);
 			float pulse = (fb.spellLevel >= 3) ? (1.0F + 0.08F * (float) Math.sin(t * 0.55F)) : 1.0F;
-			float s = coreScaleForLevel(fb.spellLevel) * scaleMul * pulse;
+			float s = coreScaleForLevel(fb.spellLevel, rootCfg.fx.fireballLevel3CoreScale) * scaleMul * pulse;
 			float spinSpeed = (fb.spellLevel >= 3) ? 0.24F : 0.34F;
 			Quaternionf rot = new Quaternionf().rotationXYZ(t * spinSpeed * 0.9F, t * spinSpeed * 1.25F, t * spinSpeed * 0.65F);
 			DisplayInvoker dispInv = (DisplayInvoker) (Object) fb.coreDisplay;
@@ -281,7 +281,7 @@ public final class FireBallManager {
 		}
 		if (fb.ringDisplay != null && !fb.ringDisplay.isRemoved()) {
 			fb.ringDisplay.setPos(fb.pos.x, fb.pos.y, fb.pos.z);
-			float s = 2.75F * scaleMul * (1.0F + 0.05F * (float) Math.cos(t * 0.4F));
+			float s = com.magearena.spell.SpellBalance.fireBallRingScale(scaleMul) * (1.0F + 0.05F * (float) Math.cos(t * 0.4F));
 			Quaternionf ringRot = new Quaternionf().rotationXYZ(0.35F + 0.22F * (float) Math.sin(t * 0.14F),
 					-t * 0.32F, 0.25F + 0.22F * (float) Math.cos(t * 0.14F));
 			DisplayInvoker dispInv = (DisplayInvoker) (Object) fb.ringDisplay;
@@ -306,12 +306,8 @@ public final class FireBallManager {
 		}
 	}
 
-	private static float coreScaleForLevel(int spellLevel) {
-		return switch (Math.max(1, Math.min(3, spellLevel))) {
-			case 1 -> 0.80F;
-			case 2 -> 1.20F;
-			default -> 2.15F;
-		};
+	private static float coreScaleForLevel(int spellLevel, double level3CoreScale) {
+		return com.magearena.spell.SpellBalance.fireBallCoreScale(spellLevel, level3CoreScale);
 	}
 
 	/**

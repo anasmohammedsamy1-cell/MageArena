@@ -20,10 +20,11 @@ class DoomMathTest {
 
 	@Test
 	void cooldownReductionIsStrictlyCappedAtFiftyPercent() {
-		// Even with absurd multiplier 0.1 and floor 0.1, effective cooldown stays >= 50% of 60 s (600 ticks).
+		// Even with absurd multiplier 0.1 and floor 0.1, effective cooldown stays >= 50% of 50 s (500 ticks) and 60 s (600 ticks).
+		assertEquals(500L, DoomMath.effectiveCooldownTicks(50.0, 0.1, 0.1));
+		assertEquals(500L, DoomMath.effectiveCooldownTicks(50.0, 0.5, 0.5));
+		assertEquals(800L, DoomMath.effectiveCooldownTicks(50.0, 0.8, 0.5));
 		assertEquals(600L, DoomMath.effectiveCooldownTicks(60.0, 0.1, 0.1));
-		assertEquals(600L, DoomMath.effectiveCooldownTicks(60.0, 0.5, 0.5));
-		assertEquals(960L, DoomMath.effectiveCooldownTicks(60.0, 0.8, 0.5));
 	}
 
 	@Test
@@ -40,12 +41,14 @@ class DoomMathTest {
 	void doomGameplayDefaultsUnchangedAndVfxKindsRegistered() {
 		MageArenaConfig.Doom cfg = new MageArenaConfig.Doom();
 		assertEquals(90, cfg.manaCost);
-		assertEquals(60.0, cfg.cooldownSeconds, 1.0e-6);
+		assertEquals(100, cfg.manaCostLevel2);
+		assertEquals(115, cfg.manaCostLevel3);
+		assertEquals(50.0, cfg.cooldownSeconds, 1.0e-6);
 		assertEquals(5.0, cfg.durationSeconds, 1.0e-6);
 		assertEquals(6.0, cfg.radiusLevel1, 1.0e-6);
 		assertEquals(8.0, cfg.radiusLevel2, 1.0e-6);
 		assertEquals(10.5, cfg.radiusLevel3, 1.0e-6);
-		assertEquals(6.0, cfg.damagePerSecond, 1.0e-6);
+		assertEquals(7.0, cfg.damagePerSecond, 1.0e-6);
 		assertEquals(0.22, cfg.pullStrengthLevel1, 1.0e-6);
 		assertEquals(0.32, cfg.pullStrengthLevel2, 1.0e-6);
 		assertEquals(0.44, cfg.pullStrengthLevel3, 1.0e-6);
