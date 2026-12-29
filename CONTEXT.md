@@ -1235,5 +1235,10 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Verification limits (honest):**
   - *Verified locally:* Python static audit passed (`0` errors across all 35 Java files, 18/18 `fusion.*` config parity, valid JSONs, `ar_eg.json` untouched, `BALANCE_DEFAULTS_VERSION=1` / `VOICE_DEFAULTS_VERSION=9` preserved, 9/9 `castFused` overrides, unique `FxKind` IDs 0–41, cross-wire check & formula simulation `15/15`).
   - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, display, or `.git` remote in this container):* Java compilation, JUnit execution, GameTests, remapped release jar packaging, SHA-256 verification, and in-game testing.
-  - **External blocker still present:** `src/main/java/com/magearena/world/build` has `0` files (deleted in an earlier snapshot before S10). Restore those files before CI can compile.
+  - **External blocker cleared:** see Post-S10 Compile Fix below (`com.magearena.world.build` restored, 10 files).
 
+## Post-S10 Compile Fix — Restored `com.magearena.world.build`
+- **Root cause:** `src/main/java/com/magearena/world/build` and `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java` were missing from the snapshot (`.gitignore` already anchors `/build/` at the repo root, so `.gitignore` was not the cause).
+- **Restored (10 files):** `Palette.java` (pure), `GeometryMath.java` (pure), `BlockOp.java`, `BuildBuffer.java`, `ProceduralBuilder.java`, `RoomPiece.java`, `ModularLayout.java`, `DeadForestTerraformer.java`, `PlacementScheduler.java`, and `ProceduralBuilderTest.java` (pure JUnit).
+- **Verified locally:** Python static audit passed (`0` errors: balanced delimiters, pure-Java classes free of `net.minecraft`, zero banned MC 26.4.1 APIs, all caller signatures matched across `FlagSiteGenerator`, `TestDungeonBuilder`, `MageCommands`, `MageArena`, `S05WorldGameTests` geometry bounds confirmed with sanctum `endZ = 36 <= 44`, arch `3,1,1,false` clear of entrance gate, `maxBlocksPerPlacementTick` verified in `MageArenaConfig.World`).
+- **Not executed locally:** Java compilation, JUnit/GameTests, and release jar packaging (no JDK 25 / Gradle in this container) — re-run GitHub Actions CI to verify.
