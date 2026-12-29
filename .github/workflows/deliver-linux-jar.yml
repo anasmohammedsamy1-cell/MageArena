@@ -13,6 +13,13 @@ on:
         description: 'Folder name under outputs/deliveries/ to write the jar into'
         required: false
         default: 'linux-jar'
+  # workflow_dispatch only runs for workflow files that already exist on the
+  # default branch, which this one-off file does not (yet). pull_request does
+  # not have that limitation: GitHub reads the workflow file from the PR head
+  # branch for same-repo PRs, so opening a PR from this branch is enough to
+  # run it with this branch's own token permissions.
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
@@ -26,6 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v4
@@ -75,7 +83,7 @@ jobs:
 
       - name: Commit jar into outputs/deliveries on this branch
         run: |
-          DIR="outputs/deliveries/${{ inputs.delivery_dir }}"
+          DIR="outputs/deliveries/${{ inputs.delivery_dir || 'linux-jar' }}"
           mkdir -p "$DIR"
           cp "$JAR_PATH" "$DIR/"
           echo "$JAR_SHA  $(basename "$JAR_PATH")" > "$DIR/SHA256SUMS.txt"
@@ -86,5 +94,5 @@ jobs:
             echo "Nothing to commit (jar already present and unchanged)."
           else
             git commit -m "chore(delivery): add built linux-x64 jar to ${DIR}"
-            git push origin HEAD:${{ github.ref_name }}
+            git push origin HEAD:"${{ github.head_ref || github.ref_name }}"
           fi
