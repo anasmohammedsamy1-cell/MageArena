@@ -274,14 +274,21 @@ public class S09SpellsGameTests {
 			h.assertTrue(RockManager.isNearActivePillar(level, h.absoluteVec(new Vec3(10.5, 2.5, 13.0)), 2.2),
 					"Entity beside Rock pillar must detect pillar protection");
 
-			// Bubble Level III projectile reflection check.
+			// Bubble Level III projectile reflection check (kept inside the loaded 8x8x8 test plot).
 			BubbleManager.clear();
-			ServerPlayer defender = casterWith(h, Map.of(BubbleSpell.ID, 3), 20.5, 4.5, 0.0F);
+			ServerPlayer defender = casterWith(h, Map.of(BubbleSpell.ID, 3), 5.5, 4.5, 0.0F);
 			BubbleManager.activate(defender, SpellLevel.III);
-			var arrow = h.spawn(EntityTypes.ARROW, new Vec3(19.0, 3.0, 4.5));
+			var arrow = h.spawn(EntityTypes.ARROW, new Vec3(4.0, 3.0, 4.5));
 			arrow.setDeltaMovement(0.8, 0.0, 0.0);
 			BubbleManager.tick(level.getServer());
-			h.assertTrue(arrow.getDeltaMovement().x < 0.0, "Bubble III must reflect incoming arrow velocity");
+			h.assertTrue(arrow.getDeltaMovement().x < 0.0,
+					"Bubble III must reflect incoming arrow velocity (active=" + BubbleManager.activeCount()
+							+ ", protected=" + BubbleManager.isProtected(defender.getUUID())
+							+ ", defAlive=" + defender.isAlive()
+							+ ", defPos=" + defender.position()
+							+ ", arrowAlive=" + arrow.isAlive()
+							+ ", arrowPos=" + arrow.position()
+							+ ", arrowVel=" + arrow.getDeltaMovement() + ")");
 			h.assertTrue(arrow.getOwner() != null && arrow.getOwner().getUUID().equals(defender.getUUID()),
 					"Reflected arrow owner must update to Bubble defender");
 			h.succeed();

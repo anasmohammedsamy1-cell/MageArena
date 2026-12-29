@@ -1,5 +1,6 @@
 package com.magearena.gametest;
 
+import com.magearena.config.ConfigManager;
 import com.magearena.core.DevBuildFlags;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
@@ -7,6 +8,7 @@ import com.magearena.core.PlayerMana;
 import com.magearena.spell.CastResult;
 import com.magearena.spell.CastService;
 import com.magearena.spell.CastSource;
+import com.magearena.spell.SpellBalance;
 import com.magearena.spell.missile.MissileManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.commands.CommandSourceStack;
@@ -36,8 +38,11 @@ import java.util.Map;
 public class S01MissileGameTests {
 	private static final String EMPTY = "fabric-gametest-api-v1:empty";
 	private static final String MM = "magic_missile";
-	/** Level III damage per missile: 2 HP x 2.0 (spec 02 level III damage multiplier). */
-	private static final double LEVEL_III_MISSILE_DAMAGE = 4.0;
+	/** Level III damage per missile from SpellBalance (default: 2.0 x 1.25 = 2.5 HP, balance v1). */
+	private static double levelThreeMissileDamage() {
+		var cfg = ConfigManager.get();
+		return cfg.spells.magicMissile.missileDamage * SpellBalance.effectiveDamageMultiplier(MM, 3, cfg);
+	}
 
 	@SuppressWarnings("removal")
 	private static ServerPlayer caster(GameTestHelper h, int level, double x, double z, float yaw) {
@@ -117,13 +122,15 @@ public class S01MissileGameTests {
 		});
 	}
 
-	/** Level III: seven missiles, one bolt, each missile is its own hit: 7 x 4 HP = 28 HP. */
+	/** Level III: seven missiles, one bolt, each missile is its own hit (default: 7 x 2.5 HP = 17.5 HP). */
 	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s01_level_three_is_one_unified_bolt_with_seven_hits", maxTicks = 200)
 	public void levelThreeIsOneUnifiedBoltWithSevenHits(GameTestHelper h) {
 		MissileManager.clear();
 		ServerPlayer p = caster(h, 3, 2.5, 2.5, 0f);
 		LivingEntity ravager = still(h, EntityTypes.RAVAGER, 2.5, 6.5);
 		float before = ravager.getHealth();
+		double perMissile = levelThreeMissileDamage();
+		double expectedTotal = 7 * perMissile;
 		expect(h, CastService.tryCast(p, MM, CastSource.DEV_CHAT) == CastResult.SUCCESS, "level III cast must succeed");
 		expect(h, MissileManager.activeBoltCount() == 1, "level III must start as one bolt, got "
 				+ MissileManager.activeBoltCount());
@@ -131,14 +138,14 @@ public class S01MissileGameTests {
 		h.succeedWhen(() -> {
 			h.assertTrue(MissileManager.activeCount() == 0, "all 7 missiles must resolve, still " + MissileManager.activeCount());
 			double dealt = before - ravager.getHealth();
-			h.assertTrue(Math.abs(dealt - 7 * LEVEL_III_MISSILE_DAMAGE) < 0.01,
-					"7 missiles x " + LEVEL_III_MISSILE_DAMAGE + " must deal 28, dealt " + dealt);
+			h.assertTrue(Math.abs(dealt - expectedTotal) < 0.01,
+					"7 missiles x " + perMissile + " must deal " + expectedTotal + ", dealt " + dealt);
 		});
 	}
 
 	/**
-	 * Level III splits once after splitDistance: the nearest of two targets gets 4 missiles (16 HP), the other 3 (12 HP).
-	 * Hoglins (40 HP, land hostile) are used: 7 missiles x 4 HP on one target would kill a 20 HP mob. The near target is
+	 * Level III splits once after splitDistance: the nearest of two targets gets 4 missiles, the other 3.
+	 * Hoglins (40 HP, land hostile) are used so neither target dies before all hits resolve. The near target is
 	 * the nearest from the eye and from the split point; the far target is placed so that it is not nearer to the eye.
 	 */
 	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s01_level_three_splits_across_two_targets", maxTicks = 200)
@@ -149,14 +156,19 @@ public class S01MissileGameTests {
 		LivingEntity far = still(h, EntityTypes.HOGLIN, 6.5, 7.0);
 		float nearBefore = near.getHealth();
 		float farBefore = far.getHealth();
+		double perMissile = levelThreeMissileDamage();
+		double expectedNear = 4 * perMissile;
+		double expectedFar = 3 * perMissile;
 		expect(h, CastService.tryCast(p, MM, CastSource.DEV_CHAT) == CastResult.SUCCESS, "level III cast must succeed");
 		expect(h, MissileManager.activeBoltCount() == 1, "one bolt at launch");
 		h.succeedWhen(() -> {
 			h.assertTrue(MissileManager.activeCount() == 0, "all missiles must resolve, still " + MissileManager.activeCount());
 			double nearDealt = nearBefore - near.getHealth();
 			double farDealt = farBefore - far.getHealth();
-			h.assertTrue(Math.abs(nearDealt - 16.0) < 0.01, "nearest target must take 4 missiles = 16, took " + nearDealt);
-			h.assertTrue(Math.abs(farDealt - 12.0) < 0.01, "second target must take 3 missiles = 12, took " + farDealt);
+			h.assertTrue(Math.abs(nearDealt - expectedNear) < 0.01,
+					"nearest target must take 4 missiles = " + expectedNear + ", took " + nearDealt);
+			h.assertTrue(Math.abs(farDealt - expectedFar) < 0.01,
+					"second target must take 3 missiles = " + expectedFar + ", took " + farDealt);
 		});
 	}
 
