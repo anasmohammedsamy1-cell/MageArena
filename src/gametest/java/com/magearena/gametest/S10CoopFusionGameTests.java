@@ -34,7 +34,7 @@ public class S10CoopFusionGameTests {
 	private static void clearState(GameTestHelper h) {
 		CoopFusionManager.clear();
 		FireBallManager.clear(h.getLevel().getServer());
-		FreezeManager.clear();
+		FreezeManager.clear(h.getLevel().getServer());
 	}
 
 	@SuppressWarnings("removal")

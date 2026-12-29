@@ -197,7 +197,7 @@ class CoopFusionMathTest {
 		cfg.fusion.maxPendingCasts = 1;
 		cfg.fusion.maxActiveOrbits = 999;
 
-		List<String> warnings = ConfigValidator.validate(cfg);
+		List<String> warnings = ConfigValidator.sanitize(cfg);
 		assertFalse(warnings.isEmpty());
 		assertEquals(100, cfg.fusion.windowTicks);
 		assertEquals(0.5, cfg.fusion.distanceBlocks, 1e-9);
