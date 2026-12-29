@@ -1166,3 +1166,8 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Verification limits (honest):**
   - *Verified locally:* Python static audit on all 6 edited files (balanced delimiters, zero banned MC 26.4.1 APIs, pure class isolation, tunable/migration parity) and `splitBursts(doom_5x.wav)` verified to produce exactly 5 bursts.
   - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* Java compile, `VoiceFourSpellsRecordingTest`, `FireBallRecordingTest`, `ConfigValidatorTest`, `ConfigFileTest`, GameTests, and release jar packaging. Push to GitHub Actions CI to verify.
+
+## Post-S09 Compile Fix — Restored `com.magearena.world.build`
+- **Root cause:** Another session deleted all 10 files under `com.magearena.world.build`, breaking `FlagSiteGenerator`, `TestDungeonBuilder`, `MageCommands`, and `MageArena` (`package com.magearena.world.build does not exist`).
+- **Restored:** `Palette`, `GeometryMath`, `BlockOp`, `BuildBuffer`, `ProceduralBuilder`, `RoomPiece`, `ModularLayout`, `DeadForestTerraformer`, `PlacementScheduler` (with deferred unloaded-chunk retries every 20 ticks, `enqueueIfAbsent`, `cancelJob`, `maxBlocksPerPlacementTick`), and `ProceduralBuilderTest`, matching every caller signature in the repo.
+- **Verification limits (honest):** Python static audit passed (`0` errors, all imports and method signatures verified, pure classes free of `net.minecraft`, balanced delimiters, `TestDungeon endZ=38 <= 44`). No JDK 25/Gradle in this container — push to GitHub Actions CI to compile and run tests.
