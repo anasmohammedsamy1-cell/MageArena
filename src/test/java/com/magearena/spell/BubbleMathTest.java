@@ -37,4 +37,57 @@ class BubbleMathTest {
 		assertTrue(BubbleMath.isMovingToward(0, 0, 0, 1, 0, 0, 3, 0, 0));
 		assertFalse(BubbleMath.isMovingToward(0, 0, 0, -1, 0, 0, 3, 0, 0));
 	}
+
+	@Test
+	void shieldScaleGrowsWithLevelEntityAndClampsVisualMultiplier() {
+		double s1 = BubbleMath.shieldScale(0.6, 1.8, SpellLevel.I, 1.0);
+		double s2 = BubbleMath.shieldScale(0.6, 1.8, SpellLevel.II, 1.0);
+		double s3 = BubbleMath.shieldScale(0.6, 1.8, SpellLevel.III, 1.0);
+		assertTrue(s2 > s1 && s3 > s2);
+
+		double small = BubbleMath.shieldScale(0.5, 0.5, SpellLevel.I, 1.0);
+		double large = BubbleMath.shieldScale(2.0, 3.0, SpellLevel.I, 1.0);
+		assertTrue(large > small);
+
+		double clampedLow = BubbleMath.shieldScale(0.6, 1.8, SpellLevel.I, 0.01);
+		double atLow = BubbleMath.shieldScale(0.6, 1.8, SpellLevel.I, 0.4);
+		assertEquals(atLow, clampedLow, 1.0e-9);
+		assertTrue(clampedLow >= 1.2);
+
+		double clampedHigh = BubbleMath.shieldScale(2.0, 3.0, SpellLevel.III, 10.0);
+		assertEquals(6.5, clampedHigh, 1.0e-9);
+	}
+
+	@Test
+	void ringScalePulsesOnReflectAndRespectsReduceMotion() {
+		double base = BubbleMath.ringScale(3.0, 0, false);
+		assertEquals(3.0 * 0.98, base, 1.0e-9);
+
+		double pulsedMax = BubbleMath.ringScale(3.0, 6, false);
+		double pulsedMid = BubbleMath.ringScale(3.0, 3, false);
+		assertEquals(base * 1.22, pulsedMax, 1.0e-9);
+		assertTrue(pulsedMax > pulsedMid && pulsedMid > base);
+
+		double reduced = BubbleMath.ringScale(3.0, 6, true);
+		assertEquals(base, reduced, 1.0e-9);
+	}
+
+	@Test
+	void wobbleFactorsStayUnityInReduceMotionAndPopOnHit() {
+		double[] reduced = BubbleMath.wobbleFactors(17, 6, true);
+		assertEquals(1.0, reduced[0], 1.0e-9);
+		assertEquals(1.0, reduced[1], 1.0e-9);
+		assertEquals(1.0, reduced[2], 1.0e-9);
+
+		double[] idleA = BubbleMath.wobbleFactors(0, 0, false);
+		double[] idleB = BubbleMath.wobbleFactors(10, 0, false);
+		assertTrue(Math.abs(idleA[0] - idleB[0]) > 1.0e-4 || Math.abs(idleA[1] - idleB[1]) > 1.0e-4);
+
+		double[] hitMax = BubbleMath.wobbleFactors(10, 6, false);
+		double[] hitMid = BubbleMath.wobbleFactors(10, 3, false);
+		assertEquals(idleB[0] + 0.15, hitMax[0], 1.0e-9);
+		assertEquals(idleB[1] + 0.135, hitMax[1], 1.0e-9);
+		assertEquals(idleB[2] + 0.15, hitMax[2], 1.0e-9);
+		assertTrue(hitMax[0] > hitMid[0] && hitMid[0] > idleB[0]);
+	}
 }

@@ -49,6 +49,13 @@ public final class FireBallSpell implements Spell {
 
 	@Override
 	public void cast(ServerPlayer caster, SpellLevel level) {
+		castFused(caster, level.number(), 1.0);
+	}
+
+	@Override
+	public void castFused(ServerPlayer caster, int rawEffectiveLevel, double areaMultiplier) {
+		int effectiveLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawEffectiveLevel));
+		SpellLevel visualBase = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(effectiveLevel);
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = cfg.spells.fireBall;
 		ServerLevel world = (ServerLevel) caster.level();
@@ -65,29 +72,30 @@ public final class FireBallSpell implements Spell {
 				book.forward, book.right, book.down, book.hoverHeight);
 		Vec3 start = eye.add(bookOff[0], bookOff[1], bookOff[2]);
 
-		boolean level3 = level == SpellLevel.III;
-		double speed = level3 ? fb.level3SpeedBlocksPerTick : fb.speedBlocksPerTick;
-		double upward = level3 ? 0.0 : fb.upwardBoost;
+		boolean level3Plus = effectiveLevel >= 3;
+		double speed = level3Plus ? fb.level3SpeedBlocksPerTick : fb.speedBlocksPerTick;
+		double upward = level3Plus ? 0.0 : fb.upwardBoost;
 		double[] vel = FireBallMath.launchVelocity(look.x, look.y, look.z, speed, upward);
-		UUID lockedTarget = level3 ? findCrosshairTarget(world, caster, eye, look, fb.level3LockRange) : null;
-		CastBudget particleBudget = new CastBudget(particleBudget(cfg, level));
+		UUID lockedTarget = level3Plus ? findCrosshairTarget(world, caster, eye, look, fb.level3LockRange) : null;
+		CastBudget particleBudget = new CastBudget(particleBudget(cfg, visualBase));
 		CastBudget blockBudget = new CastBudget(cfg.fx.tempBlockCapPerCast);
 
-		FxSync.sendCastBook(caster, ID, level.number(), start, look, level3);
+		FxSync.sendCastBook(caster, ID, effectiveLevel, start, look, level3Plus);
 
 		FireBall projectile = new FireBall(
 				FireBallManager.nextId(),
 				world,
 				caster.getUUID(),
-				level.number(),
+				effectiveLevel,
 				start,
 				new Vec3(vel[0], vel[1], vel[2]),
-				level3 ? Math.max(fb.lifetimeTicks, 140) : fb.lifetimeTicks,
+				level3Plus ? Math.max(fb.lifetimeTicks, 140) : fb.lifetimeTicks,
 				particleBudget,
 				blockBudget,
-				level3,
+				level3Plus,
 				speed,
-				lockedTarget);
+				lockedTarget,
+				areaMultiplier);
 		FireBallManager.spawn(projectile);
 	}
 

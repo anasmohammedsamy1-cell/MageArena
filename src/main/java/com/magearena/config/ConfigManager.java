@@ -620,6 +620,8 @@ public final class ConfigManager {
 				defaults.spells.bubble.maxReflectionsPerProjectile, () -> get().spells.bubble.maxReflectionsPerProjectile);
 		TUNABLES.register("spells.bubble.reflectSpeedMultiplier", "Bubble Level III reflected projectile speed multiplier",
 				defaults.spells.bubble.reflectSpeedMultiplier, () -> get().spells.bubble.reflectSpeedMultiplier);
+		TUNABLES.register("spells.bubble.visualScale", "3D flying Bubble shell visual scale multiplier",
+				defaults.spells.bubble.visualScale, () -> get().spells.bubble.visualScale);
 		TUNABLES.register("binding.initialPages", "Torn Pages required to bind a new page spell",
 				defaults.binding.initialPages, () -> get().binding.initialPages);
 		TUNABLES.register("binding.level2Pages", "Torn Pages required to upgrade a page spell to level II",
@@ -654,6 +656,42 @@ public final class ConfigManager {
 				defaults.combat.explosionPowerCap, () -> get().combat.explosionPowerCap);
 		TUNABLES.register("combat.cooldownMultiplierFloor", "Lowest allowed cooldown multiplier (x0.5)",
 				defaults.combat.cooldownMultiplierFloor, () -> get().combat.cooldownMultiplierFloor);
+		TUNABLES.register("fusion.windowTicks", "Co-op fusion pairing window (server ticks; 20 = 1.0 s)",
+				defaults.fusion.windowTicks, () -> get().fusion.windowTicks);
+		TUNABLES.register("fusion.distanceBlocks", "Co-op fusion max distance between casters (blocks)",
+				defaults.fusion.distanceBlocks, () -> get().fusion.distanceBlocks);
+		TUNABLES.register("fusion.maxEffectiveLevel", "Co-op fusion maximum effective spell level (max VI)",
+				defaults.fusion.maxEffectiveLevel, () -> get().fusion.maxEffectiveLevel);
+		TUNABLES.register("fusion.damageLevel4", "Co-op fusion Level IV damage multiplier (capped at x4)",
+				defaults.fusion.damageLevel4, () -> get().fusion.damageLevel4);
+		TUNABLES.register("fusion.damageLevel5", "Co-op fusion Level V damage multiplier (capped at x4)",
+				defaults.fusion.damageLevel5, () -> get().fusion.damageLevel5);
+		TUNABLES.register("fusion.damageLevel6", "Co-op fusion Level VI damage multiplier (capped at x4)",
+				defaults.fusion.damageLevel6, () -> get().fusion.damageLevel6);
+		TUNABLES.register("fusion.areaLevel4", "Co-op fusion Level IV area/range multiplier",
+				defaults.fusion.areaLevel4, () -> get().fusion.areaLevel4);
+		TUNABLES.register("fusion.areaLevel5", "Co-op fusion Level V area/range multiplier",
+				defaults.fusion.areaLevel5, () -> get().fusion.areaLevel5);
+		TUNABLES.register("fusion.areaLevel6", "Co-op fusion Level VI area/range multiplier",
+				defaults.fusion.areaLevel6, () -> get().fusion.areaLevel6);
+		TUNABLES.register("fusion.explosionPowerLevel4", "Co-op fusion Level IV Creeper explosion power (cap 16)",
+				defaults.fusion.explosionPowerLevel4, () -> get().fusion.explosionPowerLevel4);
+		TUNABLES.register("fusion.explosionPowerLevel5", "Co-op fusion Level V Creeper explosion power (cap 16)",
+				defaults.fusion.explosionPowerLevel5, () -> get().fusion.explosionPowerLevel5);
+		TUNABLES.register("fusion.explosionPowerLevel6", "Co-op fusion Level VI Creeper explosion power (cap 16)",
+				defaults.fusion.explosionPowerLevel6, () -> get().fusion.explosionPowerLevel6);
+		TUNABLES.register("fusion.orbitAreaMultiplier", "Different-spell orbit area radius multiplier",
+				defaults.fusion.orbitAreaMultiplier, () -> get().fusion.orbitAreaMultiplier);
+		TUNABLES.register("fusion.orbitHelixRadius", "Different-spell orbit visual helix radius (blocks)",
+				defaults.fusion.orbitHelixRadius, () -> get().fusion.orbitHelixRadius);
+		TUNABLES.register("fusion.orbitSpinDegreesPerTick", "Different-spell orbit visual spin speed (deg/tick)",
+				defaults.fusion.orbitSpinDegreesPerTick, () -> get().fusion.orbitSpinDegreesPerTick);
+		TUNABLES.register("fusion.orbitFxDurationTicks", "Different-spell orbit helix trail duration (ticks)",
+				defaults.fusion.orbitFxDurationTicks, () -> get().fusion.orbitFxDurationTicks);
+		TUNABLES.register("fusion.maxPendingCasts", "Safety cap on pending co-op fusion casts",
+				defaults.fusion.maxPendingCasts, () -> get().fusion.maxPendingCasts);
+		TUNABLES.register("fusion.maxActiveOrbits", "Safety cap on active different-spell orbit FX pairs",
+				defaults.fusion.maxActiveOrbits, () -> get().fusion.maxActiveOrbits);
 		TUNABLES.register("fx.particleBudgetLevel1", "Particle budget per cast at spell level I",
 				defaults.fx.particleBudgetLevel1, () -> get().fx.particleBudgetLevel1);
 		TUNABLES.register("fx.particleBudgetLevel3", "Particle budget per cast at spell level III",

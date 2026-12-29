@@ -110,12 +110,14 @@ public class S01SpellGameTests {
 	public void magicMissileSpawnsOneMissilePerLevelSlot(GameTestHelper helper) {
 		// Count by caster only: no global clear(), because other tests in this batch cast at the same time.
 		ServerPlayer p2 = learnedPlayer(helper, 2);
+		p2.setPos(helper.absoluteVec(new Vec3(1.5, 2.0, 1.5)));
 		PlayerMana.setMana(p2, 100);
 		helper.assertTrue(CastService.tryCast(p2, MM, CastSource.DEV_CHAT) == CastResult.SUCCESS, "level II cast must succeed");
 		helper.assertTrue(MissileManager.activeCountFor(p2.getUUID()) == 5, "level II must launch 5 missiles, had "
 				+ MissileManager.activeCountFor(p2.getUUID()));
 
 		ServerPlayer p3 = learnedPlayer(helper, 3);
+		p3.setPos(helper.absoluteVec(new Vec3(11.5, 2.0, 1.5)));
 		PlayerMana.setMana(p3, 100);
 		helper.assertTrue(CastService.tryCast(p3, MM, CastSource.DEV_CHAT) == CastResult.SUCCESS, "level III cast must succeed");
 		helper.assertTrue(MissileManager.activeCountFor(p3.getUUID()) == 7, "level III must launch 7 missiles, had "

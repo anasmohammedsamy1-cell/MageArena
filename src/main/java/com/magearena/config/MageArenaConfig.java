@@ -24,6 +24,7 @@ public final class MageArenaConfig {
 	public Spells spells = new Spells();
 	public Binding binding = new Binding();
 	public World world = new World();
+	public Fusion fusion = new Fusion();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
 	public static final class World {
@@ -616,6 +617,8 @@ public final class MageArenaConfig {
 		public int maxReflectionsPerProjectile = 2;
 		/** Speed multiplier applied to reflected projectiles. */
 		public double reflectSpeedMultiplier = 1.1;
+		/** Visual scale multiplier for the 3D flying Bubble shell and Level III halo ring (0.4..2.0). */
+		public double visualScale = 1.0;
 	}
 
 	/** Binding service cost tunables (S08 API, spec 02.3 & 02.4). Binding Table block arrives in S12. */
@@ -653,6 +656,40 @@ public final class MageArenaConfig {
 		public int explosionPowerCap = 16;
 		/** Floor for the cooldown multiplier, x0.5 (spec 13). */
 		public double cooldownMultiplierFloor = 0.5;
+	}
+
+	/** Co-op Fusion & Different-Spell Orbiting tunables (S10, spec 07). */
+	public static final class Fusion {
+		/** Time window (server ticks) for pairing two eligible casts (20 ticks = 1.0 s). */
+		public int windowTicks = 20;
+		/** Maximum distance (blocks, inclusive) between the two casting players. */
+		public double distanceBlocks = 2.0;
+		/** Hard ceiling on combined effective fusion level (spec 07: max 6 / VI). */
+		public int maxEffectiveLevel = 6;
+		/** Extended damage multipliers for effective levels IV / V / VI (capped by global x4). */
+		public double damageLevel4 = 2.5;
+		public double damageLevel5 = 3.0;
+		public double damageLevel6 = 3.5;
+		/** Extended area/range multipliers for effective levels IV / V / VI. */
+		public double areaLevel4 = 2.5;
+		public double areaLevel5 = 3.0;
+		public double areaLevel6 = 3.5;
+		/** Creeper explosion powers for effective levels IV / V / VI (strictly capped at 16). */
+		public int explosionPowerLevel4 = 14;
+		public int explosionPowerLevel5 = 16;
+		public int explosionPowerLevel6 = 16;
+		/** Area radius multiplier applied to each spell during a different-spell orbit (spec 07: x1.5). */
+		public double orbitAreaMultiplier = 1.5;
+		/** Visual helix separation radius (blocks) for synchronized different-spell orbit FX. */
+		public double orbitHelixRadius = 0.65;
+		/** Visual helix spin speed (degrees/tick) for synchronized different-spell orbit FX. */
+		public double orbitSpinDegreesPerTick = 24.0;
+		/** Duration (ticks) to emit synchronized orbit helix trail FX after launch. */
+		public int orbitFxDurationTicks = 30;
+		/** Safety cap on simultaneously queued pending casts waiting for a co-op partner. */
+		public int maxPendingCasts = 64;
+		/** Safety cap on active orbit FX pairs tracked simultaneously. */
+		public int maxActiveOrbits = 64;
 	}
 
 	public static final class Fx {

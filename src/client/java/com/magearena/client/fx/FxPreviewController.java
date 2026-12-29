@@ -93,6 +93,23 @@ public final class FxPreviewController {
 				ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_END, "doom", level,
 						center, new Vec3(dmR, 0.0, 0.0), false, true, true);
 			}
+		} else if ("bubble".equals(spellId)) {
+			Vec3[] originAndDir = previewOriginAndDir(mc.player);
+			Vec3 center = originAndDir[0].add(originAndDir[1].scale(2.4));
+			if (!trailSentThisCycle && elapsed >= cycleSec * 0.36) {
+				trailSentThisCycle = true;
+				ClientFxEngine.play(mc.level, mc.player, FxKind.BUBBLE_ABSORB, "bubble", level,
+						center, new Vec3(0.0, 1.0, 0.0), false, false, true);
+				if (level >= 3) {
+					ClientFxEngine.play(mc.level, mc.player, FxKind.BUBBLE_REFLECT, "bubble", level,
+							center, new Vec3(0.0, 1.0, 0.0), false, false, false);
+				}
+			}
+			if (!hitSentThisCycle && elapsed >= cycleSec * 0.76) {
+				hitSentThisCycle = true;
+				ClientFxEngine.play(mc.level, mc.player, FxKind.BUBBLE_POP, "bubble", level,
+						center, new Vec3(0.0, 1.0, 0.0), false, true, true);
+			}
 		} else {
 			if (!trailSentThisCycle && elapsed >= cycleSec * 0.32) {
 				trailSentThisCycle = true;
@@ -138,6 +155,12 @@ public final class FxPreviewController {
 			};
 			ClientFxEngine.play(mc.level, mc.player, FxKind.DOOM_VORTEX, "doom", level,
 					center, new Vec3(dmR, 0.0, 0.0), false, true, true);
+			return;
+		}
+		if ("bubble".equals(spellId)) {
+			Vec3 center = originAndDir[0].add(originAndDir[1].scale(2.4));
+			ClientFxEngine.play(mc.level, mc.player, FxKind.BUBBLE_SPHERE, "bubble", level,
+					center, new Vec3(0.0, 1.0, 0.0), false, true, true);
 			return;
 		}
 		ClientFxEngine.play(mc.level, mc.player, FxKind.PREVIEW, spellId, level,

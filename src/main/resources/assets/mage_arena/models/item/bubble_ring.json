@@ -1,0 +1,29 @@
+{
+	"textures": {
+		"ring": "mage_arena:item/bubble_ring",
+		"particle": "mage_arena:item/bubble_ring"
+	},
+	"elements": [
+		{
+			"name": "equator_halo",
+			"from": [-3.0, 7.95, -3.0],
+			"to": [19.0, 8.05, 19.0],
+			"shade": false,
+			"faces": {
+				"up":   { "uv": [0, 0, 16, 16], "texture": "#ring" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#ring" }
+			}
+		},
+		{
+			"name": "tilted_halo",
+			"from": [-2.0, 7.95, -2.0],
+			"to": [18.0, 8.05, 18.0],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 22.5 },
+			"faces": {
+				"up":   { "uv": [0, 0, 16, 16], "texture": "#ring" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#ring" }
+			}
+		}
+	]
+}

@@ -44,7 +44,9 @@ public enum FxKind {
 	BUBBLE_REFLECT(36),
 	BUBBLE_POP(37),
 	DOOM_END(38),
-	DOOM_PULL_TRAIL(39);
+	DOOM_PULL_TRAIL(39),
+	FUSION_LOCK(40),
+	FUSION_ORBIT(41);
 
 	private final int id;
 

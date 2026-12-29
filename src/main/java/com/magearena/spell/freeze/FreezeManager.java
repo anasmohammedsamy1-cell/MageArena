@@ -102,6 +102,11 @@ public final class FreezeManager {
 
 	/** Fires a Freeze ray from {@code caster}'s eye along look direction. */
 	public static void castRay(ServerPlayer caster, SpellLevel level) {
+		castRayFused(caster, level.number(), 1.0);
+	}
+
+	/** Fires a Freeze ray honoring S10 effective levels I–VI and orbit area multiplier. */
+	public static void castRayFused(ServerPlayer caster, int rawEffectiveLevel, double areaMultiplier) {
 		ServerLevel world = (ServerLevel) caster.level();
 		MageArenaConfig cfg = ConfigManager.get();
 		double range = cfg.spells.freeze.rayRange;
@@ -122,7 +127,7 @@ public final class FreezeManager {
 				: clipEnd;
 
 		CastBudget blockBudget = new CastBudget(cfg.fx.tempBlockCapPerCast);
-		castAt(world, caster, impactPos, level.number(), hitTarget, blockBudget);
+		castAtFused(world, caster, impactPos, rawEffectiveLevel, hitTarget, blockBudget, areaMultiplier);
 	}
 
 	/**
@@ -130,16 +135,25 @@ public final class FreezeManager {
 	 */
 	public static void castAt(ServerLevel world, ServerPlayer caster, Vec3 pos, int rawLevel,
 			LivingEntity directTarget, CastBudget budgetOverride) {
+		castAtFused(world, caster, pos, rawLevel, directTarget, budgetOverride, 1.0);
+	}
+
+	/**
+	 * Executes Freeze impact honoring S10 extended fusion levels I–VI and different-spell orbit area multipliers.
+	 */
+	public static void castAtFused(ServerLevel world, ServerPlayer caster, Vec3 pos, int rawLevel,
+			LivingEntity directTarget, CastBudget budgetOverride, double areaMultiplier) {
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.Freeze fCfg = cfg.spells.freeze;
-		int level = FreezeMath.clampLevel(rawLevel);
-		SpellLevel levelEnum = SpellLevel.ofNumber(level);
-		LevelMultipliers mult = LevelMultipliers.forLevel(levelEnum, cfg.spells.levels);
-
-		double radius = FreezeMath.radius(level, fCfg.radiusLevel2, fCfg.radiusLevel3);
+		int effectiveLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawLevel));
+		int level = FreezeMath.clampLevel(effectiveLevel);
+		double baseRadius = FreezeMath.radius(level, fCfg.radiusLevel2, fCfg.radiusLevel3);
+		double radius = Math.min(16.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+				baseRadius, fCfg.radiusLevel3, effectiveLevel, areaMultiplier, cfg.fusion, cfg.spells.levels));
 		double durationSec = FreezeMath.durationSeconds(level, fCfg.durationLevel1, fCfg.durationLevel2, fCfg.durationLevel3);
 		int durationTicks = FreezeMath.secondsToTicks(durationSec);
-		double dmg = FreezeMath.damage(fCfg.baseDamage, mult.damage(), cfg.combat.damageMultiplierCap);
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FreezeSpell.ID, effectiveLevel, cfg);
+		double dmg = FreezeMath.damage(fCfg.baseDamage, dmgMult, cfg.combat.damageMultiplierCap);
 		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
 		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cfg.fx.tempBlockCapPerCast);
 

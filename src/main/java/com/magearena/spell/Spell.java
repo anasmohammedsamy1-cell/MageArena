@@ -28,4 +28,13 @@ public interface Spell {
 
 	/** Runs the spell effect. Called on the server thread only. */
 	void cast(ServerPlayer caster, SpellLevel level);
+
+	/**
+	 * Runs a fused (effective level IV–VI) or orbiting ({@code areaMultiplier = 1.5}) cast.
+	 * Default delegates to {@link #cast(ServerPlayer, SpellLevel)} for non-eligible spells.
+	 */
+	default void castFused(ServerPlayer caster, int effectiveLevel, double areaMultiplier) {
+		SpellLevel clamped = SpellLevel.ofNumber(Math.max(1, Math.min(3, effectiveLevel)));
+		cast(caster, clamped != null ? clamped : SpellLevel.I);
+	}
 }

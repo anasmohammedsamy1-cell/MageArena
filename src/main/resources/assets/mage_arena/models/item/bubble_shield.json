@@ -1,0 +1,94 @@
+{
+	"textures": {
+		"bubble": "mage_arena:item/bubble_shield",
+		"particle": "mage_arena:item/bubble_shield"
+	},
+	"elements": [
+		{
+			"name": "sphere_main",
+			"from": [2.0, 2.0, 2.0],
+			"to": [14.0, 14.0, 14.0],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#bubble" }
+			}
+		},
+		{
+			"name": "sphere_cap_x",
+			"from": [0.4, 3.3, 3.3],
+			"to": [15.6, 12.7, 12.7],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [1, 2, 15, 14], "texture": "#bubble" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"south": { "uv": [1, 2, 15, 14], "texture": "#bubble" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"up":    { "uv": [1, 2, 15, 14], "texture": "#bubble" },
+				"down":  { "uv": [1, 2, 15, 14], "texture": "#bubble" }
+			}
+		},
+		{
+			"name": "sphere_cap_y",
+			"from": [3.3, 0.4, 3.3],
+			"to": [12.7, 15.6, 12.7],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [2, 1, 14, 15], "texture": "#bubble" },
+				"east":  { "uv": [2, 1, 14, 15], "texture": "#bubble" },
+				"south": { "uv": [2, 1, 14, 15], "texture": "#bubble" },
+				"west":  { "uv": [2, 1, 14, 15], "texture": "#bubble" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#bubble" }
+			}
+		},
+		{
+			"name": "sphere_cap_z",
+			"from": [3.3, 3.3, 0.4],
+			"to": [12.7, 12.7, 15.6],
+			"shade": false,
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"east":  { "uv": [1, 2, 15, 14], "texture": "#bubble" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"west":  { "uv": [1, 2, 15, 14], "texture": "#bubble" },
+				"up":    { "uv": [2, 1, 14, 15], "texture": "#bubble" },
+				"down":  { "uv": [2, 1, 14, 15], "texture": "#bubble" }
+			}
+		},
+		{
+			"name": "sphere_diag_y",
+			"from": [2.2, 2.2, 2.2],
+			"to": [13.8, 13.8, 13.8],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#bubble" }
+			}
+		},
+		{
+			"name": "sphere_diag_x",
+			"from": [2.4, 2.4, 2.4],
+			"to": [13.6, 13.6, 13.6],
+			"shade": false,
+			"rotation": { "origin": [8, 8, 8], "axis": "x", "angle": 45 },
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"east":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"west":  { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"up":    { "uv": [0, 0, 16, 16], "texture": "#bubble" },
+				"down":  { "uv": [0, 0, 16, 16], "texture": "#bubble" }
+			}
+		}
+	]
+}

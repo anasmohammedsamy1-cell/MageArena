@@ -63,6 +63,28 @@ public final class SpellBalance {
 		return LevelMultipliers.cappedDamage(raw, cap);
 	}
 
+	/**
+	 * Centralized damage multiplier for effective levels I–VI (S10 Co-op Fusion).
+	 * Levels I–III delegate identically to {@link #damageMultiplier(String, SpellLevel, MageArenaConfig)}.
+	 * Levels IV–VI use {@link com.magearena.spell.fusion.FusionMath#damageMultiplier} strictly capped at x4.
+	 */
+	public static double effectiveDamageMultiplier(String spellId, int effectiveLevel, MageArenaConfig cfg) {
+		if (effectiveLevel <= 3) {
+			return damageMultiplier(spellId, com.magearena.spell.fusion.FusionMath.clampedBaseLevel(effectiveLevel), cfg);
+		}
+		return com.magearena.spell.fusion.FusionMath.damageMultiplier(
+				effectiveLevel, cfg.fusion, cfg.spells.levels, cfg.combat.damageMultiplierCap);
+	}
+
+	/**
+	 * Centralized area multiplier for effective levels I–VI (S10 Co-op Fusion).
+	 * Levels I–III delegate identically to {@link LevelMultipliers#forLevel}.
+	 * Levels IV–VI use {@link com.magearena.spell.fusion.FusionMath#areaMultiplier}.
+	 */
+	public static double effectiveAreaMultiplier(int effectiveLevel, MageArenaConfig cfg) {
+		return com.magearena.spell.fusion.FusionMath.areaMultiplier(effectiveLevel, cfg.fusion, cfg.spells.levels);
+	}
+
 	/** Returns the optional per-spell mana cost override, or {@code -1} when global scaling applies. */
 	public static int manaOverride(String spellId, SpellLevel level, MageArenaConfig cfg) {
 		if (level == SpellLevel.I || spellId == null || cfg == null || cfg.spells == null) {

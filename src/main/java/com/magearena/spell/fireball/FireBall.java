@@ -17,6 +17,7 @@ final class FireBall {
 	final CastBudget blockBudget;
 	final boolean straight;
 	final double speed;
+	final double areaMultiplier;
 	UUID lockedTarget;
 	Vec3 pos;
 	Vec3 velocity;
@@ -28,6 +29,13 @@ final class FireBall {
 	FireBall(int id, ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
 			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget,
 			boolean straight, double speed, UUID lockedTarget) {
+		this(id, level, caster, spellLevel, pos, velocity, lifetimeTicks, particleBudget, blockBudget,
+				straight, speed, lockedTarget, 1.0);
+	}
+
+	FireBall(int id, ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
+			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget,
+			boolean straight, double speed, UUID lockedTarget, double areaMultiplier) {
 		this.id = id;
 		this.level = level;
 		this.caster = caster;
@@ -40,5 +48,6 @@ final class FireBall {
 		this.straight = straight;
 		this.speed = speed;
 		this.lockedTarget = lockedTarget;
+		this.areaMultiplier = com.magearena.spell.fusion.FusionMath.safeOrbitAreaMultiplier(areaMultiplier);
 	}
 }

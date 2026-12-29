@@ -14,6 +14,9 @@
   "mage_arena.spell.level.1": "I",
   "mage_arena.spell.level.2": "II",
   "mage_arena.spell.level.3": "III",
+  "mage_arena.spell.level.4": "IV",
+  "mage_arena.spell.level.5": "V",
+  "mage_arena.spell.level.6": "VI",
   "mage_arena.spell.magic_missile.name": "Magic Missile",
   "mage_arena.spell.fire_ball.name": "Fire Ball",
   "mage_arena.spell.fire_ball.immune": "%s is immune to Fire Ball!",
@@ -273,5 +276,7 @@
   "mage_arena.command.balance.summary": "%s — L1: %sm/%ss | L2: %sm/%ss | L3: %sm/%ss",
   "mage_arena.command.balance.detail_header": "Balance Detail — %s (%s):",
   "mage_arena.command.balance.detail_row": "  %s: %s mana, %ss (%st) CD, dmg x%s — %s",
-  "mage_arena.command.balance.fireball_scale": "  L3 visual core mult=%s (core=%s, ring=%s unchanged)"
+  "mage_arena.command.balance.fireball_scale": "  L3 visual core mult=%s (core=%s, ring=%s unchanged)",
+  "mage_arena.fusion.same": "Co-op Fusion! %s cast at level %s!",
+  "mage_arena.fusion.orbit": "Twin Orbit! %s & %s spiral together (area x1.5)!"
 }

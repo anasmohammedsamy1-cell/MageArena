@@ -63,13 +63,20 @@ public final class ThunderboltManager {
 		final UUID casterId;
 		final BlockPos targetPos;
 		final int spellLevel;
+		final double areaMultiplier;
 		int ticksUntilFire;
 
 		PendingStrike(ResourceKey<Level> dimension, UUID casterId, BlockPos targetPos, int spellLevel, int ticksUntilFire) {
+			this(dimension, casterId, targetPos, spellLevel, 1.0, ticksUntilFire);
+		}
+
+		PendingStrike(ResourceKey<Level> dimension, UUID casterId, BlockPos targetPos, int spellLevel,
+				double areaMultiplier, int ticksUntilFire) {
 			this.dimension = dimension;
 			this.casterId = casterId;
 			this.targetPos = targetPos;
 			this.spellLevel = spellLevel;
+			this.areaMultiplier = areaMultiplier;
 			this.ticksUntilFire = ticksUntilFire;
 		}
 	}
@@ -148,18 +155,28 @@ public final class ThunderboltManager {
 
 	/** Casts Thunderbolt at the caster's aim spot, scheduling extra strikes for levels II and III. */
 	public static void cast(ServerPlayer caster, SpellLevel level) {
+		castFused(caster, level.number(), 1.0);
+	}
+
+	/** Casts a fused or orbiting Thunderbolt (S10). L1-L3 at areaMultiplier=1.0 match {@link #cast}. */
+	public static void castFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
 		ServerLevel world = (ServerLevel) caster.level();
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.Thunderbolt tb = cfg.spells.thunderbolt;
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double areaMul = Math.max(1.0, orbitAreaMultiplier);
 
-		BlockPos center = findTargetPos(caster, level);
-		int count = ThunderboltMath.strikeCount(level, tb);
-		List<double[]> offsets = ThunderboltMath.strikeOffsets(count, tb.strikeSpreadRadius);
+		BlockPos center = findTargetPos(caster, baseLevel);
+		int count = ThunderboltMath.strikeCount(baseLevel, tb);
+		double spreadRadius = Math.min(16.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				tb.strikeSpreadRadius, tb.strikeSpreadRadius, eff, areaMul, cfg.fusion, cfg.spells.levels));
+		List<double[]> offsets = ThunderboltMath.strikeOffsets(count, spreadRadius);
 
 		// Strike 0 fires immediately.
-		strikeAt(world, caster, center, level);
+		strikeAtFused(world, caster, center, eff, areaMul);
 
-		// Levels II / III schedule bounded staggered extra strikes around the center spot.
+		// Levels II / III (and fused IV-VI) schedule bounded staggered extra strikes around the center spot.
 		int interval = Math.max(1, tb.strikeIntervalTicks);
 		synchronized (ThunderboltManager.class) {
 			for (int i = 1; i < offsets.size(); i++) {
@@ -172,7 +189,8 @@ public final class ThunderboltManager {
 						world.dimension(),
 						caster.getUUID(),
 						strikePos,
-						level.number(),
+						eff,
+						areaMul,
 						i * interval));
 			}
 		}
@@ -180,6 +198,12 @@ public final class ThunderboltManager {
 
 	/** Executes one real LightningBolt strike at {@code pos}; returns false if blocked by a solid roof or unloaded. */
 	public static boolean strikeAt(ServerLevel level, ServerPlayer caster, BlockPos pos, SpellLevel spellLevel) {
+		return strikeAtFused(level, caster, pos, spellLevel.number(), 1.0);
+	}
+
+	/** Executes one fused or orbiting Thunderbolt strike (S10). */
+	public static boolean strikeAtFused(ServerLevel level, ServerPlayer caster, BlockPos pos,
+			int effectiveLevel, double orbitAreaMultiplier) {
 		if (level == null || pos == null || !level.isLoaded(pos)) {
 			return false;
 		}
@@ -192,6 +216,9 @@ public final class ThunderboltManager {
 
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.Thunderbolt tb = cfg.spells.thunderbolt;
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double areaMul = Math.max(1.0, orbitAreaMultiplier);
 		Vec3 strikeVec = new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 
 		// Real Minecraft LightningBolt (visualOnly avoids duplicate 5 HP vanilla fire damage & random block fires).
@@ -210,11 +237,14 @@ public final class ThunderboltManager {
 		ThawHook.trigger(level, caster, pos, tb.thawRadius);
 
 		// Collect living targets in strike radius.
-		double r = Math.max(1.0, tb.strikeRadius);
+		double r = Math.max(1.0, Math.min(16.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				tb.strikeRadius, tb.strikeRadius, eff, areaMul, cfg.fusion, cfg.spells.levels)));
 		AABB box = AABB.ofSize(strikeVec, r * 2.0, r * 2.0 + 2.0, r * 2.0);
 		List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box);
 		Set<UUID> skipDamage = new HashSet<>();
-		float damage = ThunderboltMath.damagePerStrike(tb, spellLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap);
+		float damage = eff <= 3
+				? ThunderboltMath.damagePerStrike(tb, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap)
+				: (float) Math.max(0.0, tb.baseDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ThunderboltSpell.ID, eff, cfg));
 		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_LIGHTNING, caster);
 
 		// 1. Trigger authentic vanilla thunderHit conversions (Creeper -> charged, Villager -> Witch, Pig -> Zombified Piglin).
@@ -254,12 +284,12 @@ public final class ThunderboltManager {
 			target.hurtServer(level, source, damage);
 		}
 
-		// 3. Level III summons scorching lightning fires around the impact spot.
-		if (spellLevel == SpellLevel.III) {
+		// 3. Level III (and fused IV-VI) summons scorching lightning fires around the impact spot.
+		if (baseLevel == SpellLevel.III) {
 			igniteLevel3Fires(level, caster, pos, tb);
 		}
 
-		FxSync.sendThunderboltStrike(level, spellLevel.number(), strikeVec);
+		FxSync.sendThunderboltStrike(level, baseLevel.number(), strikeVec);
 		return true;
 	}
 
@@ -326,11 +356,7 @@ public final class ThunderboltManager {
 				continue;
 			}
 			ServerPlayer caster = server.getPlayerList().getPlayer(s.casterId);
-			SpellLevel lvl = SpellLevel.ofNumber(s.spellLevel);
-			if (lvl == null) {
-				lvl = SpellLevel.I;
-			}
-			strikeAt(level, caster, s.targetPos, lvl);
+			strikeAtFused(level, caster, s.targetPos, s.spellLevel, s.areaMultiplier);
 		}
 	}
 }

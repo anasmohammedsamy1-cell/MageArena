@@ -118,13 +118,19 @@ public final class DarkBlastManager {
 
 	/** Fires a Dark Blast from {@code caster}'s book along their aim direction. */
 	public static Result cast(ServerPlayer caster, SpellLevel level) {
+		return castFused(caster, level.number(), 1.0);
+	}
+
+	/** Fires a fused or orbiting Dark Blast beam (S10). L1-L3 at areaMultiplier=1.0 match {@link #cast}. */
+	public static Result castFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
 		MageArenaConfig.Book book = ConfigManager.get().fx.book;
 		Vec3 eye = caster.getEyePosition();
 		Vec3 look = caster.getLookAngle().normalize();
 		double[] bookOff = BookMath.bookWorldOffset(caster.getYRot(),
 				book.forward, book.right, book.down, book.hoverHeight);
 		Vec3 origin = eye.add(bookOff[0], bookOff[1], bookOff[2]);
-		return fireBeam((ServerLevel) caster.level(), caster, origin, look, level, null);
+		return fireBeamFused((ServerLevel) caster.level(), caster, origin, look,
+				effectiveLevel, orbitAreaMultiplier, null);
 	}
 
 	/**
@@ -133,12 +139,27 @@ public final class DarkBlastManager {
 	 */
 	public static Result fireBeam(ServerLevel world, ServerPlayer caster, Vec3 origin, Vec3 direction,
 			SpellLevel spellLevel, CastBudget budgetOverride) {
+		return fireBeamFused(world, caster, origin, direction, spellLevel.number(), 1.0, budgetOverride);
+	}
+
+	/** Executes a fused or orbiting piercing Dark Blast beam (S10). */
+	public static Result fireBeamFused(ServerLevel world, ServerPlayer caster, Vec3 origin, Vec3 direction,
+			int effectiveLevel, double orbitAreaMultiplier, CastBudget budgetOverride) {
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.DarkBlast db = cfg.spells.darkBlast;
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double areaMul = Math.max(1.0, orbitAreaMultiplier);
 		Vec3 dir = direction.lengthSqr() > 1e-6 ? direction.normalize() : new Vec3(0.0, 0.0, 1.0);
-		double maxRange = DarkBlastMath.beamRange(spellLevel, db, cfg.spells.levels);
-		double radius = DarkBlastMath.beamRadius(spellLevel, db);
-		float damage = DarkBlastMath.beamDamage(db.baseDamage, spellLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap);
+		double maxRange = Math.max(4.0, Math.min(64.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				DarkBlastMath.beamRange(baseLevel, db, cfg.spells.levels), db.range, eff, areaMul,
+				cfg.fusion, cfg.spells.levels)));
+		double radius = Math.max(0.2, Math.min(6.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+				DarkBlastMath.beamRadius(baseLevel, db), Math.max(0.2, db.widthLevel3), eff, areaMul,
+				cfg.fusion, cfg.spells.levels)));
+		float damage = eff <= 3
+				? DarkBlastMath.beamDamage(db.baseDamage, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap)
+				: (float) Math.max(0.0, db.baseDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg));
 		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
 		int cap = DarkBlastMath.effectiveBlockCap(db.maxBlocksModified, cfg.fx.tempBlockCapPerCast);
 		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cap);
@@ -151,7 +172,7 @@ public final class DarkBlastManager {
 		Vec3 end = origin.add(dir.scale(maxRange));
 
 		double traveled = 0.0;
-		int blockRadius = Math.max(0, (int) Math.floor(radius * 0.6));
+		int blockRadius = Math.min(3, Math.max(0, (int) Math.floor(radius * 0.6)));
 		boolean stopped = false;
 
 		while (traveled <= maxRange && !stopped) {
@@ -242,11 +263,11 @@ public final class DarkBlastManager {
 			caster.syncVelocity = true;
 		}
 
-		FxSync.sendDarkBlastBeamPulse(world, spellLevel.number(), origin, end, true, true);
+		FxSync.sendDarkBlastBeamPulse(world, baseLevel.number(), origin, end, true, true);
 		synchronized (DarkBlastManager.class) {
 			beamFxEventCount++;
 			for (int delay : AFTERGLOW_DELAYS) {
-				AFTERGLOW.add(new AfterglowBeam(world.dimension(), spellLevel.number(), origin, end, delay));
+				AFTERGLOW.add(new AfterglowBeam(world.dimension(), baseLevel.number(), origin, end, delay));
 			}
 		}
 		return new Result(origin, end, entitiesHit, blocksBroken, stopped);

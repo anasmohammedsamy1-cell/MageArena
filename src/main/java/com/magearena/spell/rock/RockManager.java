@@ -105,19 +105,29 @@ public final class RockManager {
 
 	/** Casts Rock at {@code caster}'s target spot; returns number of pillars successfully erupted. */
 	public static int cast(ServerPlayer caster, SpellLevel level) {
+		return castFused(caster, level.number(), 1.0);
+	}
+
+	/** Casts a fused or orbiting Rock formation (S10). Keeps pillar count capped at L3 and scales spacing safely. */
+	public static int castFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
 		ServerLevel world = (ServerLevel) caster.level();
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.Rock rk = cfg.spells.rock;
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
 		BlockPos center = findTargetBase(caster);
 		Vec3 look = caster.getLookAngle();
-		int count = RockMath.pillarCount(level, rk);
-		List<int[]> offsets = RockMath.pillarOffsets(count, rk.pillarSpacing, look.x, look.z);
+		int count = RockMath.pillarCount(baseLevel, rk);
+		double spacing = Math.min(20.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				rk.pillarSpacing, rk.pillarSpacing, eff, Math.max(1.0, orbitAreaMultiplier),
+				cfg.fusion, cfg.spells.levels));
+		List<int[]> offsets = RockMath.pillarOffsets(count, spacing, look.x, look.z);
 		CastBudget budget = new CastBudget(cfg.fx.tempBlockCapPerCast);
 
 		int erupted = 0;
 		for (int[] off : offsets) {
 			BlockPos base = center.offset(off[0], 0, off[1]);
-			if (eruptPillar(world, caster, base, level, budget)) {
+			if (eruptPillar(world, caster, base, baseLevel, budget)) {
 				erupted++;
 			}
 		}

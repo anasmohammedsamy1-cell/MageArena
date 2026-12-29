@@ -46,15 +46,26 @@ public final class MagicMissileSpell implements Spell {
 
 	@Override
 	public void cast(ServerPlayer caster, SpellLevel level) {
+		castInternal(caster, level.number(), 1.0);
+	}
+
+	@Override
+	public void castFused(ServerPlayer caster, int effectiveLevel, double areaMultiplier) {
+		castInternal(caster, Math.max(1, Math.min(6, effectiveLevel)), Math.max(1.0, areaMultiplier));
+	}
+
+	private void castInternal(ServerPlayer caster, int effectiveLevel, double areaMultiplier) {
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.MagicMissile mm = cfg.spells.magicMissile;
-		int count = switch (level) {
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(effectiveLevel);
+		int count = switch (baseLevel) {
 			case I -> mm.missilesLevel1;
 			case II -> mm.missilesLevel2;
 			case III -> mm.missilesLevel3;
 		};
-		// Per-missile damage uses SpellBalance so overrides prevent double-scaling (count x damage) while respecting hard caps.
-		float damage = (float) (mm.missileDamage * com.magearena.spell.SpellBalance.damageMultiplier(ID, level, cfg));
+		// Per-missile damage uses SpellBalance (L1-L3 overrides unchanged; L4-L6 uses FusionMath, hard-capped at x4).
+		float damage = (float) (mm.missileDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ID, effectiveLevel, cfg));
+		double targetRange = Math.min(64.0, mm.targetRange * Math.max(1.0, areaMultiplier));
 
 		ServerLevel world = (ServerLevel) caster.level();
 		Vec3 eye = caster.getEyePosition();
@@ -67,23 +78,23 @@ public final class MagicMissileSpell implements Spell {
 		UUID casterId = caster.getUUID();
 
 		// Auto-target: nearest valid target from the caster, regardless of where the player looks.
-		List<LivingEntity> targets = MissileTargeting.nearest(world, caster, eye, mm.targetRange);
+		List<LivingEntity> targets = MissileTargeting.nearest(world, caster, eye, targetRange);
 		LivingEntity first = targets.isEmpty() ? null : targets.get(0);
 		Vec3 aim = first == null ? look : MissileTargeting.aimPoint(first).subtract(start).normalize();
 		UUID firstId = first == null ? null : first.getUUID();
 
 		// S03c: broadcast cast FX (3 glows at book, tier rings, light/strong shake, whistle sound).
-		com.magearena.net.FxSync.sendCastBook(caster, ID, level.number(), start, aim, level == SpellLevel.III);
+		com.magearena.net.FxSync.sendCastBook(caster, ID, baseLevel.number(), start, aim, baseLevel == SpellLevel.III);
 
-		CastBudget budget = new CastBudget(particleBudget(cfg, level));
-		if (level == SpellLevel.III) {
+		CastBudget budget = new CastBudget(particleBudget(cfg, baseLevel));
+		if (baseLevel == SpellLevel.III) {
 			// One unified bolt: seven missiles evenly spaced around the helix.
 			List<Missile> members = new ArrayList<>(count);
 			for (int i = 0; i < count; i++) {
 				members.add(new Missile(damage, 2 * Math.PI * i / count));
 			}
 			Bolt bolt = new Bolt(world, casterId, true, start, aim.scale(mm.speedBlocksPerTick), firstId,
-					mm.lifetimeTicks, members, budget, level.number());
+					mm.lifetimeTicks, members, budget, baseLevel.number());
 			MissileManager.spawn(bolt);
 			return;
 		}
@@ -94,7 +105,7 @@ public final class MagicMissileSpell implements Spell {
 			Vec3 dir = rotateY(aim, Math.toRadians(offset));
 			List<Missile> single = List.of(new Missile(damage, 0.0));
 			Bolt bolt = new Bolt(world, casterId, false, start, dir.scale(mm.speedBlocksPerTick), firstId,
-					mm.lifetimeTicks, single, budget, level.number());
+					mm.lifetimeTicks, single, budget, baseLevel.number());
 			if (!MissileManager.spawn(bolt)) {
 				break;
 			}

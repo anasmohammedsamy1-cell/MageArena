@@ -20,7 +20,8 @@
 			"com.magearena.gametest.S06SpellsGameTests",
 			"com.magearena.gametest.S07SpellsGameTests",
 			"com.magearena.gametest.S08SpellsGameTests",
-			"com.magearena.gametest.S09SpellsGameTests"
+			"com.magearena.gametest.S09SpellsGameTests",
+			"com.magearena.gametest.S10CoopFusionGameTests"
 		]
 	},
 	"depends": {

@@ -87,26 +87,49 @@ public final class DoomManager {
 	}
 
 	public static void cast(ServerPlayer caster, SpellLevel level) {
+		castFused(caster, level.number(), 1.0);
+	}
+
+	/** Casts a fused or orbiting DOOM vortex (S10). Preserves pull caps, Bubble/Rock counters, and tick-0 pull fix. */
+	public static void castFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
 		MageArenaConfig.Doom cfg = ConfigManager.get().spells.doom;
 		Vec3 center = resolveCenter(caster, cfg);
-		spawn((ServerLevel) caster.level(), caster.getUUID(), center, level);
+		spawnFused((ServerLevel) caster.level(), caster.getUUID(), center, effectiveLevel, orbitAreaMultiplier);
 	}
 
 	public static void spawn(ServerLevel world, UUID casterId, Vec3 center, SpellLevel level) {
+		spawnFused(world, casterId, center, level.number(), 1.0);
+	}
+
+	public static void spawnFused(ServerLevel world, UUID casterId, Vec3 center,
+			int effectiveLevel, double orbitAreaMultiplier) {
 		MageArenaConfig config = ConfigManager.get();
 		MageArenaConfig.Doom cfg = config.spells.doom;
-		double radius = DoomMath.radius(level, cfg);
-		double pull = DoomMath.pullStrength(level, cfg);
-		float dmg = (float) DoomMath.damagePerPulse(cfg, level, config.spells.levels,
-				config.combat.damageMultiplierCap);
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double radius = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+				DoomMath.radius(baseLevel, cfg),
+				Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
+				eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels));
+		double pull = DoomMath.pullStrength(baseLevel, cfg);
+		float dmg;
+		if (eff <= 3) {
+			dmg = (float) DoomMath.damagePerPulse(cfg, baseLevel, config.spells.levels,
+					config.combat.damageMultiplierCap);
+		} else {
+			double mult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DoomSpell.ID, eff, config);
+			int interval = Math.max(1, cfg.pulseIntervalTicks);
+			double pulsesPerSecond = 20.0 / interval;
+			dmg = (float) Math.max(0.0, (cfg.damagePerSecond * mult) / pulsesPerSecond);
+		}
 		int duration = DoomMath.durationTicks(cfg);
 
 		synchronized (DoomManager.class) {
-			ACTIVE.add(new DoomZone(world.dimension(), casterId, center, level.number(),
+			ACTIVE.add(new DoomZone(world.dimension(), casterId, center, baseLevel.number(),
 					radius, pull, dmg, duration));
 			fxActivationCount++;
 		}
-		FxSync.sendDoomVortex(world, level.number(), center, radius, true);
+		FxSync.sendDoomVortex(world, baseLevel.number(), center, radius, true);
 	}
 
 	public static int activeCount() {

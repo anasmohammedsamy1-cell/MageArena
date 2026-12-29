@@ -238,12 +238,12 @@ public class S04FireBallGameTests {
 		h.assertTrue(PlayerMana.mana(p1) == 80, "L1 Fire Ball costs 20 mana, had " + PlayerMana.mana(p1));
 		h.assertTrue(CastService.remainingCooldownTicks(p1, FB) == 100, "L1 Fire Ball cooldown must be 100 ticks");
 
-		ServerPlayer p2 = caster(h, 2, 1.5, 1.5, 0f);
+		ServerPlayer p2 = caster(h, 2, 11.5, 1.5, 0f);
 		h.assertTrue(CastService.tryCast(p2, FB, CastSource.DEV_CHAT) == CastResult.SUCCESS, "L2 cast must succeed");
 		h.assertTrue(PlayerMana.mana(p2) == 75, "L2 Fire Ball costs 25 mana, had " + PlayerMana.mana(p2));
 		h.assertTrue(CastService.remainingCooldownTicks(p2, FB) == 100, "L2 Fire Ball cooldown must be 100 ticks");
 
-		ServerPlayer p3 = caster(h, 3, 1.5, 1.5, 0f);
+		ServerPlayer p3 = caster(h, 3, 21.5, 1.5, 0f);
 		h.assertTrue(CastService.tryCast(p3, FB, CastSource.DEV_CHAT) == CastResult.SUCCESS, "L3 cast must succeed");
 		h.assertTrue(PlayerMana.mana(p3) == 74, "L3 Fire Ball costs 26 mana, had " + PlayerMana.mana(p3));
 		h.assertTrue(CastService.remainingCooldownTicks(p3, FB) == 80, "L3 Fire Ball cooldown must be 80 ticks (x0.8)");

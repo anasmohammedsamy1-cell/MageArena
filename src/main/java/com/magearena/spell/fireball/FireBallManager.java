@@ -193,7 +193,7 @@ public final class FireBallManager {
 		}
 		if (hitEntity != null) {
 			endProjectile(server, fb);
-			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget);
+			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier);
 			return false;
 		}
 
@@ -205,7 +205,7 @@ public final class FireBallManager {
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
 			endProjectile(server, fb);
-			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget);
+			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier);
 			return false;
 		}
 
@@ -316,15 +316,24 @@ public final class FireBallManager {
 	 */
 	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
 			LivingEntity directHit, CastBudget blockBudgetOverride) {
+		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, 1.0);
+	}
+
+	/**
+	 * Resolves a Fire Ball impact at {@code pos} honoring extended fusion levels I–VI and orbit {@code areaMultiplier}.
+	 */
+	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier) {
 		long startNanos = System.nanoTime();
 		MageArenaConfig rootCfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
-		int spellLevel = Math.max(1, Math.min(3, rawSpellLevel));
-		SpellLevel levelEnum = SpellLevel.ofNumber(spellLevel);
-		LevelMultipliers mult = LevelMultipliers.forLevel(levelEnum, rootCfg.spells.levels);
-
-		double radius = FireBallMath.glassRadius(spellLevel, fb.glassRadiusLevel1, fb.glassRadiusLevel2, fb.glassRadiusLevel3);
-		double fullDamage = FireBallMath.directDamage(fb.directDamage, mult.damage(), rootCfg.combat.damageMultiplierCap);
+		int spellLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawSpellLevel));
+		double safeOrbitArea = com.magearena.spell.fusion.FusionMath.safeOrbitAreaMultiplier(areaMultiplier);
+		double baseRadius = FireBallMath.glassRadius(spellLevel, fb.glassRadiusLevel1, fb.glassRadiusLevel2, fb.glassRadiusLevel3);
+		double radius = Math.min(10.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				baseRadius, fb.glassRadiusLevel1, spellLevel, safeOrbitArea, rootCfg.fusion, rootCfg.spells.levels));
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FireBallSpell.ID, spellLevel, rootCfg);
+		double fullDamage = FireBallMath.directDamage(fb.directDamage, dmgMult, rootCfg.combat.damageMultiplierCap);
 		int burnTicks = Math.max(0, fb.burnSeconds) * 20;
 		boolean mobGriefing = level.getGameRules().get(GameRules.MOB_GRIEFING);
 		CastBudget blockBudget = blockBudgetOverride != null
@@ -440,12 +449,13 @@ public final class FireBallManager {
 	public static double computeCreeperExplosionPower(int spellLevel, int arcaneRank, boolean charged, MageArenaConfig rootCfg) {
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
 		double cap = rootCfg.combat.explosionPowerCap;
+		double basePower = com.magearena.spell.fusion.FusionMath.explosionPower(spellLevel, fb, rootCfg.fusion, cap);
 		double power = FireBallMath.creeperPower(
 				spellLevel,
 				arcaneRank,
-				fb.creeperPowerLevel1,
-				fb.creeperPowerLevel2,
-				fb.creeperPowerLevel3,
+				spellLevel == 1 ? basePower : fb.creeperPowerLevel1,
+				spellLevel == 2 ? basePower : fb.creeperPowerLevel2,
+				spellLevel >= 3 ? basePower : fb.creeperPowerLevel3,
 				fb.creeperPowerPerArcaneRank,
 				fb.creeperMaxArcaneRankBonus,
 				cap);

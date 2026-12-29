@@ -97,7 +97,8 @@ public final class ClientFxEngine {
 		boolean helix = (payload.flags() & FxEventPayload.FLAG_HELIX) != 0;
 		boolean withSound = (payload.flags() & FxEventPayload.FLAG_WITH_SOUND) != 0;
 		boolean withShake = (payload.flags() & FxEventPayload.FLAG_WITH_SHAKE) != 0;
-		play(level, player, kind, payload.spellId(), payload.level(), pos, dir, helix, withSound, withShake);
+		play(level, player, kind, payload.spellId(), payload.level(), pos, dir, helix, withSound, withShake,
+				payload.casterEntityId());
 	}
 
 	/** Spawns faint gentle ambient motes around the floating Spell Book (spec 04), throttled by caller. */
@@ -244,6 +245,11 @@ public final class ClientFxEngine {
 
 	public static void play(Level level, LocalPlayer viewer, FxKind kind, String spellId, int spellLevel,
 			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake) {
+		play(level, viewer, kind, spellId, spellLevel, pos, dir, helix, withSound, withShake, -1);
+	}
+
+	public static void play(Level level, LocalPlayer viewer, FxKind kind, String spellId, int spellLevel,
+			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake, int casterEntityId) {
 		var cfg = ConfigManager.get();
 		boolean reduceMotion = cfg.accessibility.reduceMotion;
 		FxTier tier = FxTier.forLevel(spellLevel, cfg.fx.particleBudgetLevel1, cfg.fx.particleBudgetLevel3);
@@ -1398,58 +1404,206 @@ public final class ClientFxEngine {
 				}
 			}
 			case BUBBLE_SPHERE -> {
-				DustParticleOptions bbCyan = new DustParticleOptions(0x7CE8FF, particleScale(0.95 * tier.glowScale()));
-				DustParticleOptions bbPearl = new DustParticleOptions(0xE8FAFF, particleScale(0.75 * tier.glowScale()));
+				DustParticleOptions bbCyan = new DustParticleOptions(0x7CE8FF, particleScale(0.72 * tier.glowScale()));
+				DustParticleOptions bbPearl = new DustParticleOptions(0xE8FAFF, particleScale(0.58 * tier.glowScale()));
+				DustParticleOptions bbViolet = new DustParticleOptions(0xC4ACFF, particleScale(0.64 * tier.glowScale()));
 				int bbReq = reduceMotion ? 10 : 28 + tier.level() * 8;
-				int bbMin = dist < 64.0 ? (reduceMotion ? 8 : 18) : 0;
+				int bbMin = dist < 64.0 ? (reduceMotion ? 8 : 16) : 0;
 				int bbAllowed = Math.max(bbMin, reserve(bbReq, tier.particleBudget(), dist, now));
-				double bbR = 1.35 + (tier.level() >= 3 ? 0.22 : 0.0);
-				for (double[] off : FxEmitters.sphere(bbR, bbAllowed)) {
-					level.addAlwaysVisibleParticle((Math.abs(off[1]) > 0.65) ? bbPearl : bbCyan,
+				double bbR = 1.45 + tier.level() * 0.12;
+				int bbSpherePts = Math.max(6, reduceMotion ? bbAllowed : (bbAllowed * 5) / 8);
+				int bbIdx = 0;
+				for (double[] off : FxEmitters.sphere(bbR, bbSpherePts)) {
+					ParticleOptions sp;
+					if (!reduceMotion && bbIdx % 7 == 0) {
+						sp = ParticleTypes.END_ROD;
+					} else if (Math.abs(off[1]) > 0.72) {
+						sp = bbPearl;
+					} else if (bbIdx % 3 == 0) {
+						sp = bbViolet;
+					} else {
+						sp = bbCyan;
+					}
+					level.addAlwaysVisibleParticle(sp,
 							pos.x + off[0], pos.y + off[1], pos.z + off[2],
-							0.0, 0.01, 0.0);
+							0.0, 0.015, 0.0);
+					bbIdx++;
+				}
+				if (!reduceMotion) {
+					int bbRingPts = Math.max(6, bbAllowed - bbSpherePts);
+					int rIdx = 0;
+					for (double[] ro : FxEmitters.ring(bbR * 1.04, bbRingPts, 0.28, 1.0, 0.18, phase * 1.4)) {
+						ParticleOptions rp = (rIdx % 4 == 0) ? ParticleTypes.END_ROD : (rIdx % 2 == 0 ? bbPearl : bbCyan);
+						level.addAlwaysVisibleParticle(rp,
+								pos.x + ro[0], pos.y + ro[1], pos.z + ro[2],
+								0.0, 0.01, 0.0);
+						rIdx++;
+					}
+					if (tier.level() >= 3) {
+						int haloPts = Math.max(6, bbRingPts / 2 + 2);
+						int hIdx = 0;
+						for (double[] ho : FxEmitters.ring(bbR * 1.12, haloPts, -0.35, 0.9, 0.25, -phase * 1.8)) {
+							ParticleOptions hp = (hIdx % 3 == 0) ? ParticleTypes.END_ROD : bbViolet;
+							level.addAlwaysVisibleParticle(hp,
+									pos.x + ho[0], pos.y + ho[1], pos.z + ho[2],
+									0.0, 0.012, 0.0);
+							hIdx++;
+						}
+					}
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.CAST, spellLevel));
 				}
 			}
 			case BUBBLE_ABSORB -> {
-				DustParticleOptions bbHit = new DustParticleOptions(0xA6F4FF, particleScale(1.25 * tier.glowScale()));
-				int bbAbsReq = reduceMotion ? 6 : 16;
+				DustParticleOptions bbHit = new DustParticleOptions(0xA6F4FF, particleScale(1.15 * tier.glowScale()));
+				DustParticleOptions bbOuter = new DustParticleOptions(0xE8FAFF, particleScale(0.85 * tier.glowScale()));
+				int bbAbsReq = reduceMotion ? 8 : 24;
 				int bbAbsAllowed = Math.max(dist < 64.0 ? 6 : 0, reserve(bbAbsReq, tier.particleBudget(), dist, now));
-				for (double[] off : FxEmitters.ring(1.4, bbAbsAllowed, 0.0, 1.0, 0.0, phase)) {
-					level.addAlwaysVisibleParticle(bbHit, pos.x + off[0], pos.y + off[1], pos.z + off[2],
-							off[0] * 0.08, 0.03, off[2] * 0.08);
+				int innerPts = reduceMotion ? bbAbsAllowed : Math.max(6, (bbAbsAllowed * 2) / 3);
+				int aIdx = 0;
+				for (double[] off : FxEmitters.ring(1.55, innerPts, 0.0, 1.0, 0.0, phase)) {
+					ParticleOptions ap = (!reduceMotion && aIdx % 3 == 0) ? ParticleTypes.END_ROD : bbHit;
+					level.addAlwaysVisibleParticle(ap, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							off[0] * 0.09, 0.03, off[2] * 0.09);
+					aIdx++;
+				}
+				if (!reduceMotion) {
+					int outerPts = Math.max(4, bbAbsAllowed - innerPts);
+					for (double[] off : FxEmitters.ring(1.85, outerPts, 0.0, 1.0, 0.0, -phase * 0.8)) {
+						level.addAlwaysVisibleParticle(bbOuter, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+								off[0] * 0.12, 0.02, off[2] * 0.12);
+					}
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.TRAVEL, spellLevel));
 				}
 			}
 			case BUBBLE_REFLECT -> {
-				DustParticleOptions bbRef = new DustParticleOptions(0xFFFFFF, particleScale(1.35 * tier.glowScale()));
-				int bbRefReq = reduceMotion ? 6 : 18;
-				int bbRefAllowed = Math.max(dist < 64.0 ? 6 : 0, reserve(bbRefReq, tier.particleBudget(), dist, now));
-				for (int i = 0; i < bbRefAllowed; i++) {
-					ParticleOptions rp = (i % 2 == 0) ? ParticleTypes.ELECTRIC_SPARK : bbRef;
-					level.addAlwaysVisibleParticle(rp,
-							pos.x + jitter(level, 0.35), pos.y + jitter(level, 0.35), pos.z + jitter(level, 0.35),
-							jitter(level, 0.14), jitter(level, 0.14), jitter(level, 0.14));
+				DustParticleOptions bbRefViolet = new DustParticleOptions(0xC4ACFF, particleScale(1.25 * tier.glowScale()));
+				DustParticleOptions bbRefWhite = new DustParticleOptions(0xFFFFFF, particleScale(1.2 * tier.glowScale()));
+				int bbRefReq = reduceMotion ? 8 : 28;
+				int bbRefAllowed = Math.max(dist < 64.0 ? 8 : 0, reserve(bbRefReq, tier.particleBudget(), dist, now));
+				int ringPts = reduceMotion ? bbRefAllowed : Math.max(8, bbRefAllowed / 2);
+				int rIdx = 0;
+				for (double[] off : FxEmitters.ring(1.65, ringPts, 0.25, 0.92, -0.25, phase * 2.0)) {
+					ParticleOptions rp = (rIdx % 3 == 0) ? ParticleTypes.ELECTRIC_SPARK
+							: (rIdx % 2 == 0 ? bbRefViolet : ParticleTypes.END_ROD);
+					level.addAlwaysVisibleParticle(rp, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+							off[0] * 0.12, off[1] * 0.06, off[2] * 0.12);
+					rIdx++;
+				}
+				int burstPts = Math.max(0, bbRefAllowed - ringPts);
+				for (int i = 0; i < burstPts; i++) {
+					ParticleOptions bp = (i % 2 == 0) ? ParticleTypes.ELECTRIC_SPARK : bbRefWhite;
+					level.addAlwaysVisibleParticle(bp,
+							pos.x + jitter(level, 0.45), pos.y + jitter(level, 0.45), pos.z + jitter(level, 0.45),
+							jitter(level, 0.18), jitter(level, 0.18), jitter(level, 0.18));
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.TRAVEL, spellLevel));
 				}
 			}
 			case BUBBLE_POP -> {
-				DustParticleOptions bbPop = new DustParticleOptions(0x9BEBFF, particleScale(1.1 * tier.glowScale()));
-				int bbPopReq = reduceMotion ? 8 : 26;
+				DustParticleOptions bbPopCyan = new DustParticleOptions(0x7CE8FF, particleScale(1.05 * tier.glowScale()));
+				DustParticleOptions bbPopPearl = new DustParticleOptions(0xE8FAFF, particleScale(0.9 * tier.glowScale()));
+				DustParticleOptions bbPopViolet = new DustParticleOptions(0xC4ACFF, particleScale(0.95 * tier.glowScale()));
+				int bbPopReq = reduceMotion ? 10 : 38;
 				int bbPopAllowed = Math.max(dist < 64.0 ? 8 : 0, reserve(bbPopReq, tier.particleBudget(), dist, now));
-				for (double[] off : FxEmitters.sphere(1.4, bbPopAllowed)) {
-					level.addAlwaysVisibleParticle((Math.abs(off[0]) > 0.7) ? ParticleTypes.POOF : bbPop,
+				int pIdx = 0;
+				for (double[] off : FxEmitters.sphere(1.55, bbPopAllowed)) {
+					ParticleOptions pp;
+					if (pIdx % 5 == 0) {
+						pp = ParticleTypes.END_ROD;
+					} else if (Math.abs(off[0]) > 0.95 && pIdx % 2 == 0) {
+						pp = ParticleTypes.POOF;
+					} else if (pIdx % 3 == 0) {
+						pp = bbPopViolet;
+					} else if (pIdx % 2 == 0) {
+						pp = bbPopPearl;
+					} else {
+						pp = bbPopCyan;
+					}
+					level.addAlwaysVisibleParticle(pp,
 							pos.x + off[0], pos.y + off[1], pos.z + off[2],
-							off[0] * 0.14, off[1] * 0.12 + 0.04, off[2] * 0.14);
+							off[0] * 0.16, off[1] * 0.14 + 0.05, off[2] * 0.16);
+					pIdx++;
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("bubble", FxSoundSpec.Phase.IMPACT, spellLevel));
+				}
+			}
+			case FUSION_LOCK -> {
+				Vec3 sep = dir.lengthSqr() > 1.0e-6 ? dir : new Vec3(1.0, 0.0, 0.0);
+				Vec3 centerA = pos.subtract(sep.scale(0.38));
+				Vec3 centerB = pos.add(sep.scale(0.38));
+				int extraRings = com.magearena.spell.fusion.FusionMath.extraRingsAboveLevel3(spellLevel);
+				int reqPerRing = reduceMotion ? 8 : 16 + Math.min(3, extraRings) * 3;
+				double ringRadius = 0.85 + 0.08 * Math.min(3, extraRings);
+				int ptsA = reserve(reqPerRing, tier.particleBudget(), dist, now);
+				if (ptsA > 0) {
+					for (double[] off : FxEmitters.ring(ringRadius, ptsA, 0.35, 0.90, 0.25, phase)) {
+						level.addParticle(primary, centerA.x + off[0], centerA.y + off[1], centerA.z + off[2],
+								0.0, 0.018, 0.0);
+					}
+				}
+				int ptsB = reserve(reqPerRing, tier.particleBudget(), dist, now);
+				if (ptsB > 0) {
+					for (double[] off : FxEmitters.ring(ringRadius, ptsB, -0.35, 0.90, -0.25, -phase)) {
+						level.addParticle(secondary, centerB.x + off[0], centerB.y + off[1], centerB.z + off[2],
+								0.0, 0.018, 0.0);
+					}
+				}
+				// Spec 07: one extra interlocking ring per effective level above III (IV=1, V=2, VI=3).
+				for (int r = 0; r < extraRings; r++) {
+					int extraPts = reserve(reduceMotion ? 6 : 14 + r * 3, tier.particleBudget(), dist, now);
+					if (extraPts <= 0) {
+						break;
+					}
+					double extraR = 1.25 + r * 0.42;
+					double tilt = (r % 2 == 0) ? 0.55 : -0.55;
+					DustParticleOptions ringOpt = (r % 2 == 0) ? coreWhite : (r == 1 ? primary : secondary);
+					int idx = 0;
+					for (double[] off : FxEmitters.ring(extraR, extraPts, tilt, 1.0, 0.0, phase * (1.2 + r * 0.25))) {
+						ParticleOptions p = (!reduceMotion && idx % 4 == 0) ? ParticleTypes.END_ROD : ringOpt;
+						level.addParticle(p, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+								off[0] * 0.04, 0.025, off[2] * 0.04);
+						idx++;
+					}
+				}
+				if (withSound) {
+					level.playLocalSound(pos.x, pos.y, pos.z, unwrap(SoundEvents.AMETHYST_BLOCK_RESONATE),
+							SoundSource.PLAYERS, 0.95F, 0.9F + 0.08F * Math.min(3, extraRings), false);
+					level.playLocalSound(pos.x, pos.y, pos.z, unwrap(SoundEvents.BEACON_ACTIVATE),
+							SoundSource.PLAYERS, 0.55F, 1.25F, false);
+				}
+			}
+			case FUSION_ORBIT -> {
+				int plusIdx = spellId != null ? spellId.indexOf('+') : -1;
+				String spellA = plusIdx > 0 ? spellId.substring(0, plusIdx) : spellId;
+				String spellB = (plusIdx > 0 && plusIdx + 1 < spellId.length()) ? spellId.substring(plusIdx + 1) : spellId;
+				SpellBookPalette.Entry palA = SpellBookPalette.forSpell(spellA);
+				SpellBookPalette.Entry palB = SpellBookPalette.forSpell(spellB);
+				DustParticleOptions dustA = new DustParticleOptions(palA.primaryRgb(), particleScale(0.46));
+				DustParticleOptions dustB = new DustParticleOptions(palB.primaryRgb(), particleScale(0.46));
+				double orbitPhase = casterEntityId >= 0 ? (casterEntityId / 1000.0) : phase;
+				int steps = reduceMotion ? 1 : 3;
+				int allowed = reserve(steps * 2, tier.particleBudget(), dist, now);
+				int pairs = allowed / 2;
+				for (int i = 0; i < pairs; i++) {
+					double angle = orbitPhase + i * 0.65;
+					double baseR = Math.max(0.1, cfg.fusion.orbitHelixRadius);
+					double radius = reduceMotion ? baseR * 0.9 : baseR;
+					double[] offA = com.magearena.spell.fusion.FusionMath.orbitHelixOffset(
+							dir.x, dir.y, dir.z, radius, angle);
+					double[] offB = com.magearena.spell.fusion.FusionMath.orbitHelixOffset(
+							dir.x, dir.y, dir.z, radius, angle + Math.PI);
+					level.addParticle(dustA, pos.x + offA[0], pos.y + offA[1], pos.z + offA[2], 0.0, 0.008, 0.0);
+					level.addParticle(dustB, pos.x + offB[0], pos.y + offB[1], pos.z + offB[2], 0.0, 0.008, 0.0);
+				}
+				if (withSound) {
+					level.playLocalSound(pos.x, pos.y, pos.z, unwrap(SoundEvents.AMETHYST_BLOCK_CHIME),
+							SoundSource.PLAYERS, 0.75F, 1.35F, false);
 				}
 			}
 		}

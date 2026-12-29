@@ -49,17 +49,35 @@ public final class DivineLightManager {
 	}
 
 	public static int cast(ServerPlayer caster, SpellLevel level) {
-		return castAt((ServerLevel) caster.level(), caster, resolveCenter(caster, ConfigManager.get().spells.divineLight), level);
+		return castFused(caster, level.number(), 1.0);
+	}
+
+	/** Casts a fused or orbiting Divine Light (S10). Heal stays at healAmount; undead damage & radius scale. */
+	public static int castFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
+		return castAtFused((ServerLevel) caster.level(), caster,
+				resolveCenter(caster, ConfigManager.get().spells.divineLight), effectiveLevel, orbitAreaMultiplier);
 	}
 
 	public static int castAt(ServerLevel world, ServerPlayer caster, Vec3 center, SpellLevel level) {
+		return castAtFused(world, caster, center, level.number(), 1.0);
+	}
+
+	public static int castAtFused(ServerLevel world, ServerPlayer caster, Vec3 center,
+			int effectiveLevel, double orbitAreaMultiplier) {
 		MageArenaConfig config = ConfigManager.get();
 		MageArenaConfig.DivineLight cfg = config.spells.divineLight;
-		double radius = DivineLightMath.radius(level, cfg);
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double radius = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+				DivineLightMath.radius(baseLevel, cfg),
+				Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
+				eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels));
 		double skyHeight = Math.max(4.0, cfg.skyBeamHeight);
 		float heal = (float) DivineLightMath.healAmount(cfg);
-		float undeadDmg = (float) DivineLightMath.undeadDamage(cfg, level, config.spells.levels,
-				config.combat.damageMultiplierCap);
+		float undeadDmg = eff <= 3
+				? (float) DivineLightMath.undeadDamage(cfg, baseLevel, config.spells.levels, config.combat.damageMultiplierCap)
+				: (float) Math.max(0.0, cfg.healAmount * Math.max(0.0, cfg.undeadDamageMultiplier)
+						* com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DivineLightSpell.ID, eff, config));
 
 		AABB column = new AABB(
 				center.x - radius, center.y - 2.0, center.z - radius,
@@ -98,7 +116,7 @@ public final class DivineLightManager {
 			caster.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blindTicks, 0));
 		}
 
-		FxSync.sendDivineLightBeam(world, level.number(), center, radius, skyHeight);
+		FxSync.sendDivineLightBeam(world, baseLevel.number(), center, radius, skyHeight);
 		return affected;
 	}
 }

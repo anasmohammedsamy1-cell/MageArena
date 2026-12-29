@@ -83,6 +83,7 @@ public final class MageArena implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(OpenBookTuningPayload.TYPE, OpenBookTuningPayload.CODEC);
 		SpellBook.register();
 		FireBallVisualItems.register();
+		com.magearena.items.BubbleVisualItems.register();
 		MageBlocks.register();
 		DungeonItems.register();
 		TornPages.register();
@@ -136,6 +137,8 @@ public final class MageArena implements ModInitializer {
 			BlinkManager.forgetPlayer(newPlayer.getUUID());
 			BubbleManager.forget(oldPlayer.getUUID());
 			BubbleManager.forget(newPlayer.getUUID());
+			com.magearena.spell.fusion.CoopFusionManager.forgetPlayer(oldPlayer.getUUID());
+			com.magearena.spell.fusion.CoopFusionManager.forgetPlayer(newPlayer.getUUID());
 			PolymorphManager.restoreEntity(server, oldPlayer);
 			PolymorphManager.restoreEntity(server, newPlayer);
 			PolymorphManager.syncAllToPlayer(newPlayer);
@@ -147,6 +150,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.spell.tongue.StickyTongueSpell.forgetPlayer(player.getUUID());
 			BlinkManager.forgetPlayer(player.getUUID());
 			BubbleManager.forget(player.getUUID());
+			com.magearena.spell.fusion.CoopFusionManager.forgetPlayer(player.getUUID());
 			PolymorphManager.restoreEntity(server, player);
 			PolymorphManager.syncAllToPlayer(player);
 		});
@@ -201,6 +205,7 @@ public final class MageArena implements ModInitializer {
 			BlinkManager.clear();
 			DoomManager.clear();
 			BubbleManager.clear();
+			com.magearena.spell.fusion.CoopFusionManager.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -225,6 +230,7 @@ public final class MageArena implements ModInitializer {
 		BlinkManager.tick(server);
 		DoomManager.tick(server);
 		BubbleManager.tick(server);
+		com.magearena.spell.fusion.CoopFusionManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {

@@ -1188,5 +1188,52 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - `worm_hole`: **`live=3/5 (w=4, h=4, other=[]), raw=3/5 (w=4, h=4, other=[])`** (pass).
   - `doom`: `live=2/5 (other=[]), raw=2/5 (other=[])` (`[1.8s, 5.8s]`), **sweep at `boost=0.6`: `t=0.08=>4/5`, `t=0.16=>4/5`, `raw@0.16=>4/5`**, `t=0.24=>1/5`; `boost=0.2` hit `3/5` across `t=0.08..0.24` and `raw@0.16`. `bursts(5): 1:1 2:0 3:0 4:1 5:0`.
 - **Fix (v9):** Kept `MAX_ACTIVE_PATHS=16`, `NUM_TRAILING_BLANKS=1`, and `vadHangoverMillis=600` (all 3 other words already pass). Tuned only `doom` in `MageArenaConfig.defaultSpells()` from `(0.20, 0.5)` to the exact CI-verified `(0.16, 0.6)` cell (`4/5` live & `4/5` raw; stricter than v3's `(0.15, 1.0)` against false positives). Bumped `ConfigValidator.VOICE_DEFAULTS_VERSION` `8 → 9` migrating untouched `v8` `doom` `(0.20, 0.5)` to `(0.16, 0.6)`. Updated `ConfigValidatorTest` (added `v8` and `v8Custom` checks) and stale comments.
-- **Verification limits (honest):** Python static/migration simulation passed (`0` errors). No JDK 25 / Gradle / `sherpa-onnx` in this container — push to GitHub Actions CI to verify `VoiceFourSpellsRecordingTest`, `FireBallRecordingTest`, and `ConfigValidatorTest`.
+- **CI v9 results (`VoiceFourSpellsRecordingTest`, `600/16/1`, `doom=(0.16, 0.6)`):** **ALL 4 PASSED** — `doom live=4/5 raw=4/5 (other=[], [2.1s, 3.3s, 5.7s, 7.2s])`, `polymorph live=3/5 raw=4/5 (other=[worm_hole_exit])`, `rock live=4/5 raw=4/5 (other=[])`, `worm_hole live=3/5 raw=3/5 (w=4, h=4, other=[])`.
+- **Verification limits (honest):** `VoiceFourSpellsRecordingTest` v9 pass confirmed from user-pasted CI lines; full CI status (other steps/GameTests/release jars) not yet pasted. No JDK 25 / Gradle / `sherpa-onnx` in this container.
+
+## Post-S09 Visual Upgrade — Real 3D Flying Bubble Shield + Level III Halo Ring
+- **Goal:** Replace particle-only Bubble visuals with a real translucent, animated 3D soap-bubble shell (plus a counter-rotating Level III reflection halo ring) that tracks and flies smoothly with the protected entity every server tick.
+- **Implementation (100% repo-verified MC 26.4.1 APIs):**
+  - Assets created: animated 4-frame `32×128` RGBA translucent PNGs (`bubble_shield.png`, `bubble_ring.png`) + `interpolate: true` `.mcmeta` files, `items/bubble_{shield,ring}.json`, and `models/item/bubble_{shield,ring}.json` (`shade: false`, MC-legal rotations `0, ±22.5, ±45`, outward-facing quads back-face culled so 1P view stays clear).
+  - `src/main/java/com/magearena/items/BubbleVisualItems.java` (`SHIELD`, `RING`), registered in `MageArena.java` (mirrors `FireBallVisualItems`).
+  - `src/main/java/com/magearena/spell/bubble/BubbleMath.java`: added pure helpers `shieldScale`, `ringScale`, and `wobbleFactors` (gentle breathing/squash, elastic `+15%` hit pop, `+22%` reflect pulse, strict unity under `reduceMotion`).
+  - Tunable: added `spells.bubble.visualScale` (default `1.0`, clamped `[0.4, 2.0]`) in `MageArenaConfig.java`, `ConfigManager.java`, and `ConfigValidator.java`.
+  - `src/main/java/com/magearena/spell/bubble/BubbleManager.java`: spawns/tracks `Display.ItemDisplay` (`EntityTypes.ITEM_DISPLAY`, `DisplayInvoker`, `ItemDisplayInvoker`, `Brightness.FULL_BRIGHT`, `tag = "mage_arena_bubble_visual"`) mirroring `FireBallManager`, updates position/rotation/wobble every tick, re-spawns silently if removed externally while active, triggers 6-tick hit/reflect pulses, cleans up on recast/pop/expiry/dimension change/forget/clear, and lowers `SPHERE_FX_INTERVAL_TICKS` `10 → 6`.
+  - `src/client/java/com/magearena/client/fx/ClientFxEngine.java`: enriched `BUBBLE_SPHERE`, `BUBBLE_ABSORB`, `BUBBLE_REFLECT`, and `BUBBLE_POP` with iridescent cyan/pearl/violet dust, orbiting rim rings (plus Level III halo ring), and repo-verified `END_ROD` / `ELECTRIC_SPARK` / `POOF` sparkles (`reduceMotion`-safe).
+  - `src/client/java/com/magearena/client/fx/FxPreviewController.java`: added `"bubble"` preview branch for `/mage fx bubble <1|2|3>` (fires `BUBBLE_SPHERE` → `BUBBLE_ABSORB` (+ `BUBBLE_REFLECT` at L3) → `BUBBLE_POP` 2.4 blocks ahead).
+  - `src/test/java/com/magearena/spell/BubbleMathTest.java`: added unit tests for `shieldScale`, `ringScale`, and `wobbleFactors`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit (`0` errors — all 6 JSON/mcmeta files valid, legal rotations, `bubble_shield.png`/`bubble_ring.png` `32×128` RGBA with translucent center/bright rim, balanced delimiters, zero banned/unverified APIs, pure `BubbleMath`, config parity, and simulated `BubbleMathTest` assertions).
+  - *NOT executed locally (no JDK 25 / Gradle / display in this container):* Java compile, JUnit/GameTests, release jar packaging, and in-game visual verification (check 1P clarity, F5/3P sphere size, wobble, hit/reflect pulse, and Level III ring rotation).
+  - **External deletion flag:** `src/main/java/com/magearena/world/build` currently has `0` files (another session deleted all 10 files again), which will fail CI compilation on `FlagSiteGenerator`/`TestDungeonBuilder`/`MageCommands`/`MageArena` imports until restored.
+
+## S10 — Co-op Fusion & Different-Spell Orbiting (implemented, CI & human playtest pending)
+- **Spec:** `docs/sessions/S10-coop-fusion.md`, `docs/spec/07-coop-fusion.md`, `docs/spec/05-spells.md`, `docs/spec/02-core-systems.md` §2.3, `docs/spec/04-book-presentation.md`. S11 not started.
+- **Core modules added:**
+  - `src/main/java/com/magearena/spell/fusion/FusionEligibility.java` (pure Java; strict 9-spell allowlist: `fire_ball`, `freeze`, `magic_missile`, `dragons_breath`, `thunderbolt`, `dark_blast`, `rock`, `divine_light`, `doom`; utility spells `blink`, `worm_hole`, `pixie_dust`, `bubble`, `wisp`, plus `polymorph` and `sticky_tongue`, never fuse or orbit).
+  - `src/main/java/com/magearena/spell/fusion/FusionMath.java` (pure Java; `effectiveLevel = min(6, levelA + levelB)`, `extraRingsAboveLevel3`, inclusive `windowTicks`/`distanceBlocks`, extended IV–VI damage/area multipliers capped at `x4.0`, explosion power capped at `16`, deterministic `selectBestPartner`, `orbitHelixOffset`, `scaledArea`/`scaledAreaFromLevel3`).
+  - `src/main/java/com/magearena/spell/fusion/CoopFusionManager.java` (server-authoritative pairing, zero-latency solo casts when no alive non-spectator player is within `fusion.distanceBlocks`, max 1 pending cast per player, bounded `PENDING`/`ORBITS`, flush/cast outside lock, disconnect/death/respawn/dimension cleanup, synchronized orbit helix FX every 2 ticks).
+- **Wiring & spell updates:**
+  - `Spell.java` (`default void castFused(ServerPlayer, int effectiveLevel, double areaMultiplier)`), `SpellBalance.java` (`effectiveDamageMultiplier`, `effectiveAreaMultiplier`; L1–L3 untouched).
+  - `CastService.java` (routes validated non-scroll casts through `CoopFusionManager.submitCast` after charging full mana & starting full cooldown; `forget` calls `CoopFusionManager.forgetPlayer`).
+  - `MageArena.java` (ticks `CoopFusionManager.tick`, clears on `SERVER_STOPPING`, forgets on respawn/dimension change).
+  - All 9 eligible spells implement `castFused` (L1–L3 solo behavior identical): `FireBall`, `Freeze`, `MagicMissile`, `DragonsBreath`, `Thunderbolt`, `DarkBlast`, `Rock`, `DivineLight`, `Doom` (DOOM tick-0 `preDamageVel` pull fix + Bubble/Rock counters preserved; Divine Light heal stays at `healAmount`; Rock keeps `pillarsLevel3` count and scales spacing safely).
+- **Decision — explosion power discrepancy resolved conservatively:**
+  - `docs/spec/07-coop-fusion.md` lists `8, 10, 12, 14, 16 (cap 16)`, matching existing S04 `FireBallMath.creeperPower` and `FireBallMathTest` (`I=8, II=10, III=12`), whereas the task text cited `IV=8, V=10, VI=12`. Kept `I–III = 8/10/12` and `IV–VI = 14/16/16` (strictly capped at `16`) so fused Level IV is never weaker than normal Level I–III and existing `FireBallMathTest` does not regress.
+- **Deterministic 3-player pairing policy:** Reject self, other dimension, expired (`nowTick > expiresAtTick`), and distance `> distanceBlocks + 1e-9`. Prefer **same-spell** over different-spell, then earliest `castTick` (FIFO), then smallest monotonic `sequenceId`. Unmatched 3rd caster remains queued until window expiry and fires as a normal solo cast.
+- **Config tunables (18 `fusion.*` keys; no bump to `BALANCE_DEFAULTS_VERSION=1` or `VOICE_DEFAULTS_VERSION=9`):**
+  - Added `MageArenaConfig.Fusion`, registered all 18 entries in `ConfigManager.TUNABLES`, and added null-guard + bounds/monotonic clamping in `ConfigValidator.java`.
+- **FX, audio & translations:**
+  - `FxKind`: appended `FUSION_LOCK(40)` and `FUSION_ORBIT(41)`; `FxSync.sendFusionLock` / `sendFusionOrbit` reuse `FxEventPayload` (no new packet type).
+  - `ClientFxEngine`: interlocking dual rings + 1 extra ring per level above III (`IV=1, V=2, VI=3`) with `AMETHYST_BLOCK_RESONATE` + `BEACON_ACTIVATE`; dual-palette opposing helix using `cfg.fusion.orbitHelixRadius` with `AMETHYST_BLOCK_CHIME` (`reduceMotion`, budget, and LOD safe).
+  - `en_us.json`: added `mage_arena.spell.level.{4,5,6}`, `mage_arena.fusion.same`, `mage_arena.fusion.orbit`. `ar_eg.json` untouched.
+- **Tests:**
+  - Pure JUnit: `src/test/java/com/magearena/spell/fusion/CoopFusionMathTest.java`.
+  - GameTests: `src/gametest/java/com/magearena/gametest/S10CoopFusionGameTests.java` (registered in `src/gametest/resources/fabric.mod.json` with 6 isolated `test_environment/s10_*.json` files).
+  - Pre-existing GameTests updated (mock player spacing only, zero weakened assertions): `S01SpellGameTests.magicMissileSpawnsOneMissilePerLevelSlot` and `S04FireBallGameTests.castServiceCooldownAndMana` now space mock players 10 blocks apart.
+- **Checklist:** `docs/checklists/S10.md` (human playtest & CI acceptance pending).
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit passed (`0` errors across all 35 Java files, 18/18 `fusion.*` config parity, valid JSONs, `ar_eg.json` untouched, `BALANCE_DEFAULTS_VERSION=1` / `VOICE_DEFAULTS_VERSION=9` preserved, 9/9 `castFused` overrides, unique `FxKind` IDs 0–41, cross-wire check & formula simulation `15/15`).
+  - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, display, or `.git` remote in this container):* Java compilation, JUnit execution, GameTests, remapped release jar packaging, SHA-256 verification, and in-game testing.
+  - **External blocker still present:** `src/main/java/com/magearena/world/build` has `0` files (deleted in an earlier snapshot before S10). Restore those files before CI can compile.
 

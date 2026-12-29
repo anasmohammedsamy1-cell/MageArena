@@ -283,6 +283,24 @@ public final class FxSync {
 				center.x, center.y, center.z, 0.0, 0.0, 0.0, -1, FxEventPayload.FLAG_WITH_SOUND));
 	}
 
+	/** Broadcasts interlocking-ring VFX for same-spell Co-op Fusion (S10). {@code delta} = casterB - casterA. */
+	public static void sendFusionLock(ServerLevel world, String spellId, int effectiveLevel, Vec3 midpoint, Vec3 delta) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_HELIX
+				| (effectiveLevel >= 4 ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		broadcastAround(world, midpoint, new FxEventPayload(
+				FxKind.FUSION_LOCK.id(), spellId, effectiveLevel,
+				midpoint.x, midpoint.y, midpoint.z, delta.x, delta.y, delta.z, -1, flags));
+	}
+
+	/** Broadcasts synchronized dual-helix VFX for different-spell orbiting (S10). */
+	public static void sendFusionOrbit(ServerLevel world, String spellA, String spellB, Vec3 center,
+			Vec3 dir, int phaseMillis, boolean withSound) {
+		int flags = FxEventPayload.FLAG_HELIX | (withSound ? FxEventPayload.FLAG_WITH_SOUND : 0);
+		broadcastAround(world, center, new FxEventPayload(
+				FxKind.FUSION_ORBIT.id(), spellA + "+" + spellB, 2,
+				center.x, center.y, center.z, dir.x, dir.y, dir.z, phaseMillis, flags));
+	}
+
 	public static void sendPolymorphSync(ServerLevel world, int entityId, boolean active) {
 		if (world == null) {
 			return;

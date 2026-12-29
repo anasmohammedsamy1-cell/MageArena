@@ -537,6 +537,7 @@ public final class ConfigValidator {
 		bb.reflectCooldownTicks = clampInt("spells.bubble.reflectCooldownTicks", bb.reflectCooldownTicks, 2, 100, warnings);
 		bb.maxReflectionsPerProjectile = clampInt("spells.bubble.maxReflectionsPerProjectile", bb.maxReflectionsPerProjectile, 1, 8, warnings);
 		bb.reflectSpeedMultiplier = clampDouble("spells.bubble.reflectSpeedMultiplier", bb.reflectSpeedMultiplier, 0.5, 2.5, warnings);
+		bb.visualScale = clampDouble("spells.bubble.visualScale", bb.visualScale, 0.4, 2.0, warnings);
 
 		MageArenaConfig.Binding bn = c.binding;
 		bn.initialPages = clampInt("binding.initialPages", bn.initialPages, 1, 64, warnings);
@@ -549,6 +550,30 @@ public final class ConfigValidator {
 		c.combat.damageMultiplierCap = clampDouble("combat.damageMultiplierCap", c.combat.damageMultiplierCap, 1.0, 4.0, warnings);
 		c.combat.explosionPowerCap = clampInt("combat.explosionPowerCap", c.combat.explosionPowerCap, 0, 16, warnings);
 		c.combat.cooldownMultiplierFloor = clampDouble("combat.cooldownMultiplierFloor", c.combat.cooldownMultiplierFloor, 0.5, 1.0, warnings);
+
+		MageArenaConfig.Fusion fu = c.fusion;
+		if (fu == null) {
+			fu = new MageArenaConfig.Fusion();
+			c.fusion = fu;
+		}
+		fu.windowTicks = clampInt("fusion.windowTicks", fu.windowTicks, 1, 100, warnings);
+		fu.distanceBlocks = clampDouble("fusion.distanceBlocks", fu.distanceBlocks, 0.5, 8.0, warnings);
+		fu.maxEffectiveLevel = clampInt("fusion.maxEffectiveLevel", fu.maxEffectiveLevel, 4, 6, warnings);
+		fu.damageLevel4 = clampDouble("fusion.damageLevel4", fu.damageLevel4, 1.0, 4.0, warnings);
+		fu.damageLevel5 = clampDouble("fusion.damageLevel5", fu.damageLevel5, fu.damageLevel4, 4.0, warnings);
+		fu.damageLevel6 = clampDouble("fusion.damageLevel6", fu.damageLevel6, fu.damageLevel5, 4.0, warnings);
+		fu.areaLevel4 = clampDouble("fusion.areaLevel4", fu.areaLevel4, 1.0, 5.0, warnings);
+		fu.areaLevel5 = clampDouble("fusion.areaLevel5", fu.areaLevel5, fu.areaLevel4, 5.0, warnings);
+		fu.areaLevel6 = clampDouble("fusion.areaLevel6", fu.areaLevel6, fu.areaLevel5, 5.0, warnings);
+		fu.explosionPowerLevel4 = clampInt("fusion.explosionPowerLevel4", fu.explosionPowerLevel4, 1, 16, warnings);
+		fu.explosionPowerLevel5 = clampInt("fusion.explosionPowerLevel5", fu.explosionPowerLevel5, fu.explosionPowerLevel4, 16, warnings);
+		fu.explosionPowerLevel6 = clampInt("fusion.explosionPowerLevel6", fu.explosionPowerLevel6, fu.explosionPowerLevel5, 16, warnings);
+		fu.orbitAreaMultiplier = clampDouble("fusion.orbitAreaMultiplier", fu.orbitAreaMultiplier, 1.0, 3.0, warnings);
+		fu.orbitHelixRadius = clampDouble("fusion.orbitHelixRadius", fu.orbitHelixRadius, 0.1, 2.5, warnings);
+		fu.orbitSpinDegreesPerTick = clampDouble("fusion.orbitSpinDegreesPerTick", fu.orbitSpinDegreesPerTick, 0.0, 90.0, warnings);
+		fu.orbitFxDurationTicks = clampInt("fusion.orbitFxDurationTicks", fu.orbitFxDurationTicks, 0, 200, warnings);
+		fu.maxPendingCasts = clampInt("fusion.maxPendingCasts", fu.maxPendingCasts, 4, 256, warnings);
+		fu.maxActiveOrbits = clampInt("fusion.maxActiveOrbits", fu.maxActiveOrbits, 4, 256, warnings);
 
 		c.fx.particleBudgetLevel1 = clampInt("fx.particleBudgetLevel1", c.fx.particleBudgetLevel1, 0, 5000, warnings);
 		c.fx.particleSize = clampDouble("fx.particleSize", c.fx.particleSize, 0.05, 4.0, warnings);

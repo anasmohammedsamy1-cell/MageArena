@@ -72,24 +72,44 @@ public final class DragonsBreathManager {
 
 	/** Starts a Dragon's Breath stream from the caster and immediately fires the opening pulse. */
 	public static void startBreath(ServerPlayer caster, SpellLevel level) {
+		startBreathFused(caster, level.number(), 1.0);
+	}
+
+	/** Starts a fused or orbiting Dragon's Breath stream (S10). L1-L3 at areaMultiplier=1.0 match {@link #startBreath}. */
+	public static void startBreathFused(ServerPlayer caster, int effectiveLevel, double orbitAreaMultiplier) {
 		ServerLevel world = (ServerLevel) caster.level();
 		MageArenaConfig cfg = ConfigManager.get();
 		MageArenaConfig.DragonsBreath db = cfg.spells.dragonsBreath;
-		int duration = DragonsBreathMath.durationTicks(level, db);
+		int eff = Math.max(1, Math.min(6, effectiveLevel));
+		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
+		double orbitMul = Math.max(1.0, orbitAreaMultiplier);
+
+		int duration = DragonsBreathMath.durationTicks(baseLevel, db);
 		int interval = Math.max(1, db.tickInterval);
-		double range = DragonsBreathMath.range(level, db);
-		double halfAngle = DragonsBreathMath.halfAngleDegrees(level, db);
-		float pulseDamage = DragonsBreathMath.damagePerPulse(
-				db.totalDamage, level, cfg.spells.levels, cfg.combat.damageMultiplierCap, duration, interval);
+		double range = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				DragonsBreathMath.range(baseLevel, db), db.rangeLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels));
+		double cloudRadius = Math.min(12.0, com.magearena.spell.fusion.FusionMath.scaledArea(
+				DragonsBreathMath.cloudRadius(baseLevel, db), db.cloudRadiusLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels));
+		double halfAngle = DragonsBreathMath.halfAngleDegrees(baseLevel, db);
+		float pulseDamage;
+		if (eff <= 3) {
+			pulseDamage = DragonsBreathMath.damagePerPulse(
+					db.totalDamage, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap, duration, interval);
+		} else {
+			double mult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DragonsBreathSpell.ID, eff, cfg);
+			int pulses = DragonsBreathMath.pulseCount(duration, interval);
+			pulseDamage = (float) Math.max(0.0, (db.totalDamage * mult) / pulses);
+		}
 
 		BreathStream stream = new BreathStream(
 				caster.getUUID(),
 				world.dimension(),
-				level,
+				baseLevel,
 				duration,
 				0,
 				interval,
 				range,
+				cloudRadius,
 				halfAngle,
 				pulseDamage,
 				caster.getEyePosition(),
@@ -204,7 +224,7 @@ public final class DragonsBreathManager {
 		if (world == null) {
 			return;
 		}
-		double radius = DragonsBreathMath.cloudRadius(stream.level, db);
+		double radius = stream.cloudRadius;
 		Vec3 center = stream.lastOrigin.add(stream.lastDir.scale(stream.range * CLOUD_SPAWN_FRACTION));
 		int duration = DragonsBreathMath.cloudDurationTicks(db);
 		boolean activePool = DragonsBreathMath.cloudDealsDamage(stream.level);
@@ -266,6 +286,7 @@ public final class DragonsBreathManager {
 		int elapsedTicks;
 		final int tickInterval;
 		final double range;
+		final double cloudRadius;
 		final double halfAngleDeg;
 		final float damagePerPulse;
 		Vec3 lastOrigin;
@@ -273,7 +294,7 @@ public final class DragonsBreathManager {
 
 		BreathStream(UUID casterId, ResourceKey<Level> dimension, SpellLevel level,
 				int durationTicks, int elapsedTicks, int tickInterval,
-				double range, double halfAngleDeg, float damagePerPulse,
+				double range, double cloudRadius, double halfAngleDeg, float damagePerPulse,
 				Vec3 lastOrigin, Vec3 lastDir) {
 			this.casterId = casterId;
 			this.dimension = dimension;
@@ -282,6 +303,7 @@ public final class DragonsBreathManager {
 			this.elapsedTicks = elapsedTicks;
 			this.tickInterval = tickInterval;
 			this.range = range;
+			this.cloudRadius = cloudRadius;
 			this.halfAngleDeg = halfAngleDeg;
 			this.damagePerPulse = damagePerPulse;
 			this.lastOrigin = lastOrigin;

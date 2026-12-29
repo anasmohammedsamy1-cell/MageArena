@@ -39,13 +39,19 @@ public final class FreezeSpell implements Spell {
 
 	@Override
 	public void cast(ServerPlayer caster, SpellLevel level) {
+		castFused(caster, level.number(), 1.0);
+	}
+
+	@Override
+	public void castFused(ServerPlayer caster, int rawEffectiveLevel, double areaMultiplier) {
+		int effectiveLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawEffectiveLevel));
 		MageArenaConfig.Book book = ConfigManager.get().fx.book;
 		Vec3 eye = caster.getEyePosition();
 		Vec3 look = caster.getLookAngle().normalize();
 		double[] bookOff = BookMath.bookWorldOffset(caster.getYRot(),
 				book.forward, book.right, book.down, book.hoverHeight);
 		Vec3 bookPos = eye.add(bookOff[0], bookOff[1], bookOff[2]);
-		FxSync.sendCastBook(caster, ID, level.number(), bookPos, look, level == SpellLevel.III);
-		FreezeManager.castRay(caster, level);
+		FxSync.sendCastBook(caster, ID, effectiveLevel, bookPos, look, effectiveLevel >= 3);
+		FreezeManager.castRayFused(caster, effectiveLevel, areaMultiplier);
 	}
 }

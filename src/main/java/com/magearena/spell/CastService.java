@@ -28,9 +28,10 @@ public final class CastService {
 	private CastService() {
 	}
 
-	/** Forget runtime cooldowns for a player (on disconnect). */
+	/** Forget runtime cooldowns and pending co-op fusion casts for a player (on disconnect). */
 	public static void forget(ServerPlayer player) {
 		COOLDOWNS.forget(player.getUUID());
+		com.magearena.spell.fusion.CoopFusionManager.forgetPlayer(player.getUUID());
 	}
 
 	/** Ticks left on a spell's cooldown for this player, for tests and debug output. */
@@ -95,7 +96,7 @@ public final class CastService {
 			return CastResult.CONDITION_FAILED;
 		}
 
-		// Commit: spend mana, start cooldown (unless spell manages its own expiry cooldown), run the effect
+		// Commit: spend mana, start cooldown (unless spell manages its own expiry cooldown), run or pair the cast.
 		PlayerMana.setMana(player, mana - cost);
 		long cooldownTicks = SpellBalance.cooldownTicks(spellId, spell.baseCooldownSeconds(), level, cfg);
 		if (!spell.managesOwnCooldown()) {
@@ -103,9 +104,15 @@ public final class CastService {
 		}
 		com.magearena.net.BookCastSync.sendCast(player, spellId, level.number(),
 				spell.managesOwnCooldown() ? 0 : (int) Math.min(Integer.MAX_VALUE, cooldownTicks));
-		spell.cast(player, level);
-		feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
-		com.magearena.MageArena.LOGGER.debug("Cast {} level {} from {}", spellId, level, source);
+		com.magearena.spell.fusion.CoopFusionManager.Outcome outcome =
+				com.magearena.spell.fusion.CoopFusionManager.submitCast(player, spell, level);
+		if (outcome == com.magearena.spell.fusion.CoopFusionManager.Outcome.RUN_SOLO_NOW) {
+			spell.cast(player, level);
+			feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
+		} else if (outcome == com.magearena.spell.fusion.CoopFusionManager.Outcome.HELD_PENDING) {
+			feedback(player, spellId, "mage_arena.spell.cast", name, levelName(level));
+		}
+		com.magearena.MageArena.LOGGER.debug("Cast {} level {} from {} ({})", spellId, level, source, outcome);
 		return CastResult.SUCCESS;
 	}
 
