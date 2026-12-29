@@ -1171,3 +1171,12 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Root cause:** Another session deleted all 10 files under `com.magearena.world.build`, breaking `FlagSiteGenerator`, `TestDungeonBuilder`, `MageCommands`, and `MageArena` (`package com.magearena.world.build does not exist`).
 - **Restored:** `Palette`, `GeometryMath`, `BlockOp`, `BuildBuffer`, `ProceduralBuilder`, `RoomPiece`, `ModularLayout`, `DeadForestTerraformer`, `PlacementScheduler` (with deferred unloaded-chunk retries every 20 ticks, `enqueueIfAbsent`, `cancelJob`, `maxBlocksPerPlacementTick`), and `ProceduralBuilderTest`, matching every caller signature in the repo.
 - **Verification limits (honest):** Python static audit passed (`0` errors, all imports and method signatures verified, pure classes free of `net.minecraft`, balanced delimiters, `TestDungeon endZ=38 <= 44`). No JDK 25/Gradle in this container — push to GitHub Actions CI to compile and run tests.
+
+## Post-S09 Fix — Voice v8 (`MAX_ACTIVE_PATHS=16` + `vadHangoverMillis=600`)
+- **CI v7 results (`VoiceFourSpellsRecordingTest`):**
+  - `doom`: **`live=3/5 (other=[]) raw=3/5 (other=[])`** (pass! `[2.1s, 3.3s, 5.7s]`).
+  - `rock`: **`live=3/5 (other=[]) raw=3/5 (other=[])`** (pass! `[1.4s, 2.8s, 6.5s]`).
+  - `polymorph`: `live=1/5` at `200/16/1`, **`pipe 600/16/1 => 3/5`** (and `200/16/0 => 3/5`).
+  - `worm_hole`: `live=2/5` at `200/16/1`, **`pipe 600/16/1 => 3/5`**.
+- **Fix (v8):** Kept `SpeechPipeline.MAX_ACTIVE_PATHS = 16` and restored `MageArenaConfig.Voice.vadHangoverMillis` from `200 → 600` (`VOICE_DEFAULTS_VERSION = 8`, migrating untouched `v7 == 200` back to `600` while preserving `v6 == 600` and custom values). Updated `ConfigValidatorTest`.
+- **Verification limits (honest):** Static audit passed (`0` errors). No JDK 25 / Gradle / `sherpa-onnx` in this container — push to GitHub Actions to verify `doom` + `rock` + `polymorph` + `worm_hole` all pass at `600/16/1`.
