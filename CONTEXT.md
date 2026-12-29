@@ -1180,3 +1180,13 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - `worm_hole`: `live=2/5` at `200/16/1`, **`pipe 600/16/1 => 3/5`**.
 - **Fix (v8):** Kept `SpeechPipeline.MAX_ACTIVE_PATHS = 16` and restored `MageArenaConfig.Voice.vadHangoverMillis` from `200 → 600` (`VOICE_DEFAULTS_VERSION = 8`, migrating untouched `v7 == 200` back to `600` while preserving `v6 == 600` and custom values). Updated `ConfigValidatorTest`.
 - **Verification limits (honest):** Static audit passed (`0` errors). No JDK 25 / Gradle / `sherpa-onnx` in this container — push to GitHub Actions to verify `doom` + `rock` + `polymorph` + `worm_hole` all pass at `600/16/1`.
+
+## Post-S09 Fix — Voice v9 (`doom` `(0.20, 0.5)` → `(0.16, 0.6)`)
+- **CI v8 results (`VoiceFourSpellsRecordingTest`, `600/16/1`):**
+  - `polymorph`: **`live=3/5 (other=[worm_hole_exit]), raw=4/5 (other=[])`** (pass; `[1.9s:polymorph, 2.7s:worm_hole_exit, 4.5s:polymorph, 6.9s:polymorph]`).
+  - `rock`: **`live=4/5 (other=[]), raw=4/5 (other=[])`** (pass; `[1.4s, 2.8s, 4.0s, 6.5s]`).
+  - `worm_hole`: **`live=3/5 (w=4, h=4, other=[]), raw=3/5 (w=4, h=4, other=[])`** (pass).
+  - `doom`: `live=2/5 (other=[]), raw=2/5 (other=[])` (`[1.8s, 5.8s]`), **sweep at `boost=0.6`: `t=0.08=>4/5`, `t=0.16=>4/5`, `raw@0.16=>4/5`**, `t=0.24=>1/5`; `boost=0.2` hit `3/5` across `t=0.08..0.24` and `raw@0.16`. `bursts(5): 1:1 2:0 3:0 4:1 5:0`.
+- **Fix (v9):** Kept `MAX_ACTIVE_PATHS=16`, `NUM_TRAILING_BLANKS=1`, and `vadHangoverMillis=600` (all 3 other words already pass). Tuned only `doom` in `MageArenaConfig.defaultSpells()` from `(0.20, 0.5)` to the exact CI-verified `(0.16, 0.6)` cell (`4/5` live & `4/5` raw; stricter than v3's `(0.15, 1.0)` against false positives). Bumped `ConfigValidator.VOICE_DEFAULTS_VERSION` `8 → 9` migrating untouched `v8` `doom` `(0.20, 0.5)` to `(0.16, 0.6)`. Updated `ConfigValidatorTest` (added `v8` and `v8Custom` checks) and stale comments.
+- **Verification limits (honest):** Python static/migration simulation passed (`0` errors). No JDK 25 / Gradle / `sherpa-onnx` in this container — push to GitHub Actions CI to verify `VoiceFourSpellsRecordingTest`, `FireBallRecordingTest`, and `ConfigValidatorTest`.
+

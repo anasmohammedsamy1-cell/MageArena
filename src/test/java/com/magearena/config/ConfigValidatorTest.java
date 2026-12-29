@@ -160,8 +160,8 @@ class ConfigValidatorTest {
 		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
 		assertEquals(0.08, c.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.0, c.voice.spells.get("rock").boost, 1e-6);
-		assertEquals(0.20, c.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(0.5, c.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.16, c.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.6, c.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
 		assertEquals(1.8, c.voice.spells.get("polymorph").boost, 1e-6, "custom user boost must be kept");
 		assertEquals(0.25, c.voice.spells.get("magic_missile").threshold, 1e-6, "unrelated spells stay untouched");
@@ -188,8 +188,8 @@ class ConfigValidatorTest {
 		assertEquals(0.10, v2.voice.spells.get("polymorph").threshold, 1e-6);
 		assertEquals(0.08, v2.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.0, v2.voice.spells.get("rock").boost, 1e-6);
-		assertEquals(0.20, v2.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(0.5, v2.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.16, v2.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.6, v2.voice.spells.get("doom").boost, 1e-6);
 
 		// A v3 config migrates untouched v3 defaults to v5 while keeping custom entries.
 		MageArenaConfig v3 = new MageArenaConfig();
@@ -207,8 +207,8 @@ class ConfigValidatorTest {
 		assertEquals(0.08, v3.voice.normalizeTargetRms, 1e-6);
 		assertEquals(0.09, v3.voice.spells.get("worm_hole").threshold, 1e-6);
 		assertEquals(0.09, v3.voice.spells.get("worm_hole_exit").threshold, 1e-6);
-		assertEquals(0.20, v3.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(0.5, v3.voice.spells.get("doom").boost, 1e-6);
+		assertEquals(0.16, v3.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.6, v3.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.21, v3.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.4, v3.voice.spells.get("rock").boost, 1e-6);
 
@@ -248,6 +248,23 @@ class ConfigValidatorTest {
 		v7Custom.voice.vadHangoverMillis = 450;
 		assertEquals(0, ConfigValidator.migrateVoice(v7Custom).size());
 		assertEquals(450, v7Custom.voice.vadHangoverMillis);
+
+		// A v8 config migrates untouched doom (0.20/0.5) to v9 (0.16/0.6); custom doom is preserved.
+		MageArenaConfig v8 = new MageArenaConfig();
+		v8.voice.voiceDefaultsVersion = 8;
+		v8.voice.spells.get("doom").threshold = 0.20;
+		v8.voice.spells.get("doom").boost = 0.5;
+		assertEquals(1, ConfigValidator.migrateVoice(v8).size());
+		assertEquals(0.16, v8.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.6, v8.voice.spells.get("doom").boost, 1e-6);
+
+		MageArenaConfig v8Custom = new MageArenaConfig();
+		v8Custom.voice.voiceDefaultsVersion = 8;
+		v8Custom.voice.spells.get("doom").threshold = 0.22;
+		v8Custom.voice.spells.get("doom").boost = 0.9;
+		assertEquals(0, ConfigValidator.migrateVoice(v8Custom).size());
+		assertEquals(0.22, v8Custom.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.9, v8Custom.voice.spells.get("doom").boost, 1e-6);
 	}
 
 	@Test
@@ -303,9 +320,9 @@ class ConfigValidatorTest {
 		assertEquals(50.0, old.spells.doom.cooldownSeconds, 1e-6);
 		assertEquals(7.0, old.spells.doom.damagePerSecond, 1e-6);
 		assertEquals(5.0, old.spells.freeze.baseDamage, 1e-6);
-		// v6 voice defaults remain untouched by balance migration.
-		assertEquals(0.20, old.voice.spells.get("doom").threshold, 1e-6);
-		assertEquals(0.5, old.voice.spells.get("doom").boost, 1e-6);
+		// v9 voice defaults remain untouched by balance migration.
+		assertEquals(0.16, old.voice.spells.get("doom").threshold, 1e-6);
+		assertEquals(0.6, old.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.08, old.voice.spells.get("rock").threshold, 1e-6);
 
 		// Player-customized values are never overwritten by balance migration.

@@ -839,8 +839,8 @@ public final class MageArenaConfig {
 		// Tuned on the user's recording at normal mic distance (CONTEXT.md, "S04 voice tuning"). A higher boost detects less.
 		m.put("fire_ball", new SpellKeyword("fire ball", 0.15, 1.0));
 		m.put("freeze", new SpellKeyword("freeze", normal));
-		// Tuned for weak microphones (v4, calibrated against the user's 5x recordings in VoiceFourSpellsRecordingTest
-		// with maxActivePaths=8, normalizeTargetRms=0.08, and ASR-verified phrase aliases in tools/voice/phrases.tsv).
+		// Tuned for weak microphones (v9, calibrated against the user's 5x recordings in VoiceFourSpellsRecordingTest
+		// with maxActivePaths=16, vadHangoverMillis=600, normalizeTargetRms=0.08, and ASR-verified phrase aliases in tools/voice/phrases.tsv).
 		m.put("worm_hole", new SpellKeyword("worm", 0.09, 1.0));
 		m.put("worm_hole_exit", new SpellKeyword("hole", 0.09, 1.0));
 		m.put("magic_missile", new SpellKeyword("magic missile", normal));
@@ -854,7 +854,7 @@ public final class MageArenaConfig {
 		m.put("rock", new SpellKeyword("rock", 0.08, 1.0));
 		m.put("divine_light", new SpellKeyword("divine light", normal));
 		m.put("blink", new SpellKeyword("blink", shortWord));
-		m.put("doom", new SpellKeyword("doom", 0.20, 0.5));
+		m.put("doom", new SpellKeyword("doom", 0.16, 0.6));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
 		return m;
 	}
