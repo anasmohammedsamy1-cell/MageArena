@@ -102,6 +102,13 @@ class VoiceFourSpellsRecordingTest {
 
 	private static RunStats evaluate(VoiceModelFiles models, String keywords, MageArenaConfig.Voice voice,
 			float[] clip, ClipSpec spec, boolean preprocess) {
+		return evaluate(models, keywords, voice, clip, spec, preprocess,
+				voice.vadHangoverMillis, SpeechPipeline.MAX_ACTIVE_PATHS, SpeechPipeline.NUM_TRAILING_BLANKS);
+	}
+
+	private static RunStats evaluate(VoiceModelFiles models, String keywords, MageArenaConfig.Voice voice,
+			float[] clip, ClipSpec spec, boolean preprocess,
+			long hangoverMs, int maxActivePaths, int numTrailingBlanks) {
 		float[] padded = padWithSilence(clip);
 		AudioPreprocessor pp = preprocess ? new AudioPreprocessor() : null;
 		AudioPreprocessor.Settings ppSettings = new AudioPreprocessor.Settings(
@@ -122,7 +129,7 @@ class VoiceFourSpellsRecordingTest {
 		List<String> timeline = new ArrayList<>();
 
 		try (SpeechPipeline pipeline = SpeechPipeline.create(models, keywords, (float) voice.vadThreshold,
-				voice.vadHangoverMillis, voice.vadPreRollMillis)) {
+				hangoverMs, voice.vadPreRollMillis, maxActivePaths, numTrailingBlanks)) {
 			long now = 0;
 			for (int at = 0; at < padded.length; at += BLOCK) {
 				float[] chunk = Arrays.copyOfRange(padded, at, at + BLOCK);
@@ -166,8 +173,8 @@ class VoiceFourSpellsRecordingTest {
 		System.out.println("VOICE-4SPELLS-SWEEP begin " + spec.targetSpellId());
 		System.out.println("VOICE-4SPELLS-SWEEP " + spec.targetSpellId() + " tokens="
 				+ table.allPieces(spec.targetSpellId()));
-		double[] boosts = {0.0, 0.5, 1.0, 2.0};
-		double[] thresholds = {0.05, 0.08, 0.12, 0.16, 0.20, 0.25};
+		double[] boosts = {0.2, 0.4, 0.5, 0.6, 0.8, 1.0};
+		double[] thresholds = {0.08, 0.16, 0.24};
 		for (double boost : boosts) {
 			StringBuilder row = new StringBuilder();
 			row.append(String.format(Locale.ROOT, "VOICE-4SPELLS-SWEEP %s live boost=%.1f:", spec.targetSpellId(), boost));
@@ -183,20 +190,83 @@ class VoiceFourSpellsRecordingTest {
 					row.append(String.format(Locale.ROOT, " t=%.2f=>%d/5", thr, st.totalCasts()));
 				}
 			}
+			String rawKw = table.keywordString(table.ids(),
+					id -> isSwept(id, spec) ? boost : voice.spells.get(id).boost,
+					id -> isSwept(id, spec) ? 0.16 : voice.spells.get(id).threshold);
+			RunStats rawSt = evaluate(models, rawKw, voice, clip, spec, false);
+			row.append(String.format(Locale.ROOT, " | raw@0.16=>%d/5", rawSt.totalCasts()));
 			System.out.println(row);
 		}
-		// If the failing spell has multiple token variants, test each variant solo at boost=0.5, t=0.12.
+		// Pipeline parameter probe at current default keywords.
+		String defaultKw = table.keywordString(table.ids(),
+				id -> voice.spells.get(id).boost, id -> voice.spells.get(id).threshold);
+		int[][] pipelineConfigs = {
+				{0, SpeechPipeline.MAX_ACTIVE_PATHS, 1},
+				{200, SpeechPipeline.MAX_ACTIVE_PATHS, 1},
+				{600, SpeechPipeline.MAX_ACTIVE_PATHS, 1},
+				{200, 8, 1},
+				{200, 32, 1},
+				{200, SpeechPipeline.MAX_ACTIVE_PATHS, 0},
+		};
+		StringBuilder pipeRow = new StringBuilder("VOICE-4SPELLS-SWEEP " + spec.targetSpellId() + " pipe(h/paths/ntb):");
+		for (int[] pc : pipelineConfigs) {
+			RunStats st = evaluate(models, defaultKw, voice, clip, spec, true, pc[0], pc[1], pc[2]);
+			pipeRow.append(String.format(Locale.ROOT, " %d/%d/%d=>%d/5", pc[0], pc[1], pc[2], st.totalCasts()));
+		}
+		System.out.println(pipeRow);
+		// Solo variant timelines (live and raw) at b=0.5, t=0.12.
 		List<String> variants = table.allPieces(spec.targetSpellId());
 		if (!spec.isWormHolePair() && variants.size() > 1) {
 			for (String pieces : variants) {
 				String soloKw = String.format(Locale.ROOT, "%s :%.2f #%.3f @%s",
 						pieces, 0.5, 0.12, spec.targetSpellId());
-				RunStats st = evaluate(models, soloKw, voice, clip, spec, true);
+				RunStats liveSt = evaluate(models, soloKw, voice, clip, spec, true);
+				RunStats rawSt = evaluate(models, soloKw, voice, clip, spec, false);
 				System.out.println("VOICE-4SPELLS-SWEEP " + spec.targetSpellId()
-						+ " solo[" + pieces + "] live b=0.5 t=0.12 => " + st.totalCasts() + "/5 tl=" + st.timeline());
+						+ " solo[" + pieces + "] b=0.5 t=0.12 live=" + liveSt.totalCasts() + "/5 tl=" + liveSt.timeline()
+						+ " raw=" + rawSt.totalCasts() + "/5 tl=" + rawSt.timeline());
 			}
 		}
+		// Isolated per-burst check (splits at >= 200 ms silence) to distinguish stream-state vs acoustic misses.
+		if (!spec.isWormHolePair()) {
+			List<float[]> bursts = splitBursts(clip);
+			StringBuilder burstRow = new StringBuilder("VOICE-4SPELLS-SWEEP " + spec.targetSpellId()
+					+ " bursts(" + bursts.size() + "):");
+			for (int i = 0; i < bursts.size(); i++) {
+				RunStats bst = evaluate(models, defaultKw, voice, bursts.get(i), spec, true);
+				burstRow.append(String.format(Locale.ROOT, " %d:%d", i + 1, bst.totalCasts()));
+			}
+			System.out.println(burstRow);
+		}
 		System.out.println("VOICE-4SPELLS-SWEEP end " + spec.targetSpellId());
+	}
+
+	private static List<float[]> splitBursts(float[] clip) {
+		List<float[]> out = new ArrayList<>();
+		int minSilenceBlocks = 2; // 200 ms
+		int start = -1;
+		int quietRun = 0;
+		for (int at = 0; at + BLOCK <= clip.length; at += BLOCK) {
+			double rms = AudioPreprocessor.rms(Arrays.copyOfRange(clip, at, at + BLOCK));
+			if (rms >= 0.015) {
+				if (start < 0) {
+					start = at;
+				}
+				quietRun = 0;
+			} else if (start >= 0) {
+				quietRun++;
+				if (quietRun >= minSilenceBlocks) {
+					int end = at - (quietRun - 1) * BLOCK;
+					out.add(Arrays.copyOfRange(clip, Math.max(0, start - BLOCK), Math.min(clip.length, end + BLOCK)));
+					start = -1;
+					quietRun = 0;
+				}
+			}
+		}
+		if (start >= 0) {
+			out.add(Arrays.copyOfRange(clip, Math.max(0, start - BLOCK), clip.length));
+		}
+		return out;
 	}
 
 	private static boolean isSwept(String id, ClipSpec spec) {

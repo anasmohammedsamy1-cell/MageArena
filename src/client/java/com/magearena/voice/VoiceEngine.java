@@ -256,6 +256,7 @@ public final class VoiceEngine {
 				.setOnlineModelConfig(mc)
 				.setKeywordsFile(models.emptyKeywords().toString())
 				.setMaxActivePaths(SpeechPipeline.MAX_ACTIVE_PATHS)
+				.setNumTrailingBlanks(SpeechPipeline.NUM_TRAILING_BLANKS)
 				.build();
 		return new KeywordSpotter(kc);
 	}

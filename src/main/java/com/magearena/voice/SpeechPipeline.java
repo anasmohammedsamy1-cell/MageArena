@@ -20,8 +20,10 @@ import java.util.List;
  */
 public final class SpeechPipeline implements AutoCloseable {
 	public static final int SAMPLE_RATE = 16_000;
-	/** Beam width for sherpa-onnx KeywordSpotter (default 4 pruned valid polymorph/worm_hole paths in CI). */
-	public static final int MAX_ACTIVE_PATHS = 8;
+	/** Beam width for sherpa-onnx KeywordSpotter (16 prevents low-boost keywords like doom from being pruned across 23 rows). */
+	public static final int MAX_ACTIVE_PATHS = 16;
+	/** Minimum blank tokens after a keyword before trigger finalization (sherpa-onnx default). */
+	public static final int NUM_TRAILING_BLANKS = 1;
 	private static final long NEVER = Long.MIN_VALUE;
 
 	private final KeywordSpotter spotter;
@@ -48,6 +50,14 @@ public final class SpeechPipeline implements AutoCloseable {
 	 */
 	public static SpeechPipeline create(VoiceModelFiles m, String keywords, float vadThreshold, long hangoverMs,
 			int preRollMs) {
+		return create(m, keywords, vadThreshold, hangoverMs, preRollMs, MAX_ACTIVE_PATHS, NUM_TRAILING_BLANKS);
+	}
+
+	/**
+	 * Builds the spotter and VAD with explicit beam width and trailing-blank settings (used by calibration sweeps).
+	 */
+	public static SpeechPipeline create(VoiceModelFiles m, String keywords, float vadThreshold, long hangoverMs,
+			int preRollMs, int maxActivePaths, int numTrailingBlanks) {
 		if (keywords == null || keywords.isEmpty()) {
 			throw new IllegalArgumentException("no keywords enabled");
 		}
@@ -65,7 +75,8 @@ public final class SpeechPipeline implements AutoCloseable {
 		KeywordSpotterConfig kc = KeywordSpotterConfig.builder()
 				.setOnlineModelConfig(mc)
 				.setKeywordsFile(m.emptyKeywords().toString())
-				.setMaxActivePaths(MAX_ACTIVE_PATHS)
+				.setMaxActivePaths(maxActivePaths)
+				.setNumTrailingBlanks(numTrailingBlanks)
 				.build();
 		KeywordSpotter spotter = new KeywordSpotter(kc);
 		try {

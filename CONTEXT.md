@@ -1146,3 +1146,23 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Verification limits (honest):**
   - *Verified locally:* Python static audit on all 5 v6-edited files (balanced delimiters, zero banned MC 26.4.1 APIs, zero `net.minecraft` imports in pure classes, tunable/migration parity) and Python mathematical simulation of all 8 `AudioPreprocessorTest` cases plus WAV envelope checks on `doom_5x.wav`, `rock_5x.wav`, `polymorph_5x.wav`, and `worm_hole_5x.wav`.
   - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* Java compilation, JUnit (`VoiceFourSpellsRecordingTest`, `AudioPreprocessorTest`, `ConfigValidatorTest`, `FireBallRecordingTest`, `SpellBalanceTest`), GameTests, and release jar build. Push to GitHub Actions CI to verify.
+
+## Post-S09 Fix — Voice Beam Width & Hangover Separation (v7)
+- **CI v6 results (`VoiceFourSpellsRecordingTest`):**
+  - `polymorph`: **`live=3/5, raw=3/5 (other=[])`** (pass)
+  - `rock`: **`live=4/5, raw=4/5 (other=[])`** (pass; jumped from `2/5` live!)
+  - `worm_hole`: **`live=3/5 (w=4, h=4), raw=3/5 (w=4, h=4) (other=[])`** (pass)
+  - `doom`: `live=2/5, raw=2/5 (other=[])` (`timeline=[1.8s, 5.8s]`; `boost=0.0 => 0/5`, `0.5 => 2/5`, `1.0 => 0/5`, `2.0 => 0/5`; `solo[▁DO OM] => 1/5 [2.1s]`, `solo[▁DO] => 2/5 [1.8s, 5.8s]`).
+- **Root causes identified from v5→v6 evidence & WAV gap measurements:**
+  1. **Beam starvation:** `doom` has the lowest boost of all 17 spells (`0.50` vs `1.00–2.00` for all others) across 23 keyword rows sharing `MAX_ACTIVE_PATHS = 8`; raising `rock` from `0.50 → 1.00` dropped `doom raw` from `4/5 → 2/5`.
+  2. **Hangover longer than inter-word gaps:** `doom_5x.wav` pauses are `[0.6, 0.6, 0.7, 0.6] s`, all shorter than `Silero minSilenceDuration (0.25 s) + vadHangoverMillis (0.60 s) = 0.85 s`. Whenever a take misses, the `OnlineStream` stays open across subsequent takes, keeping Zipformer `left-64` context dirty (CI ASR already proved `full='DO'` = `1/5` vs isolated `bursts` = `5/5`).
+- **Changes (v7):**
+  - `src/main/java/com/magearena/voice/SpeechPipeline.java`: `MAX_ACTIVE_PATHS` `8 → 16`, added `NUM_TRAILING_BLANKS = 1`, added 7-arg `create(...)` overload (5-arg delegates).
+  - `src/client/java/com/magearena/voice/VoiceEngine.java`: passed `.setNumTrailingBlanks(SpeechPipeline.NUM_TRAILING_BLANKS)` in `buildSpotter()` to stay in sync with `SpeechPipeline`.
+  - `src/main/java/com/magearena/config/MageArenaConfig.java`: `voice.vadHangoverMillis` `600 → 200` (`450 ms` total with Silero `0.25 s`).
+  - `src/main/java/com/magearena/config/ConfigValidator.java`: `VOICE_DEFAULTS_VERSION` `6 → 7`, migrating untouched `vadHangoverMillis == 600` to `200`.
+  - `src/test/java/com/magearena/config/ConfigValidatorTest.java`: added `v6 → v7` migration checks (default `600 → 200`, custom `450` preserved).
+  - `src/test/java/com/magearena/voice/VoiceFourSpellsRecordingTest.java`: expanded failure-only `printCompactSweep` with fine `boost` (`0.2..1.0`) + `raw@0.16`, `pipe(h/paths/ntb)` probe, `solo` live+raw timelines, and `splitBursts` per-take check.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit on all 6 edited files (balanced delimiters, zero banned MC 26.4.1 APIs, pure class isolation, tunable/migration parity) and `splitBursts(doom_5x.wav)` verified to produce exactly 5 bursts.
+  - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* Java compile, `VoiceFourSpellsRecordingTest`, `FireBallRecordingTest`, `ConfigValidatorTest`, `ConfigFileTest`, GameTests, and release jar packaging. Push to GitHub Actions CI to verify.

@@ -221,7 +221,7 @@ class ConfigValidatorTest {
 		assertEquals(0.08, v4.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.0, v4.voice.spells.get("rock").boost, 1e-6);
 
-		// A v5 config migrates untouched rock (0.10/0.5) to v6 (0.08/1.0).
+		// A v5 config migrates untouched rock (0.10/0.5) to v7 (0.08/1.0).
 		MageArenaConfig v5 = new MageArenaConfig();
 		v5.voice.voiceDefaultsVersion = 5;
 		v5.voice.spells.get("rock").threshold = 0.10;
@@ -229,6 +229,19 @@ class ConfigValidatorTest {
 		assertEquals(1, ConfigValidator.migrateVoice(v5).size());
 		assertEquals(0.08, v5.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.0, v5.voice.spells.get("rock").boost, 1e-6);
+
+		// A v6 config migrates untouched vadHangoverMillis (600 -> 200) while keeping custom values.
+		MageArenaConfig v6 = new MageArenaConfig();
+		v6.voice.voiceDefaultsVersion = 6;
+		v6.voice.vadHangoverMillis = 600;
+		assertEquals(1, ConfigValidator.migrateVoice(v6).size());
+		assertEquals(200, v6.voice.vadHangoverMillis);
+
+		MageArenaConfig v6Custom = new MageArenaConfig();
+		v6Custom.voice.voiceDefaultsVersion = 6;
+		v6Custom.voice.vadHangoverMillis = 450;
+		assertEquals(0, ConfigValidator.migrateVoice(v6Custom).size());
+		assertEquals(450, v6Custom.voice.vadHangoverMillis);
 	}
 
 	@Test

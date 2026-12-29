@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 6;
+	static final int VOICE_DEFAULTS_VERSION = 7;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 	/** Version of spell balance defaults, stored at root as {@code balanceDefaultsVersion}. */
@@ -100,6 +100,10 @@ public final class ConfigValidator {
 		}
 		if (fromVersion < 6 && c.voice.spells != null) {
 			migrateKeywordIfDefault(c.voice.spells, defaults, "rock", 0.10, 0.5, warnings);
+		}
+		if (fromVersion < 7 && c.voice.vadHangoverMillis == 600) {
+			warnings.add("voice.vadHangoverMillis updated from 600 to 200 so repeated short words get a fresh encoder stream");
+			c.voice.vadHangoverMillis = 200;
 		}
 		return warnings;
 	}

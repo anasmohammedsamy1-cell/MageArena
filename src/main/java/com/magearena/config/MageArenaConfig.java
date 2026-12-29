@@ -782,8 +782,8 @@ public final class MageArenaConfig {
 		public int debounceMillis = 1000;
 		/** Silero VAD speech probability that opens the keyword spotter (proposal; the CI smoke test uses 0.25). */
 		public double vadThreshold = 0.25;
-		/** Keep listening this many milliseconds after the last speech frame (proposal). */
-		public int vadHangoverMillis = 600;
+		/** Keep listening this many milliseconds after the last speech frame (200 ms + 250 ms Silero cleanly separates repeated spells). */
+		public int vadHangoverMillis = 200;
 		/** Audio from before speech was detected that the keyword spotter also gets, in ms (tuned on the user's recording). */
 		public int vadPreRollMillis = 500;
 		/** Server: minimum time between two voice packets from one player (proposal, anti-spam). */
