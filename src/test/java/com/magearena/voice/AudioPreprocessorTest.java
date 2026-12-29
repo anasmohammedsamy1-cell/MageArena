@@ -95,4 +95,22 @@ class AudioPreprocessorTest {
 		pp.reset();
 		assertEquals(1.0, pp.lastGain(), 1e-6);
 	}
+
+	@Test
+	void normalSpeechHoldsUnityAcrossTrailingTailsAndAvoidsSoftClipWarp() {
+		AudioPreprocessor pp = new AudioPreprocessor();
+		AudioPreprocessor.Settings s = AudioPreprocessor.Settings.defaults();
+		// Loud normal-mic vowel chunk with peak 0.92 (above old 0.85 soft-knee, below 0.98 hard limit).
+		float[] loudVowel = sine(1600, 0.92, 220.0, 0.0);
+		float[] vowelOut = pp.process(loudVowel, s);
+		assertEquals(1.0, pp.lastGain(), 1e-6, "normal speech must lock at unity gain");
+		assertEquals(0.92f, AudioPreprocessor.peak(vowelOut), 0.005f,
+				"unboosted peaks below 0.98 must not be compressed by softClip");
+
+		// Trailing quiet consonant/release tail (RMS ~0.028 > noise floor) right after normal speech must NOT boost.
+		float[] tail = sine(1600, 0.04, 800.0, 0.0);
+		pp.process(tail, s);
+		assertEquals(1.0, pp.lastGain(), 1e-6,
+				"release tail immediately after normal speech must stay at unity gain");
+	}
 }

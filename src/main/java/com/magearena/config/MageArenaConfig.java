@@ -851,7 +851,7 @@ public final class MageArenaConfig {
 		m.put("thunderbolt", new SpellKeyword("thunderbolt", normal));
 		m.put("dark_blast", new SpellKeyword("dark blast", normal));
 		m.put("wisp", new SpellKeyword("wisp", shortWord));
-		m.put("rock", new SpellKeyword("rock", 0.10, 0.5));
+		m.put("rock", new SpellKeyword("rock", 0.08, 1.0));
 		m.put("divine_light", new SpellKeyword("divine light", normal));
 		m.put("blink", new SpellKeyword("blink", shortWord));
 		m.put("doom", new SpellKeyword("doom", 0.20, 0.5));

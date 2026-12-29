@@ -1126,8 +1126,23 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - *Verified locally:* Python static audit across all modified/added Java files (balanced delimiters, zero banned MC 26.4.1 APIs, pure helper isolation, tunable registration parity), JSON validation of `en_us.json`, math reproduction of all tables.
   - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* `./gradlew build`, JUnit tests, GameTests, release jar / SHA-256 hash, and human in-game playtest. Push to GitHub Actions CI to build and verify.
 
-
-
-
-
-
+## Post-S09 Fix — Voice Live-vs-Raw Fix (v6)
+- **Root cause from CI v5 (`VoiceFourSpellsRecordingTest`):**
+  - All 4 recordings already passed **`>= 3/5` raw** (`doom=4/5`, `polymorph=3/5`, `rock=3/5`, `worm_hole=3/5`), with zero false positives.
+  - Only `live` dropped (`doom=2/5`, `rock=2/5`) because `AudioPreprocessor` boosted unvoiced consonant/release tails right after loud vowels (up to `1.47x` on `doom` and `2.02x` on `rock`), bled elevated gain into the next word's attack transient, and ran nonlinear `softClip` on unboosted natural peaks `>= 0.85` (`doom_5x.wav`: `1880` samples / `1.74%`, `rock_5x.wav`: `474` samples / `0.47%`; `polymorph_5x.wav` and `worm_hole_5x.wav`: `0` samples `>= 0.85`).
+- **Measured WAV fixture stats (`src/test/resources/voice/`):**
+  | Recording | `overall_rms` | `speech_rms_avg` | `peak` | `samples >= 0.85` | CI `raw` | CI `live` (pre-v6) |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `doom_5x.wav` | `0.255` | `0.357` | `1.000` | `1880` (`1.74%`) | `4/5` | `2/5` |
+  | `rock_5x.wav` | `0.128` | `0.252` | `1.000` | `474` (`0.47%`) | `3/5` | `2/5` |
+  | `polymorph_5x.wav` | `0.080` | `0.105` | `0.792` | `0` (`0.00%`) | `3/5` | `3/5` |
+  | `worm_hole_5x.wav` | `0.113` | `0.158` | `0.834` | `0` (`0.00%`) | `3/5` | `3/5` |
+- **Changes (v6):**
+  - `src/main/java/com/magearena/voice/AudioPreprocessor.java`: added `MIN_NORMAL_SPEECH_RMS = 0.14` and `NORMAL_SPEECH_HOLD_CHUNKS = 12` (~1.2 s) locking `smoothedGain = baseGain` on normal/loud speech and trailing tails (reset in `reset()`), plus `applyGainAndLimit(...)` using linear headroom scaling instead of nonlinear `softClip` when `gain <= 1.0 + 1e-4`.
+  - `src/main/java/com/magearena/config/MageArenaConfig.java`: `rock` `0.10 / 0.5 → 0.08 / 1.0` (extra margin; CI sweep already showed `3/5` at `b=1.0, t=0.08` and `5/5` at `b=1.0, t=0.05` with `other=[]`).
+  - `src/main/java/com/magearena/config/ConfigValidator.java`: `VOICE_DEFAULTS_VERSION` `5 → 6`, migrating untouched `rock` `(0.10, 0.5)` to `(0.08, 1.0)`.
+  - `src/test/java/com/magearena/config/ConfigValidatorTest.java`: updated expected `rock` defaults to `(0.08, 1.0)` and added `v5 → v6` migration check.
+  - `src/test/java/com/magearena/voice/AudioPreprocessorTest.java`: added `normalSpeechHoldsUnityAcrossTrailingTailsAndAvoidsSoftClipWarp()`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit on all 5 v6-edited files (balanced delimiters, zero banned MC 26.4.1 APIs, zero `net.minecraft` imports in pure classes, tunable/migration parity) and Python mathematical simulation of all 8 `AudioPreprocessorTest` cases plus WAV envelope checks on `doom_5x.wav`, `rock_5x.wav`, `polymorph_5x.wav`, and `worm_hole_5x.wav`.
+  - *NOT executed locally (no JDK 25, Gradle, `sherpa-onnx`, or `.git` remote in this container):* Java compilation, JUnit (`VoiceFourSpellsRecordingTest`, `AudioPreprocessorTest`, `ConfigValidatorTest`, `FireBallRecordingTest`, `SpellBalanceTest`), GameTests, and release jar build. Push to GitHub Actions CI to verify.

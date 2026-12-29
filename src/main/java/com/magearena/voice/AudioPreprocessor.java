@@ -20,6 +20,10 @@ public final class AudioPreprocessor {
 	private static final double ATTACK_ALPHA = 0.65;
 	private static final double RELEASE_ALPHA = 0.28;
 	private static final double SILENCE_DECAY_ALPHA = 0.20;
+	/** RMS threshold above which audio is clearly normal/loud speech, not a weak microphone. */
+	private static final double MIN_NORMAL_SPEECH_RMS = 0.14;
+	/** Number of 100 ms chunks (~1.2 s) to hold unity gain after normal speech so word tails are never boosted. */
+	private static final int NORMAL_SPEECH_HOLD_CHUNKS = 12;
 
 	/** Immutable snapshot of preprocessing tunables from {@code config.voice}. */
 	public record Settings(
@@ -37,10 +41,12 @@ public final class AudioPreprocessor {
 	}
 
 	private double smoothedGain = 1.0;
+	private int normalSpeechHoldChunks = 0;
 
-	/** Resets the gain smoother (call when the microphone line closes). */
+	/** Resets the gain smoother and speech hold state (call when the microphone line closes). */
 	public void reset() {
 		smoothedGain = 1.0;
+		normalSpeechHoldChunks = 0;
 	}
 
 	/** Gain applied to the most recently processed chunk. */
@@ -89,40 +95,70 @@ public final class AudioPreprocessor {
 
 		if (s.autoNormalize()) {
 			if (rms < Math.max(0.0, s.noiseFloorRms())) {
+				if (normalSpeechHoldChunks > 0) {
+					normalSpeechHoldChunks--;
+				}
 				// Below noise floor: never amplify silence or room hiss; gently return toward 1.0x.
 				targetGain = 1.0;
 				smoothedGain = smoothedGain + SILENCE_DECAY_ALPHA * (targetGain - smoothedGain);
 				smoothedGain = clamp(smoothedGain, MIN_GAIN, maxGain);
 				// Never boost quiet noise above unity gain.
 				double applyGain = Math.min(1.0, smoothedGain);
-				for (int i = 0; i < out.length; i++) {
-					out[i] = softClip(out[i] * applyGain);
-				}
+				applyGainAndLimit(out, peak, applyGain);
 				return out;
 			}
 			double targetPeak = clamp(s.normalizeTargetPeak(), 0.2, MAX_ABS_SAMPLE);
 			double targetRms = clamp(s.normalizeTargetRms(), 0.02, 0.5);
-			double peakLimited = targetPeak / Math.max(peak, EPS);
-			double rmsLimited = targetRms / Math.max(rms, EPS);
-			// Boost-only AGC: amplify quiet weak-mic speech without attenuating normal/loud speech
-			// (which causes gain pumping inside a single word). Peak clipping is guarded below.
-			double autoGain = Math.max(1.0, Math.min(peakLimited, rmsLimited));
-			targetGain = clamp(autoGain * baseGain, MIN_GAIN, maxGain);
-			// Prevent loud speech from being clipped by enforcing peak headroom after user gain.
-			if (peak * targetGain > MAX_ABS_SAMPLE && peak > EPS) {
-				targetGain = Math.max(MIN_GAIN, Math.min(targetGain, MAX_ABS_SAMPLE / peak));
+			double normalSpeechRms = Math.max(MIN_NORMAL_SPEECH_RMS, targetRms * 1.75);
+			if (rms >= normalSpeechRms) {
+				// Normal/loud mic detected: lock immediately to user baseGain so trailing tails and the next
+				// word's attack transient are never distorted by leftover weak-mic boost.
+				normalSpeechHoldChunks = NORMAL_SPEECH_HOLD_CHUNKS;
+				smoothedGain = baseGain;
+			} else if (normalSpeechHoldChunks > 0) {
+				// Right after normal speech, quiet chunks are unvoiced consonant/release tails, not a weak mic.
+				normalSpeechHoldChunks--;
+				smoothedGain = baseGain;
+			} else {
+				double peakLimited = targetPeak / Math.max(peak, EPS);
+				double rmsLimited = targetRms / Math.max(rms, EPS);
+				// Boost-only AGC for genuinely quiet microphones.
+				double autoGain = Math.max(1.0, Math.min(peakLimited, rmsLimited));
+				targetGain = clamp(autoGain * baseGain, MIN_GAIN, maxGain);
+				// Prevent loud speech from being clipped by enforcing peak headroom after user gain.
+				if (peak * targetGain > MAX_ABS_SAMPLE && peak > EPS) {
+					targetGain = Math.max(MIN_GAIN, Math.min(targetGain, MAX_ABS_SAMPLE / peak));
+				}
+				double alpha = targetGain < smoothedGain ? ATTACK_ALPHA : RELEASE_ALPHA;
+				smoothedGain = clamp(smoothedGain + alpha * (targetGain - smoothedGain), MIN_GAIN, maxGain);
 			}
-			double alpha = targetGain < smoothedGain ? ATTACK_ALPHA : RELEASE_ALPHA;
-			smoothedGain = clamp(smoothedGain + alpha * (targetGain - smoothedGain), MIN_GAIN, maxGain);
 		} else {
 			smoothedGain = baseGain;
 		}
 
-		double gain = smoothedGain;
-		for (int i = 0; i < out.length; i++) {
-			out[i] = softClip(out[i] * gain);
-		}
+		applyGainAndLimit(out, peak, smoothedGain);
 		return out;
+	}
+
+	private static void applyGainAndLimit(float[] out, double peak, double gain) {
+		if (peak * gain > MAX_ABS_SAMPLE && peak > EPS) {
+			if (gain <= 1.0 + 1.0e-4) {
+				// Unboosted normal speech: use linear headroom scaling so peaks above 0.85 are not warped.
+				double safeGain = Math.max(MIN_GAIN, Math.min(gain, MAX_ABS_SAMPLE / peak));
+				for (int i = 0; i < out.length; i++) {
+					double v = out[i] * safeGain;
+					out[i] = (float) Math.max(-MAX_ABS_SAMPLE, Math.min(MAX_ABS_SAMPLE, v));
+				}
+			} else {
+				for (int i = 0; i < out.length; i++) {
+					out[i] = softClip(out[i] * gain);
+				}
+			}
+		} else {
+			for (int i = 0; i < out.length; i++) {
+				out[i] = (float) (out[i] * gain);
+			}
+		}
 	}
 
 	/** Computes root-mean-square amplitude of {@code samples}. */

@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 5;
+	static final int VOICE_DEFAULTS_VERSION = 6;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 	/** Version of spell balance defaults, stored at root as {@code balanceDefaultsVersion}. */
@@ -97,6 +97,9 @@ public final class ConfigValidator {
 		}
 		if (fromVersion < 5 && c.voice.spells != null) {
 			migrateKeywordIfDefault(c.voice.spells, defaults, "rock", 0.16, 1.0, warnings);
+		}
+		if (fromVersion < 6 && c.voice.spells != null) {
+			migrateKeywordIfDefault(c.voice.spells, defaults, "rock", 0.10, 0.5, warnings);
 		}
 		return warnings;
 	}

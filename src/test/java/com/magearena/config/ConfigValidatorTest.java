@@ -158,8 +158,8 @@ class ConfigValidatorTest {
 		assertEquals(1.0, c.voice.spells.get("worm_hole_exit").boost, 1e-6);
 		assertEquals(0.17, c.voice.spells.get("pixie_dust").threshold, 1e-6);
 		assertEquals(1.2, c.voice.spells.get("pixie_dust").boost, 1e-6);
-		assertEquals(0.10, c.voice.spells.get("rock").threshold, 1e-6);
-		assertEquals(0.5, c.voice.spells.get("rock").boost, 1e-6);
+		assertEquals(0.08, c.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.0, c.voice.spells.get("rock").boost, 1e-6);
 		assertEquals(0.20, c.voice.spells.get("doom").threshold, 1e-6);
 		assertEquals(0.5, c.voice.spells.get("doom").boost, 1e-6);
 		assertEquals(0.22, c.voice.spells.get("polymorph").threshold, 1e-6, "custom user threshold must be kept");
@@ -186,8 +186,8 @@ class ConfigValidatorTest {
 		assertEquals(0.09, v2.voice.spells.get("worm_hole").threshold, 1e-6);
 		assertEquals(0.09, v2.voice.spells.get("worm_hole_exit").threshold, 1e-6);
 		assertEquals(0.10, v2.voice.spells.get("polymorph").threshold, 1e-6);
-		assertEquals(0.10, v2.voice.spells.get("rock").threshold, 1e-6);
-		assertEquals(0.5, v2.voice.spells.get("rock").boost, 1e-6);
+		assertEquals(0.08, v2.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.0, v2.voice.spells.get("rock").boost, 1e-6);
 		assertEquals(0.20, v2.voice.spells.get("doom").threshold, 1e-6);
 		assertEquals(0.5, v2.voice.spells.get("doom").boost, 1e-6);
 
@@ -212,14 +212,23 @@ class ConfigValidatorTest {
 		assertEquals(0.21, v3.voice.spells.get("rock").threshold, 1e-6);
 		assertEquals(1.4, v3.voice.spells.get("rock").boost, 1e-6);
 
-		// A v4 config migrates untouched rock (0.16/1.0) to v5 (0.10/0.5).
+		// A v4 config migrates untouched rock (0.16/1.0) to v6 (0.08/1.0).
 		MageArenaConfig v4 = new MageArenaConfig();
 		v4.voice.voiceDefaultsVersion = 4;
 		v4.voice.spells.get("rock").threshold = 0.16;
 		v4.voice.spells.get("rock").boost = 1.0;
 		assertEquals(1, ConfigValidator.migrateVoice(v4).size());
-		assertEquals(0.10, v4.voice.spells.get("rock").threshold, 1e-6);
-		assertEquals(0.5, v4.voice.spells.get("rock").boost, 1e-6);
+		assertEquals(0.08, v4.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.0, v4.voice.spells.get("rock").boost, 1e-6);
+
+		// A v5 config migrates untouched rock (0.10/0.5) to v6 (0.08/1.0).
+		MageArenaConfig v5 = new MageArenaConfig();
+		v5.voice.voiceDefaultsVersion = 5;
+		v5.voice.spells.get("rock").threshold = 0.10;
+		v5.voice.spells.get("rock").boost = 0.5;
+		assertEquals(1, ConfigValidator.migrateVoice(v5).size());
+		assertEquals(0.08, v5.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(1.0, v5.voice.spells.get("rock").boost, 1e-6);
 	}
 
 	@Test
@@ -275,10 +284,10 @@ class ConfigValidatorTest {
 		assertEquals(50.0, old.spells.doom.cooldownSeconds, 1e-6);
 		assertEquals(7.0, old.spells.doom.damagePerSecond, 1e-6);
 		assertEquals(5.0, old.spells.freeze.baseDamage, 1e-6);
-		// v5 voice defaults remain untouched.
+		// v6 voice defaults remain untouched by balance migration.
 		assertEquals(0.20, old.voice.spells.get("doom").threshold, 1e-6);
 		assertEquals(0.5, old.voice.spells.get("doom").boost, 1e-6);
-		assertEquals(0.10, old.voice.spells.get("rock").threshold, 1e-6);
+		assertEquals(0.08, old.voice.spells.get("rock").threshold, 1e-6);
 
 		// Player-customized values are never overwritten by balance migration.
 		MageArenaConfig custom = new MageArenaConfig();
