@@ -35,7 +35,9 @@ class SoupVisualTierTest {
 
 	@Test
 	void rockTierBitsDoNotCollideWithLegacyFlags() {
-		assertNotEquals(0, FxEventPayload.FLAG_ROCK_TIER2 & FxEventPayload.FLAG_ROCK_TIER3);
+		assertNotEquals(0, FxEventPayload.FLAG_ROCK_TIER2);
+		assertNotEquals(0, FxEventPayload.FLAG_ROCK_TIER3);
+		assertEquals(0, FxEventPayload.FLAG_ROCK_TIER2 & FxEventPayload.FLAG_ROCK_TIER3, "tier bits are disjoint");
 		int legacy = FxEventPayload.FLAG_HELIX | FxEventPayload.FLAG_WITH_SOUND | FxEventPayload.FLAG_WITH_SHAKE;
 		assertEquals(0, FxEventPayload.FLAG_ROCK_TIER2 & legacy);
 		assertEquals(0, FxEventPayload.FLAG_ROCK_TIER3 & legacy);

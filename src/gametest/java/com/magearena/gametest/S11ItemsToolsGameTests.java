@@ -2,6 +2,7 @@ package com.magearena.gametest;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.magearena.MageArena;
 import com.magearena.block.FruitCropBlock;
 import com.magearena.block.MageBlocks;
 import com.magearena.core.MageAttachments;
