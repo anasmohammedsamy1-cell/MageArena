@@ -309,24 +309,29 @@ public class S05WorldGameTests {
 		FlagSite afterFirst = data.findFlagSite(2).orElseThrow();
 		h.assertTrue(afterFirst.isPlaced(), "Site must be marked PLACED after generation");
 
-		// Simulate server restart / chunk reload: clearing transient set must NOT cause a second placement.
+		// Simulate server restart / chunk reload: the callback may queue coordinates, but the
+		// later drain must not start another placement for an already-PLACED site.
 		com.magearena.world.dungeon.FlagSiteGenerator.clearTransient();
-		boolean requeued = com.magearena.world.dungeon.FlagSiteGenerator.onChunkLoad(level,
+		com.magearena.world.dungeon.FlagSiteGenerator.onChunkLoad(level,
 				origin.getX() >> 4, origin.getZ() >> 4);
-		h.assertFalse(requeued, "Already-PLACED site must never re-queue on reload");
+		h.runAfterDelay(3, () -> {
+			com.magearena.world.dungeon.FlagSiteGenerator.onServerTickStart(server);
+			h.assertFalse(com.magearena.world.dungeon.FlagSiteGenerator.isJobActive(2),
+					"Already-PLACED site must not activate a new job on the later tick");
 
-		// Verify Talking Mirror & gate gating at the generated Flag 2 structure.
-		DungeonState state = data.findDungeonByFlagAndOrigin(2, new BlockPos(afterFirst.x(), afterFirst.y(), afterFirst.z()))
-				.orElseThrow();
-		ServerPlayer player = serverPlayer(h);
-		FlagProgress.resetAll(player);
-		h.assertFalse(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must start locked without Flag 1");
-		h.assertTrue(level.getBlockState(state.positions().mirrorPos()).is(MageBlocks.TALKING_MIRROR),
-				"Talking Mirror must exist at generated site");
+			// Verify Talking Mirror & gate gating at the generated Flag 2 structure.
+			DungeonState state = data.findDungeonByFlagAndOrigin(2, new BlockPos(afterFirst.x(), afterFirst.y(), afterFirst.z()))
+					.orElseThrow();
+			ServerPlayer player = serverPlayer(h);
+			FlagProgress.resetAll(player);
+			h.assertFalse(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must start locked without Flag 1");
+			h.assertTrue(level.getBlockState(state.positions().mirrorPos()).is(MageBlocks.TALKING_MIRROR),
+					"Talking Mirror must exist at generated site");
 
-		FlagProgress.grantFlag(player, 1);
-		h.assertTrue(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must open after Flag 1 progress");
-		h.succeed();
+			FlagProgress.grantFlag(player, 1);
+			h.assertTrue(FlagProgress.canEnter(player, state.flagIndex()), "Generated Flag 2 must open after Flag 1 progress");
+			h.succeed();
+		});
 	}
 
 	@GameTest(structure = EMPTY, maxTicks = 40)
@@ -337,6 +342,9 @@ public class S05WorldGameTests {
 		MageArenaWorldData data = MageArenaWorldData.get(server);
 		FlagSite original = data.findFlagSite(1).orElseThrow();
 		List<DungeonState> originalDungeons = data.dungeons().stream().filter(d -> d.flagIndex() == 1).toList();
+		String jobName = FlagSiteGenerator.jobNameFor(1);
+		PlacementJobState originalPlacementJob = data.findPlacementJob(jobName).orElse(null);
+		data.removePlacementJob(jobName);
 		String structureId = FlagSiteGenerator.structureIdFor(1);
 		BlockPos testOrigin = h.absolutePos(new BlockPos(30, 2, 30));
 		data.removeDungeon(1, testOrigin);
@@ -376,13 +384,19 @@ public class S05WorldGameTests {
 						"The callback must not change placement state");
 				h.assertTrue(scheduleCalls.get() == 1, "The later server tick must schedule exactly once; calls="
 						+ scheduleCalls.get() + ", callbackServerTick=" + callbackServerTick
-						+ ", currentServerTick=" + server.getTickCount());
+						+ ", currentServerTick=" + server.getTickCount()
+						+ ", placement=" + data.findFlagSite(1).orElseThrow().placementState()
+						+ ", active=" + FlagSiteGenerator.isJobActive(1)
+						+ ", savedQueue=" + data.findPlacementJob(jobName).isPresent());
 				h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
 						"Scheduling starts the persisted PLACING state");
 			} finally {
 				FlagSiteGenerator.clearTransient();
 				PlacementScheduler.clear();
-				data.removePlacementJob(FlagSiteGenerator.jobNameFor(1));
+				data.removePlacementJob(jobName);
+				if (originalPlacementJob != null) {
+					data.putPlacementJob(originalPlacementJob);
+				}
 				for (DungeonState d : data.dungeons()) {
 					if (d.flagIndex() == 1) {
 						data.removeDungeon(1, d.origin());
@@ -580,17 +594,24 @@ public class S05WorldGameTests {
 		FlagSite cleared = new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
 				testOrigin.getX(), testOrigin.getY(), testOrigin.getZ(), "minecraft:forest", false, false, true,
 				FlagSite.STATE_UNPLACED, "");
-		try {
-			data.updateFlagSite(cleared);
-			FlagSiteGenerator.clearTransient();
-			boolean queued = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
-			h.assertTrue(!queued && !FlagSiteGenerator.isJobActive(1),
-					"A cleared site must not queue regeneration after transient state is cleared");
-		} finally {
-			FlagSiteGenerator.clearTransient();
-			data.updateFlagSite(original);
-		}
-		h.succeed();
+		data.updateFlagSite(cleared);
+		FlagSiteGenerator.clearTransient();
+		FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
+		h.assertFalse(FlagSiteGenerator.isJobActive(1),
+				"The coordinate-only callback must not activate a cleared site");
+		h.runAfterDelay(3, () -> {
+			try {
+				FlagSiteGenerator.onServerTickStart(server);
+				h.assertFalse(FlagSiteGenerator.isJobActive(1),
+						"A cleared site must not regenerate on the later tick");
+				h.assertTrue(data.findFlagSite(1).orElseThrow().clearedOnce(),
+						"The cleared-site marker must remain intact");
+			} finally {
+				FlagSiteGenerator.clearTransient();
+				data.updateFlagSite(original);
+			}
+			h.succeed();
+		});
 	}
 
 	@GameTest(structure = EMPTY, maxTicks = 40)

@@ -103,10 +103,7 @@ public final class FlagSiteGenerator {
 		return worldSeed ^ (0x9E37_79B9_7F4A_7C15L * flagIndex);
 	}
 
-	/**
-	 * Called from {@code ServerChunkEvents.CHUNK_LOAD}. Fast O(5) check over persisted {@link FlagSite}s
-	 * with zero world scanning and zero chunk force-loading.
-	 */
+	/** Coordinate-only request queued by {@code ServerChunkEvents.CHUNK_LOAD}. */
 	private record DeferredRequest(String dimensionId, int chunkX, int chunkZ, long readyTick) {
 	}
 
@@ -224,7 +221,7 @@ public final class FlagSiteGenerator {
 		}
 		String jobName = jobNameFor(flagIndex);
 		var saved = data.findPlacementJob(jobName);
-		if (saved.isPresent() && savedMatchesSite(saved.get(), site)) {
+		if (site.isPlacing() && saved.isPresent() && savedMatchesSite(saved.get(), site)) {
 			PlacementJobState job = saved.get();
 			BlockPos savedOrigin = job.origin();
 			if (data.findDungeonByFlagAndOrigin(flagIndex, savedOrigin).map(DungeonState::cleared).orElse(false)) {
@@ -242,7 +239,7 @@ public final class FlagSiteGenerator {
 			return true;
 		}
 		if (saved.isPresent()) {
-			// A queue for another origin must never be applied to this flag site.
+			// Only PLACING sites may adopt a queue. Never apply a stale or different-origin queue here.
 			data.removePlacementJob(jobName);
 		}
 		return scheduleSite(level, data, site);
@@ -331,11 +328,11 @@ public final class FlagSiteGenerator {
 				continue;
 			}
 			var saved = data.findPlacementJob(jobName);
-			if (!site.isPlacing() && saved.isEmpty()) {
-				continue;
-			}
-			if (!site.isPlacing() && saved.isPresent() && !savedMatchesSite(saved.get(), site)) {
-				data.removePlacementJob(jobName);
+			if (!site.isPlacing()) {
+				// PLACING is the durable resume marker. An UNPLACED site must not adopt a stale queue.
+				if (saved.isPresent()) {
+					data.removePlacementJob(jobName);
+				}
 				continue;
 			}
 			ServerLevel level = findLevel(server, site.dimensionId());
