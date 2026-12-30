@@ -725,6 +725,8 @@ public final class ConfigValidator {
 				compasses.flagCompassChestChance, 0.0, 1.0, warnings);
 		compasses.netherFlagCompassChestChance = clampDouble("items.compasses.netherFlagCompassChestChance",
 				compasses.netherFlagCompassChestChance, 0.0, 1.0, warnings);
+		compasses.replacementFlagCompassEmeraldCost = clampInt("items.compasses.replacementFlagCompassEmeraldCost",
+				compasses.replacementFlagCompassEmeraldCost, 1, 64, warnings);
 
 		MageArenaConfig.Fruits frt = c.items.fruits;
 		frt.costLevel2 = clampInt("items.fruits.costLevel2", frt.costLevel2, 1, 32, warnings);

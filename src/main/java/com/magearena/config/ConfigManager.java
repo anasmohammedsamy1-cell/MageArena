@@ -872,6 +872,8 @@ public final class ConfigManager {
 				defaults.items.compasses.flagCompassChestChance, () -> get().items.compasses.flagCompassChestChance);
 		TUNABLES.register("items.compasses.netherFlagCompassChestChance", "Rare chance of a Nether Flag Compass in Nether chests",
 				defaults.items.compasses.netherFlagCompassChestChance, () -> get().items.compasses.netherFlagCompassChestChance);
+		TUNABLES.register("items.compasses.replacementFlagCompassEmeraldCost", "Emerald cost of the data-only replacement Flag Compass trade",
+				defaults.items.compasses.replacementFlagCompassEmeraldCost, () -> get().items.compasses.replacementFlagCompassEmeraldCost);
 
 		TUNABLES.register("items.fruits.costLevel2", "Matching Spell Essence Fruit for Level I->II",
 				defaults.items.fruits.costLevel2, () -> get().items.fruits.costLevel2);

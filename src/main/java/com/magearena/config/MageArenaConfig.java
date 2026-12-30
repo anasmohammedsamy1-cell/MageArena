@@ -912,6 +912,8 @@ public final class MageArenaConfig {
 	public static final class Compasses {
 		public double flagCompassChestChance = 0.08;
 		public double netherFlagCompassChestChance = 0.02;
+		/** Data-only Gnome replacement offer; S14 supplies the Peddler and stock policy. */
+		public int replacementFlagCompassEmeraldCost = 30;
 	}
 
 	public static final class Materials {
