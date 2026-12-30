@@ -19,6 +19,44 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Validate GameTest environment definitions
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          env_dir = "src/gametest/resources/data/mage_arena_gametest/test_environment"
+          missing = []
+          invalid = []
+          checked = 0
+          for root, _, files in os.walk("src/gametest/java"):
+            for fn in sorted(files):
+              if not fn.endswith(".java"):
+                continue
+              path = os.path.join(root, fn)
+              with open(path, encoding="utf-8") as f:
+                src = f.read()
+              for m in re.finditer(r'environment\s*=\s*"mage_arena_gametest:([^"]+)"', src):
+                name = m.group(1)
+                checked += 1
+                env_file = os.path.join(env_dir, f"{name}.json")
+                if not os.path.isfile(env_file):
+                  missing.append(f"{path}: mage_arena_gametest:{name}")
+                else:
+                  try:
+                    with open(env_file, encoding="utf-8") as ef:
+                      data = json.load(ef)
+                    if not isinstance(data, dict) or "type" not in data:
+                      invalid.append(f"{env_file}: missing 'type'")
+                  except Exception as e:
+                    invalid.append(f"{env_file}: {e}")
+          print(f"Checked {checked} mage_arena_gametest environment reference(s).")
+          if missing or invalid:
+            for item in missing:
+              print(f"ERROR missing test_environment: {item}")
+            for item in invalid:
+              print(f"ERROR invalid test_environment: {item}")
+            sys.exit(1)
+          PY
+
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
