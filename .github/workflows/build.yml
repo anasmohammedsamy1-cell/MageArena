@@ -630,6 +630,10 @@ jobs:
             filter: "mage_arena_gametest:s08spells_game_tests_*"
           - name: S09SpellsGameTests
             filter: "mage_arena_gametest:s09spells_game_tests_*"
+          - name: S10CoopFusionGameTests
+            filter: "mage_arena_gametest:s10coop_fusion_game_tests_*"
+          - name: S11ItemsToolsGameTests
+            filter: "mage_arena_gametest:s11items_tools_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -748,7 +752,17 @@ jobs:
               net.minecraft.client.renderer.entity.player.AvatarRenderer \
               net.minecraft.client.renderer.entity.state.AvatarRenderState \
               net.minecraft.client.renderer.entity.state.HumanoidRenderState \
-              'net.minecraft.client.model.HumanoidModel$ArmPose'; do
+              'net.minecraft.client.model.HumanoidModel$ArmPose' \
+              net.minecraft.world.item.component.Consumable \
+              net.minecraft.world.item.ItemUseAnimation \
+              net.minecraft.world.item.CreativeModeTab \
+              'net.minecraft.world.item.CreativeModeTab$Builder' \
+              net.minecraft.core.registries.Registries \
+              net.minecraft.core.registries.BuiltInRegistries \
+              net.minecraft.client.gui.GuiGraphicsExtractor \
+              net.minecraft.client.gui.screens.inventory.InventoryScreen \
+              net.minecraft.world.entity.player.Player \
+              net.minecraft.world.entity.LivingEntity; do
               echo "=== $cls ===" >> api-probe/signatures.txt
               javap -s -cp "$MC_JAR" "$cls" >> api-probe/signatures.txt 2>&1 || true
             done
@@ -765,7 +779,27 @@ jobs:
             echo "=== $j ===" >> api-probe/signatures.txt
             javap -s -cp "$j" net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents >> api-probe/signatures.txt 2>&1 || true
             javap -s -cp "$j" net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents >> api-probe/signatures.txt 2>&1 || true
+            javap -s -cp "$j" net.fabricmc.fabric.api.client.screen.v1.ScreenEvents >> api-probe/signatures.txt 2>&1 || true
+            javap -s -cp "$j" net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback >> api-probe/signatures.txt 2>&1 || true
           done
+
+          # Compressed signature lines as workflow warnings (visible in annotations; the
+          # signatures.txt artifact cannot be downloaded from every environment).
+          probe_warn() {
+            local label="$1" pat="$2"
+            local line
+            line=$(grep -E "$pat" api-probe/signatures.txt 2>/dev/null | head -12 | sed 's/^ *//' | paste -sd'|' - | cut -c1-850)
+            if [ -n "$line" ]; then echo "::warning title=S11probe-$label::$line"; fi
+          }
+          probe_warn Item "finishUsingItem|getUseAnimation|getUseDuration|onUseTick|releaseUsing"
+          probe_warn Consumable "Consumable|consumeTicks|onConsume|builder"
+          probe_warn UseAnim "EAT|DRINK|NONE"
+          probe_warn CreativeTab "builder|displayItems|class CreativeModeTab|enum Row"
+          probe_warn Registries "CREATIVE_MODE_TAB"
+          probe_warn Extractor "void item\(|setTooltipForNextFrame|void text\(|void fill\("
+          probe_warn PlayerUse "startUsingItem|stopUsingItem|isUsingItem|getUseItemRemainingTicks"
+          probe_warn ScreenEvents "AFTER_INIT|afterInit"
+          probe_warn TooltipCb "getTooltip|EVENT"
 
       - name: Upload GameTest batch logs (${{ matrix.batch.name }})
         if: always()
