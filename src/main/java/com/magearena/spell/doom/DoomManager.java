@@ -107,21 +107,19 @@ public final class DoomManager {
 		MageArenaConfig.Doom cfg = config.spells.doom;
 		int eff = Math.max(1, Math.min(6, effectiveLevel));
 		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
-		double radius = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
-				DoomMath.radius(baseLevel, cfg),
-				Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
-				eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels));
+		ServerPlayer caster = casterId != null && world.getServer() != null
+				? world.getServer().getPlayerList().getPlayer(casterId) : null;
+		double radius = Math.min(24.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+						DoomMath.radius(baseLevel, cfg),
+						Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
+						eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels)));
 		double pull = DoomMath.pullStrength(baseLevel, cfg);
-		float dmg;
-		if (eff <= 3) {
-			dmg = (float) DoomMath.damagePerPulse(cfg, baseLevel, config.spells.levels,
-					config.combat.damageMultiplierCap);
-		} else {
-			double mult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DoomSpell.ID, eff, config);
-			int interval = Math.max(1, cfg.pulseIntervalTicks);
-			double pulsesPerSecond = 20.0 / interval;
-			dmg = (float) Math.max(0.0, (cfg.damagePerSecond * mult) / pulsesPerSecond);
-		}
+		double mult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DoomSpell.ID, eff, config);
+		mult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, mult);
+		int interval = Math.max(1, cfg.pulseIntervalTicks);
+		double pulsesPerSecond = 20.0 / interval;
+		float dmg = (float) Math.max(0.0, (cfg.damagePerSecond * mult) / pulsesPerSecond);
 		int duration = DoomMath.durationTicks(cfg);
 
 		synchronized (DoomManager.class) {

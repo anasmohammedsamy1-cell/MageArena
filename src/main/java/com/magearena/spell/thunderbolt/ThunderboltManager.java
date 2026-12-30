@@ -237,14 +237,15 @@ public final class ThunderboltManager {
 		ThawHook.trigger(level, caster, pos, tb.thawRadius);
 
 		// Collect living targets in strike radius.
-		double r = Math.max(1.0, Math.min(16.0, com.magearena.spell.fusion.FusionMath.scaledArea(
-				tb.strikeRadius, tb.strikeRadius, eff, areaMul, cfg.fusion, cfg.spells.levels)));
+		double r = Math.max(1.0, Math.min(16.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledArea(
+						tb.strikeRadius, tb.strikeRadius, eff, areaMul, cfg.fusion, cfg.spells.levels))));
 		AABB box = AABB.ofSize(strikeVec, r * 2.0, r * 2.0 + 2.0, r * 2.0);
 		List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box);
 		Set<UUID> skipDamage = new HashSet<>();
-		float damage = eff <= 3
-				? ThunderboltMath.damagePerStrike(tb, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap)
-				: (float) Math.max(0.0, tb.baseDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ThunderboltSpell.ID, eff, cfg));
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ThunderboltSpell.ID, eff, cfg);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
+		float damage = (float) Math.max(0.0, tb.baseDamage * dmgMult);
 		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_LIGHTNING, caster);
 
 		// 1. Trigger authentic vanilla thunderHit conversions (Creeper -> charged, Villager -> Witch, Pig -> Zombified Piglin).

@@ -148,6 +148,7 @@ public final class MageCommands {
 			}
 			mage.then(balanceReport);
 			mage.then(buildGiveCommand());
+			mage.then(buildRelicCommand());
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -407,11 +408,14 @@ public final class MageCommands {
 		}
 	}
 
-	/** Dev-only OP command: prints effective runtime balance stats for all 16 spells across levels I/II/III. */
+	/** Dev-only OP command: prints effective runtime balance stats, caps, and caller Arcane Rank / Relics. */
 	private static int balanceReportAll(CommandContext<CommandSourceStack> ctx) {
 		var cfg = ConfigManager.get();
 		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.header",
 				cfg.mana.baseMax, cfg.mana.cap, cfg.combat.damageMultiplierCap, cfg.combat.cooldownMultiplierFloor), false);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.explosion_cap",
+				String.format(java.util.Locale.ROOT, "%.0f", cfg.combat.explosionPowerCap)), false);
+		sendPlayerLoadoutSummary(ctx, cfg);
 		for (Spell spell : SpellRegistry.all()) {
 			String id = spell.id();
 			var s1 = com.magearena.spell.SpellBalance.effectiveStats(id, SpellLevel.I, cfg);
@@ -427,19 +431,30 @@ public final class MageCommands {
 		return SpellRegistry.all().size();
 	}
 
-	/** Dev-only OP command: prints detailed level I/II/III effective stats and visual scale info for one spell. */
+	/** Dev-only OP command: prints detailed level I/II/III effective stats, Arcane Rank/Relics live impact, and scale info. */
 	private static int balanceReportOne(CommandContext<CommandSourceStack> ctx, String spellId) {
 		var cfg = ConfigManager.get();
 		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
 		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.detail_header", name, spellId), false);
+		sendPlayerLoadoutSummary(ctx, cfg);
+		ServerPlayer sp = ctx.getSource().getPlayer();
 		for (SpellLevel lv : new SpellLevel[]{SpellLevel.I, SpellLevel.II, SpellLevel.III}) {
 			var s = com.magearena.spell.SpellBalance.effectiveStats(spellId, lv, cfg);
+			double liveDmgMult = sp != null ? com.magearena.armor.ArcaneRankService.applyDamageMultiplier(sp, s.damageMultiplier()) : s.damageMultiplier();
+			if (sp != null && "fire_ball".equals(spellId)) {
+				liveDmgMult = com.magearena.relic.RelicService.adjustFireBallDamageMultiplier(sp, liveDmgMult);
+			}
+			long liveCdTicks = sp != null
+					? com.magearena.relic.RelicService.adjustCooldownTicks(sp, spellId, com.magearena.spell.SpellBalance.baseCooldownSeconds(spellId, cfg), s.cooldownTicks())
+					: s.cooldownTicks();
+			double finalDmg = liveDmgMult;
+			double finalCdSec = liveCdTicks / 20.0;
 			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.detail_row",
 					Component.translatable("mage_arena.spell.level." + lv.number()),
 					s.manaCost(),
-					String.format(java.util.Locale.ROOT, "%.1f", s.cooldownSeconds()),
-					s.cooldownTicks(),
-					String.format(java.util.Locale.ROOT, "%.2f", s.damageMultiplier()),
+					String.format(java.util.Locale.ROOT, "%.1f", finalCdSec),
+					liveCdTicks,
+					String.format(java.util.Locale.ROOT, "%.2f", finalDmg),
 					s.effectSummary()), false);
 		}
 		if ("fire_ball".equals(spellId)) {
@@ -452,6 +467,26 @@ public final class MageCommands {
 					String.format(java.util.Locale.ROOT, "%.2f", l3Ring)), false);
 		}
 		return 1;
+	}
+
+	private static void sendPlayerLoadoutSummary(CommandContext<CommandSourceStack> ctx, com.magearena.config.MageArenaConfig cfg) {
+		ServerPlayer sp = ctx.getSource().getPlayer();
+		if (sp == null) {
+			return;
+		}
+		int rank = com.magearena.armor.ArcaneRankService.rank(sp);
+		int manaBonus = com.magearena.armor.ArcaneArmorRules.manaBonus(rank, cfg.armor.manaPerRank, cfg.armor.maxManaBonus);
+		int dmgPct = (int) Math.round(com.magearena.armor.ArcaneArmorRules.damageBonusFraction(rank, cfg.armor.damageBonusPerRank, cfg.armor.maxDamageBonus) * 100.0);
+		int areaPct = (int) Math.round(com.magearena.armor.ArcaneArmorRules.areaBonusFraction(rank, cfg.armor.areaBonusPerRank, cfg.armor.maxAreaBonus) * 100.0);
+		int aura = com.magearena.armor.ArcaneRankService.auraTier(sp);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.arcane_rank",
+				rank, manaBonus, dmgPct, areaPct, aura, com.magearena.core.PlayerMana.maxMana(sp)), false);
+		var relics = com.magearena.relic.RelicService.activeRelics(sp);
+		String relicText = relics.isEmpty() ? "none"
+				: String.join(", ", relics.stream().map(com.magearena.relic.RelicType::id).toList());
+		int unlocked = com.magearena.relic.RelicService.unlockedSockets(sp);
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.balance.relics",
+				unlocked, com.magearena.relic.RelicRules.MAX_SOCKETS, relicText), false);
 	}
 
 	/** Dev-only OP command tree: /mage give &lt;item|spell_orb &lt;book_spell&gt;&gt; [count]. */
@@ -488,6 +523,12 @@ public final class MageCommands {
 		items.put("bramble_spikes", com.magearena.items.S11Items.BRAMBLE_SPIKES);
 		items.put("spore_frog", com.magearena.items.S11Items.SPORE_FROG);
 		items.put("frog_balloon", com.magearena.items.S11Items.FROG_BALLOON);
+		// S12 blocks & 8 relics
+		items.put("arcane_altar", com.magearena.block.MageBlocks.ARCANE_ALTAR_ITEM);
+		items.put("binding_table", com.magearena.block.MageBlocks.BINDING_TABLE_ITEM);
+		for (var relicEntry : com.magearena.relic.RelicItems.all().entrySet()) {
+			items.put(relicEntry.getKey().id(), relicEntry.getValue());
+		}
 		for (var entry : items.entrySet()) {
 			String key = entry.getKey();
 			net.minecraft.world.item.Item item = entry.getValue();
@@ -528,5 +569,40 @@ public final class MageCommands {
 		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
 		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.give.orb", name), false);
 		return 1;
+	}
+
+	/** Dev-only OP helper: /mage relic status|clear|equip &lt;id&gt; [slot 1-2]. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildRelicCommand() {
+		var relic = Commands.literal("relic")
+				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.literal("status").executes(ctx -> {
+					var cfg = ConfigManager.get();
+					sendPlayerLoadoutSummary(ctx, cfg);
+					return 1;
+				}))
+				.then(Commands.literal("clear").executes(ctx -> {
+					ServerPlayer sp = player(ctx);
+					com.magearena.relic.RelicService.clearEquipped(sp, false);
+					ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.relic.cleared"), false);
+					return 1;
+				}));
+		var equip = Commands.literal("equip");
+		for (com.magearena.relic.RelicType rt : com.magearena.relic.RelicType.values()) {
+			equip.then(Commands.literal(rt.id())
+					.executes(ctx -> {
+						ServerPlayer sp = player(ctx);
+						var res = com.magearena.relic.RelicService.equip(sp, 0, rt.id(), false);
+						return res == com.magearena.relic.RelicRules.SocketResult.SUCCESS ? 1 : 0;
+					})
+					.then(Commands.argument("slot", IntegerArgument.integer(1, 2))
+							.executes(ctx -> {
+								ServerPlayer sp = player(ctx);
+								int slot = IntegerArgument.getInteger(ctx, "slot") - 1;
+								var res = com.magearena.relic.RelicService.equip(sp, slot, rt.id(), false);
+								return res == com.magearena.relic.RelicRules.SocketResult.SUCCESS ? 1 : 0;
+							})));
+		}
+		relic.then(equip);
+		return relic;
 	}
 }

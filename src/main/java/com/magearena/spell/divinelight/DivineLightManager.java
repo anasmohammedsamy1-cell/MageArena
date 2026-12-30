@@ -68,16 +68,16 @@ public final class DivineLightManager {
 		MageArenaConfig.DivineLight cfg = config.spells.divineLight;
 		int eff = Math.max(1, Math.min(6, effectiveLevel));
 		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
-		double radius = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
-				DivineLightMath.radius(baseLevel, cfg),
-				Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
-				eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels));
+		double radius = Math.min(24.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+						DivineLightMath.radius(baseLevel, cfg),
+						Math.max(cfg.radiusLevel2, cfg.radiusLevel3),
+						eff, Math.max(1.0, orbitAreaMultiplier), config.fusion, config.spells.levels)));
 		double skyHeight = Math.max(4.0, cfg.skyBeamHeight);
 		float heal = (float) DivineLightMath.healAmount(cfg);
-		float undeadDmg = eff <= 3
-				? (float) DivineLightMath.undeadDamage(cfg, baseLevel, config.spells.levels, config.combat.damageMultiplierCap)
-				: (float) Math.max(0.0, cfg.healAmount * Math.max(0.0, cfg.undeadDamageMultiplier)
-						* com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DivineLightSpell.ID, eff, config));
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DivineLightSpell.ID, eff, config);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
+		float undeadDmg = (float) Math.max(0.0, cfg.healAmount * Math.max(0.0, cfg.undeadDamageMultiplier) * dmgMult);
 
 		AABB column = new AABB(
 				center.x - radius, center.y - 2.0, center.z - radius,

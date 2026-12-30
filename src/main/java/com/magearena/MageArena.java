@@ -87,7 +87,10 @@ public final class MageArena implements ModInitializer {
 		MageBlocks.register();
 		DungeonItems.register();
 		TornPages.register();
+		com.magearena.armor.ArcaneArmorData.registerComponent();
 		com.magearena.items.S11Items.register();
+		com.magearena.relic.RelicItems.register();
+		com.magearena.net.RelicNetworking.register();
 		com.magearena.items.MageCreativeTab.register();
 		registerS11WorldgenAndLoot();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
@@ -135,10 +138,12 @@ public final class MageArena implements ModInitializer {
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(BubbleManager::onAllowDamage);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(com.magearena.items.SoupService::onAllowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(com.magearena.relic.RelicService::onAllowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
 			if (!blocked && damageTaken > 0.0F && entity.level() instanceof net.minecraft.server.level.ServerLevel sl) {
 				PolymorphManager.onDamaged(entity, damageTaken, sl.getServer());
 			}
+			com.magearena.relic.RelicService.onAfterDamage(entity, source, baseDamageTaken, damageTaken, blocked);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) newPlayer.level()).getServer();
@@ -160,6 +165,9 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(newPlayer);
 			com.magearena.items.ToolManager.clearPlayerState(oldPlayer);
 			com.magearena.items.ToolManager.clearPlayerState(newPlayer);
+			com.magearena.relic.RelicService.clearPlayerState(oldPlayer, false);
+			com.magearena.relic.RelicService.applyPersistentModifiers(newPlayer);
+			com.magearena.armor.ArcaneRankService.refresh(newPlayer);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -173,6 +181,8 @@ public final class MageArena implements ModInitializer {
 			PolymorphManager.syncAllToPlayer(player);
 			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(player);
 			com.magearena.items.ToolManager.clearPlayerState(player);
+			com.magearena.relic.RelicService.applyPersistentModifiers(player);
+			com.magearena.armor.ArcaneRankService.refresh(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -187,6 +197,8 @@ public final class MageArena implements ModInitializer {
 			ManaSync.send(handler.getPlayer());
 			PolymorphManager.syncAllToPlayer(handler.getPlayer());
 			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(handler.getPlayer());
+			com.magearena.armor.ArcaneRankService.refresh(handler.getPlayer());
+			com.magearena.relic.RelicService.applyPersistentModifiers(handler.getPlayer());
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			var player = handler.getPlayer();
@@ -202,6 +214,7 @@ public final class MageArena implements ModInitializer {
 			PolymorphManager.restoreEntity(server, player);
 			com.magearena.items.SoupService.clearPlayerState(player, true);
 			com.magearena.items.ToolManager.clearPlayerState(player);
+			com.magearena.relic.RelicService.clearPlayerState(player, true);
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
@@ -231,6 +244,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.spell.fusion.CoopFusionManager.clear();
 			com.magearena.items.SoupService.clearAll();
 			com.magearena.items.ToolManager.clearAll(server);
+			com.magearena.relic.RelicService.clearAll();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -305,6 +319,8 @@ public final class MageArena implements ModInitializer {
 		BubbleManager.tick(server);
 		com.magearena.spell.fusion.CoopFusionManager.tick(server);
 		com.magearena.items.ToolManager.tick(server);
+		com.magearena.armor.ArcaneRankService.tick(server);
+		com.magearena.relic.RelicService.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {
@@ -319,6 +335,7 @@ public final class MageArena implements ModInitializer {
 			int mana = PlayerMana.mana(player);
 			if (mana < max) {
 				int regen = com.magearena.items.SoupService.adjustManaRegen(player, ConfigManager.get().mana.regenPerSecond);
+				regen = com.magearena.relic.RelicService.adjustManaRegen(player, regen);
 				PlayerMana.setMana(player, com.magearena.spell.ManaMath.regenOneSecond(mana, max, regen));
 			}
 		}

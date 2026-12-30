@@ -116,6 +116,17 @@ public record PlayerMageData(
 		return new PlayerMageData(mana, learnedSpells, armorRankCache, Map.of(), wizardRank, relicSockets, advancementCounters, scrollSlotSpell);
 	}
 
+	/** Copy with an updated cached Arcane Armor rank (0..20). */
+	public PlayerMageData withArmorRankCache(int rank) {
+		return new PlayerMageData(mana, learnedSpells, Math.max(0, rank), flagProgress, wizardRank, relicSockets, advancementCounters, scrollSlotSpell);
+	}
+
+	/** Copy with updated equipped relic socket IDs (in socket order). */
+	public PlayerMageData withRelicSockets(List<String> sockets) {
+		return new PlayerMageData(mana, learnedSpells, armorRankCache, flagProgress, wizardRank,
+				sockets == null ? List.of() : List.copyOf(sockets), advancementCounters, scrollSlotSpell);
+	}
+
 	public PlayerMageData {
 		learnedSpells = Map.copyOf(learnedSpells);
 		flagProgress = Map.copyOf(flagProgress);

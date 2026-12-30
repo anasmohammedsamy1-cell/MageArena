@@ -993,6 +993,58 @@ public final class ConfigManager {
 				defaults.items.tools.frogBalloonSlowFallSeconds, () -> get().items.tools.frogBalloonSlowFallSeconds);
 		TUNABLES.register("items.tools.frogBalloonCooldownSeconds", "Frog Balloon cooldown (s)",
 				defaults.items.tools.frogBalloonCooldownSeconds, () -> get().items.tools.frogBalloonCooldownSeconds);
+
+		TUNABLES.register("armor.manaPerRank", "Max mana bonus per Arcane Rank point",
+				defaults.armor.manaPerRank, () -> get().armor.manaPerRank);
+		TUNABLES.register("armor.maxManaBonus", "Maximum total max mana bonus from Arcane Armor",
+				defaults.armor.maxManaBonus, () -> get().armor.maxManaBonus);
+		TUNABLES.register("armor.damageBonusPerRank", "Spell damage bonus fraction per Arcane Rank point",
+				defaults.armor.damageBonusPerRank, () -> get().armor.damageBonusPerRank);
+		TUNABLES.register("armor.maxDamageBonus", "Maximum spell damage bonus fraction from Arcane Armor",
+				defaults.armor.maxDamageBonus, () -> get().armor.maxDamageBonus);
+		TUNABLES.register("armor.areaBonusPerRank", "Spell area bonus fraction per Arcane Rank point",
+				defaults.armor.areaBonusPerRank, () -> get().armor.areaBonusPerRank);
+		TUNABLES.register("armor.maxAreaBonus", "Maximum spell area bonus fraction from Arcane Armor",
+				defaults.armor.maxAreaBonus, () -> get().armor.maxAreaBonus);
+		TUNABLES.register("armor.auraIntervalTicks", "Ticks between Arcane Armor glow aura particle bursts",
+				defaults.armor.auraIntervalTicks, () -> get().armor.auraIntervalTicks);
+		TUNABLES.register("armor.arcaneCoreMagicOre", "Magic Ore required to craft an Arcane Core at the Arcane Altar",
+				defaults.armor.arcaneCoreMagicOre, () -> get().armor.arcaneCoreMagicOre);
+		TUNABLES.register("armor.arcaneCoreManaDust", "Mana Dust required to craft an Arcane Core at the Arcane Altar",
+				defaults.armor.arcaneCoreManaDust, () -> get().armor.arcaneCoreManaDust);
+		TUNABLES.register("armor.arcaneCoreDiamonds", "Diamonds required to craft an Arcane Core at the Arcane Altar",
+				defaults.armor.arcaneCoreDiamonds, () -> get().armor.arcaneCoreDiamonds);
+
+		TUNABLES.register("relics.heartwoodRegenBonus", "Heartwood Acorn mana regen bonus fraction",
+				defaults.relics.heartwoodRegenBonus, () -> get().relics.heartwoodRegenBonus);
+		TUNABLES.register("relics.tongueStoneCooldownReduction", "Toad King's Tongue-Stone Sticky Tongue CD reduction",
+				defaults.relics.tongueStoneCooldownReduction, () -> get().relics.tongueStoneCooldownReduction);
+		TUNABLES.register("relics.tongueStoneSwimSpeedBonus", "Toad King's Tongue-Stone swim speed bonus",
+				defaults.relics.tongueStoneSwimSpeedBonus, () -> get().relics.tongueStoneSwimSpeedBonus);
+		TUNABLES.register("relics.prismCoreRicochetCount", "Prism Core max ricochet count (Magic Missile/Dark Blast)",
+				defaults.relics.prismCoreRicochetCount, () -> get().relics.prismCoreRicochetCount);
+		TUNABLES.register("relics.prismCoreRicochetRange", "Prism Core ricochet search radius (blocks)",
+				defaults.relics.prismCoreRicochetRange, () -> get().relics.prismCoreRicochetRange);
+		TUNABLES.register("relics.emberHeartFireBallBonus", "Ember Heart Fire Ball damage bonus fraction",
+				defaults.relics.emberHeartFireBallBonus, () -> get().relics.emberHeartFireBallBonus);
+		TUNABLES.register("relics.emberHeartImmunitySeconds", "Ember Heart fire/lava immunity duration (s)",
+				defaults.relics.emberHeartImmunitySeconds, () -> get().relics.emberHeartImmunitySeconds);
+		TUNABLES.register("relics.emberHeartCooldownSeconds", "Ember Heart fire/lava immunity cooldown (s)",
+				defaults.relics.emberHeartCooldownSeconds, () -> get().relics.emberHeartCooldownSeconds);
+		TUNABLES.register("relics.phylacteryCooldownSeconds", "Lich's Phylactery lethal save cooldown (s)",
+				defaults.relics.phylacteryCooldownSeconds, () -> get().relics.phylacteryCooldownSeconds);
+		TUNABLES.register("relics.sporecapCooldownSeconds", "Sporecap Pendant blinding spores cooldown (s)",
+				defaults.relics.sporecapCooldownSeconds, () -> get().relics.sporecapCooldownSeconds);
+		TUNABLES.register("relics.sporecapBlindSeconds", "Sporecap Pendant blindness duration (s)",
+				defaults.relics.sporecapBlindSeconds, () -> get().relics.sporecapBlindSeconds);
+		TUNABLES.register("relics.sporecapRadius", "Sporecap Pendant spore cloud radius (blocks)",
+				defaults.relics.sporecapRadius, () -> get().relics.sporecapRadius);
+		TUNABLES.register("relics.stormFeatherBlinkCooldownReduction", "Storm Feather Blink CD reduction",
+				defaults.relics.stormFeatherBlinkCooldownReduction, () -> get().relics.stormFeatherBlinkCooldownReduction);
+		TUNABLES.register("relics.ghastHeartSecondPower", "Ghast Heart second Fire Ball power multiplier",
+				defaults.relics.ghastHeartSecondPower, () -> get().relics.ghastHeartSecondPower);
+		TUNABLES.register("relics.ghastHeartSpreadDegrees", "Ghast Heart second Fire Ball launch angle offset (deg)",
+				defaults.relics.ghastHeartSpreadDegrees, () -> get().relics.ghastHeartSpreadDegrees);
 	}
 
 	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {

@@ -203,6 +203,12 @@ public final class FruitItem extends Item {
 						spellName, levelName, decision.cost(), fruitName));
 				level.playSound(null, player.blockPosition(),
 						unwrap(SoundEvents.PLAYER_LEVELUP), SoundSource.PLAYERS, 0.7F, 1.25F);
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+						player.getX(), player.getY() + 1.1, player.getZ(),
+						14, 0.45, 0.45, 0.45, 0.05);
+				level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+						player.getX(), player.getY() + 1.0, player.getZ(),
+						8, 0.3, 0.4, 0.3, 0.04);
 				return true;
 			}
 		}

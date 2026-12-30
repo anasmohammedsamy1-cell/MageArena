@@ -61,6 +61,29 @@ public final class MageBlocks {
 			.lightLevel(state -> 5));
 	public static final Item MAGIC_ORE_ITEM = new BlockItem(MAGIC_ORE, new Item.Properties().setId(MAGIC_ORE_ITEM_KEY));
 
+	// S12 Arcane Altar (upgrades armor Tiers I-V; crafts Arcane Core; future S14 Arcane Wizard job block).
+	public static final Identifier ARCANE_ALTAR_ID = id("arcane_altar");
+	public static final ResourceKey<Block> ARCANE_ALTAR_KEY = ResourceKey.create(Registries.BLOCK, ARCANE_ALTAR_ID);
+	public static final ResourceKey<Item> ARCANE_ALTAR_ITEM_KEY = ResourceKey.create(Registries.ITEM, ARCANE_ALTAR_ID);
+	public static final Block ARCANE_ALTAR = new ArcaneAltarBlock(BlockBehaviour.Properties.of()
+			.setId(ARCANE_ALTAR_KEY)
+			.strength(3.5F, 6.0F)
+			.requiresCorrectToolForDrops()
+			.sound(BlockSoundSets.DEEPSLATE)
+			.lightLevel(state -> 9));
+	public static final Item ARCANE_ALTAR_ITEM = new BlockItem(ARCANE_ALTAR, new Item.Properties().setId(ARCANE_ALTAR_ITEM_KEY));
+
+	// S12 Binding Table (binds Torn Pages permanently & upgrades page spells via BindingService).
+	public static final Identifier BINDING_TABLE_ID = id("binding_table");
+	public static final ResourceKey<Block> BINDING_TABLE_KEY = ResourceKey.create(Registries.BLOCK, BINDING_TABLE_ID);
+	public static final ResourceKey<Item> BINDING_TABLE_ITEM_KEY = ResourceKey.create(Registries.ITEM, BINDING_TABLE_ID);
+	public static final Block BINDING_TABLE = new BindingTableBlock(BlockBehaviour.Properties.of()
+			.setId(BINDING_TABLE_KEY)
+			.strength(2.5F, 4.0F)
+			.sound(BlockSoundSets.WOOD)
+			.lightLevel(state -> 6));
+	public static final Item BINDING_TABLE_ITEM = new BlockItem(BINDING_TABLE, new Item.Properties().setId(BINDING_TABLE_ITEM_KEY));
+
 	// S11 Spell Essence Fruit crops (slow growth; Mana Dust fertilizes; Bone Meal rejected).
 	public static final Identifier EMBER_BERRY_CROP_ID = id("ember_berry_crop");
 	public static final Identifier FROSTBLOOM_CROP_ID = id("frostbloom_crop");
@@ -120,6 +143,10 @@ public final class MageBlocks {
 		Registry.register(BuiltInRegistries.ITEM, TALKING_MIRROR_ID, TALKING_MIRROR_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, MAGIC_ORE_ID, MAGIC_ORE);
 		Registry.register(BuiltInRegistries.ITEM, MAGIC_ORE_ID, MAGIC_ORE_ITEM);
+		Registry.register(BuiltInRegistries.BLOCK, ARCANE_ALTAR_ID, ARCANE_ALTAR);
+		Registry.register(BuiltInRegistries.ITEM, ARCANE_ALTAR_ID, ARCANE_ALTAR_ITEM);
+		Registry.register(BuiltInRegistries.BLOCK, BINDING_TABLE_ID, BINDING_TABLE);
+		Registry.register(BuiltInRegistries.ITEM, BINDING_TABLE_ID, BINDING_TABLE_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, EMBER_BERRY_CROP_ID, EMBER_BERRY_CROP);
 		Registry.register(BuiltInRegistries.BLOCK, FROSTBLOOM_CROP_ID, FROSTBLOOM_CROP);
 		Registry.register(BuiltInRegistries.BLOCK, VOIDCAP_CROP_ID, VOIDCAP_CROP);

@@ -197,7 +197,7 @@ public final class FireBallManager {
 		}
 		if (hitEntity != null) {
 			endProjectile(server, fb);
-			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
+			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
 			return false;
 		}
 
@@ -209,7 +209,7 @@ public final class FireBallManager {
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
 			endProjectile(server, fb);
-			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
+			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
 			return false;
 		}
 
@@ -344,22 +344,34 @@ public final class FireBallManager {
 	 */
 	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
 			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier) {
-		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, areaMultiplier, 1);
+		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, areaMultiplier, 1, 1.0);
+	}
+
+	/** Public overload allowing tests to verify Ghast Heart half-power Fire Ball detonations deterministically. */
+	public static void detonateWithPower(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride, double powerMultiplier) {
+		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, 1.0, 1, powerMultiplier);
 	}
 
 	private static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
-			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier, int rockTier) {
+			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier, int rockTier,
+			double powerMultiplier) {
 		long startNanos = System.nanoTime();
 		MageArenaConfig rootCfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
+		double safePower = Double.isFinite(powerMultiplier) ? Math.max(0.1, Math.min(1.0, powerMultiplier)) : 1.0;
 		int spellLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawSpellLevel));
 		double safeOrbitArea = com.magearena.spell.fusion.FusionMath.safeOrbitAreaMultiplier(areaMultiplier);
 		double baseRadius = FireBallMath.glassRadius(spellLevel, fb.glassRadiusLevel1, fb.glassRadiusLevel2, fb.glassRadiusLevel3);
-		double radius = Math.min(10.0, com.magearena.spell.fusion.FusionMath.scaledArea(
-				baseRadius, fb.glassRadiusLevel1, spellLevel, safeOrbitArea, rootCfg.fusion, rootCfg.spells.levels));
+		double radius = com.magearena.spell.fusion.FusionMath.scaledArea(
+				baseRadius, fb.glassRadiusLevel1, spellLevel, safeOrbitArea, rootCfg.fusion, rootCfg.spells.levels);
+		radius = Math.min(10.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster, radius)
+				* (safePower < 1.0 ? Math.sqrt(safePower) : 1.0));
 		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FireBallSpell.ID, spellLevel, rootCfg);
 		dmgMult = com.magearena.items.SoupService.adjustFireOrDarkMultiplier(caster, dmgMult);
-		double fullDamage = FireBallMath.directDamage(fb.directDamage, dmgMult, rootCfg.combat.damageMultiplierCap);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
+		dmgMult = com.magearena.relic.RelicService.adjustFireBallDamageMultiplier(caster, dmgMult);
+		double fullDamage = FireBallMath.directDamage(fb.directDamage, dmgMult, rootCfg.combat.damageMultiplierCap) * safePower;
 		int burnTicks = Math.max(0, fb.burnSeconds) * 20;
 		boolean mobGriefing = level.getGameRules().get(GameRules.MOB_GRIEFING);
 		CastBudget blockBudget = blockBudgetOverride != null
@@ -394,7 +406,7 @@ public final class FireBallManager {
 			nearby = new ArrayList<>(nearby);
 			nearby.add(directHit);
 		}
-		int arcaneRank = caster != null ? caster.getAttachedOrCreate(MageAttachments.PLAYER_DATA).armorRankCache() : 0;
+		int arcaneRank = caster != null ? com.magearena.armor.ArcaneRankService.rank(caster) : 0;
 		List<Creeper> creepersToExplode = new ArrayList<>();
 
 		for (LivingEntity target : nearby) {
@@ -443,7 +455,8 @@ public final class FireBallManager {
 			if (!creeper.isAlive()) {
 				continue;
 			}
-			double power = computeCreeperExplosionPower(spellLevel, arcaneRank, creeper.isPowered(), rootCfg);
+			double power = Math.min(rootCfg.combat.explosionPowerCap,
+					computeCreeperExplosionPower(spellLevel, arcaneRank, creeper.isPowered(), rootCfg) * safePower);
 			Vec3 cp = creeper.position().add(0.0, creeper.getBbHeight() * 0.5, 0.0);
 			creeper.discard();
 			if (caster != null) {

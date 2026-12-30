@@ -1370,3 +1370,40 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Static checks (passed locally):** `getButtons` refs `0`, `build.yml` `bash -n` `11/11` blocks clean, `JSON/mcmeta` `266/266` valid, `en_us.json` `444` keys / `0` duplicates / `0` missing S11 UI keys, delimiter balance clean across all 9 audited Java files, `ar_eg.json` untouched.
 - **Not executed locally (no JDK 25, Gradle, `gh` CLI, or `.git` remote in this container):** `./gradlew compileJava`, `./gradlew compileClientJava`, `./gradlew test`, `./gradlew build`, inspecting failed run `52742166858` logs directly, pushing to GitHub, watching the new CI run green, or capturing in-game screenshots. **S11 remains NOT human-accepted.**
 
+## S11 Human Decision & Waiver (2026-12-30)
+- **Human decision:** S11 gameplay, items, and functionality were manually tested and accepted in-game.
+- **Waiver:** The human explicitly **waives the separate Creative Mode tab requirement** (accessing items via the normal inventory is sufficient). Do NOT fix, redesign, or recreate the separate Creative tab, and do NOT let this waived UI item block S12 or later sessions.
+- **Status:** Waiver recorded in both `docs/checklists/S11.md` (Section 9) and here. Working S11 gameplay and item functionality preserved untouched.
+
+## S12 — Arcane Armor, Spell Upgrades & Relics (2026-12-30)
+- **Scope delivered (strict S12 only; no S13+ work):**
+  - **A. Arcane Armor & Arcane Altar:** `arcane_altar` station block + Tiers I–V armor upgrades (exact spec 08 costs, flag gates, and min base armor rules), Arcane Core station crafting (`4 Magic Ore + 8 Mana Dust + 1 Diamond`), `mage_arena:arcane_tier` data component with glint override, and live **Arcane Rank (0–20)** bonuses (`+5` max mana/pt capped at `200`, `+3%` dmg/pt capped `+60%` / total `x4`, `+2%` area/pt capped `+40%`, Creeper power `+0.1/pt` max `+2.0` cap `16`, tiered aura particles every 5 pts respecting `reduceMotion`).
+  - **B. Binding Table & Upgrade FX:** `binding_table` station block wrapping `BindingService.bindFromInventory` (`3` pages bind, `2+8` II, `4+24+1 Core` III), level-up SFX/FX, and Fruit route upgrade particles (`3`/`6`).
+  - **C. All 8 Relics & 2 Spell Book Sockets:** `heartwood_acorn`, `toad_kings_tongue_stone`, `prism_core`, `ember_heart`, `lichs_phylactery`, `sporecap_pendant`, `storm_feather`, `ghast_heart`; Socket 0 unlocked, Socket 1 locked until Flag 3; duplicate rejection, equip/unequip/refund/persistence, clean modifier/effect removal on unequip/death/dim-change/disconnect/stop; native MC-styled `RelicSocketScreen` opened on non-shift right-click of `SpellBookItem` (shift+right-click preserves scroll eject).
+  - **D. Global Caps & Commands:** Enforced `x4` dmg, `200` mana, `x0.5` cooldown floor, and `16` explosion power cap across spell managers and `CastService`. Enhanced `/mage balance_report` with live Arcane Rank, active Relics, caps, and effective spell stats. Added `arcane_altar`, `binding_table`, and all 8 relics to `/mage give`, plus dev `/mage relic status|clear|equip <id> [1|2]`.
+- **Files added:**
+  - *Main:* `armor/{ArcaneArmorRules,ArcaneArmorData,ArcaneRankService}.java`, `block/{ArcaneAltarBlock,BindingTableBlock}.java`, `relic/{RelicType,RelicRules,RelicItems,RelicService}.java`, `net/{RelicSocketSyncPayload,RelicSocketActionPayload,RelicNetworking}.java`.
+  - *Client:* `client/relic/RelicSocketScreen.java`.
+  - *Tests:* `src/test/java/com/magearena/armor/ArcaneArmorRulesTest.java`, `src/test/java/com/magearena/relic/RelicRulesTest.java`, `src/gametest/java/com/magearena/gametest/S12ArmorLevelsRelicsGameTests.java` (registered in `src/gametest/resources/fabric.mod.json`).
+  - *Assets/Data (38 files):* 10 crisp 16×16 RGBA PNG textures (`arcane_altar`, `binding_table`, and all 8 relics), blockstates, block models, item defs, item models, shaped recipes (`arcane_altar`, `binding_table`), and MC 26.4.1-format self-drop block loot tables.
+  - *Checklist:* `docs/checklists/S12.md`.
+- **Files modified:**
+  - `PlayerMageData.java`, `MageArenaConfig.java`, `ConfigValidator.java`, `ConfigManager.java` (25 new `armor.*`/`relics.*` tunables), `PlayerMana.java`, `MageBlocks.java`, `BindingService.java`, `FruitItem.java`, `SpellBookItem.java`, `CastService.java`, `MageCommands.java`, `MageArena.java`, `MageArenaClient.java`.
+  - Spell hooks: `FireBall.java`, `FireBallSpell.java`, `FireBallManager.java` (`detonateWithPower` overload), `Bolt.java`, `MagicMissileSpell.java`, `MissileManager.java`, `DarkBlastManager.java`, `DragonsBreathManager.java`, `ThunderboltManager.java`, `DoomManager.java`, `DivineLightManager.java`, `FreezeManager.java`.
+  - Localization: `src/main/resources/assets/mage_arena/lang/en_us.json` (515 total keys; `ar_eg.json` untouched at 27 keys, 0 S12 keys added).
+  - CI (hard rule 13): `.github/workflows/build.yml` (`451` required jar entries, `S12.md` checklist copy, `S12ArmorLevelsRelicsGameTests` added to `gametest-batches` matrix).
+- **26.4.1 API notes verified against `/tmp/mc-26.4.1.jar`:**
+  - `DamageTypeTags.{IS_FIRE, BYPASSES_INVULNERABILITY, IS_FALL}`, `SoundEvents.{TOTEM_USE, AMETHYST_BLOCK_CHIME, ENCHANTMENT_TABLE_USE, PLAYER_LEVELUP, ANVIL_USE, SMITHING_TABLE_USE, BEACON_ACTIVATE, FIRE_EXTINGUISH}` (direct `SoundEvent`, not `Holder`), `ParticleTypes.{TOTEM_OF_UNDYING, SPORE_BLOSSOM_AIR, FLAME, END_ROD, ENCHANT}`, `MobEffects.{FIRE_RESISTANCE, BLINDNESS, SLOW_FALLING}`, `Attributes.WATER_MOVEMENT_EFFICIENCY`, `Container.countItem` (inherited by `Inventory`), `LivingEntity.setItemSlot` (inherited by `Player`/`ServerPlayer`), `DamageSources.{onFire, generic, mobAttack, playerAttack}`, `Entity.{clearFire, getRandom, fallDistance, hurtServer}`, `BlockBehaviour.{useItemOn, useWithoutItem}`, `Item.use`.
+  - Loot table schema uses singular `"condition": {"type": "minecraft:survives_explosion"}`; shaped recipes use plain block/item ID strings in `"key"` and `"result": {"id": "..."}`.
+  - Client screen (`RelicSocketScreen`) uses `extractBackground`/`extractRenderState`, `graphics.text`, `graphics.fill`, `graphics.item`, and `onClose`.
+- **Static & bytecode verification (passed locally):**
+  - `.github/workflows/build.yml`: `451` unique required entries vs `450` on-disk files under `src/main/resources/` (`0` untracked on disk; only build-time generated `assets/mage_arena/voice/variant.properties` absent), `11/11` `run: |` blocks pass `bash -n`, `S12.md` copy and `S12ArmorLevelsRelicsGameTests` batch confirmed.
+  - `src/gametest/resources/fabric.mod.json` registers `S12ArmorLevelsRelicsGameTests`.
+  - JSON validation: `267/267` files valid with zero duplicate keys; `en_us.json` (`515` keys) contains all literal `mage_arena` translation keys referenced in audited Java files; `ar_eg.json` untouched (`27` keys, `0` S12 keys).
+  - PNG validation: `10/10` S12 textures valid `16×16` 8-bit RGBA (`IHDR`).
+  - Java static check: balanced delimiters and zero stale/banned imports across all `42` checked S12/modified Java files (`41` + `spell/breath/DragonsBreathManager.java`); `298` `net.minecraft.*` imports checked against `/tmp/mc-26.4.1.jar` (`0` missing).
+  - Bytecode symbol check on `/tmp/mc-26.4.1.jar`: all checked classes/methods/fields present (`Container.countItem`, `LivingEntity.setItemSlot`, `Player.{isCreative, getAbilities, getInventory, getItemBySlot}`, `Abilities.instabuild`, `Entity.{clearFire, getRandom, fallDistance, hurtServer}`, `DamageSources`, `SoundEvents`, `ParticleTypes`, `MobEffects`, `Attributes`, `DamageTypeTags`).
+- **Verification limits (honest):**
+  - *NOT executed locally (no JDK 25, Gradle, `gh` CLI, or `.git` remote in this container):* `./gradlew build`, JUnit tests, GameTests, pushing to GitHub, watching GitHub Actions `build.yml` go green, packaging the release jar, SHA-256 verification, and in-game playtesting (`docs/checklists/S12.md`).
+
+

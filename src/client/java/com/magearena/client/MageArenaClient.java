@@ -57,6 +57,15 @@ public final class MageArenaClient implements ClientModInitializer {
 						com.magearena.client.polymorph.ClientPolymorphState.set(payload.entityId(), payload.active())));
 		ClientPlayNetworking.registerGlobalReceiver(OpenVoiceOptionsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new VoiceOptionsScreen(context.client().gui.screen())));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.RelicSocketSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					var current = context.client().gui.screen();
+					if (current instanceof com.magearena.client.relic.RelicSocketScreen rs) {
+						rs.updateState(payload);
+					} else if (payload.openScreen()) {
+						context.client().setScreenAndShow(new com.magearena.client.relic.RelicSocketScreen(current, payload));
+					}
+				}));
 
 		if (com.magearena.core.DevBuildFlags.DEV_TOOLS) {
 			ClientPlayNetworking.registerGlobalReceiver(OpenBookTuningPayload.TYPE, (payload, context) ->
@@ -142,6 +151,17 @@ public final class MageArenaClient implements ClientModInitializer {
 					net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
 			if (id != null && MageArena.MOD_ID.equals(id.getNamespace())) {
 				com.magearena.client.catalogue.MageItemInfo.appendLines(stack, lines);
+				com.magearena.relic.RelicItems.typeOf(stack.getItem()).ifPresent(rt ->
+						lines.add(net.minecraft.network.chat.Component.translatable(rt.effectKey())
+								.withStyle(net.minecraft.ChatFormatting.AQUA)));
+			}
+			int arcaneTier = com.magearena.armor.ArcaneArmorData.tierOf(stack);
+			if (arcaneTier > 0) {
+				lines.add(net.minecraft.network.chat.Component.translatable(
+						"mage_arena.armor.tooltip_tier",
+						com.magearena.armor.ArcaneArmorData.romanTier(arcaneTier),
+						arcaneTier)
+						.withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
 			}
 		});
 		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.

@@ -19,6 +19,8 @@ final class Bolt {
 	final UUID caster;
 	/** Level III unified bolt may split once, after {@code splitDistance} blocks of travel. */
 	boolean canSplit;
+	/** Prism Core relic (S12): allows at most one ricochet per missile. */
+	boolean canRicochet = true;
 	Vec3 center;
 	/** Direction times speed, in blocks per tick. */
 	Vec3 velocity;
@@ -58,6 +60,7 @@ final class Bolt {
 		Bolt b = new Bolt(level, caster, false, center, velocity, newTarget, ticksLeft, newMembers, budget, spellLevel);
 		b.age = age;
 		b.travelled = travelled;
+		b.canRicochet = canRicochet;
 		return b;
 	}
 }

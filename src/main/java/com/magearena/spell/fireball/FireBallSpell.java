@@ -97,6 +97,31 @@ public final class FireBallSpell implements Spell {
 				lockedTarget,
 				areaMultiplier);
 		FireBallManager.spawn(projectile);
+
+		// Ghast Heart relic (S12, spec 08): launch a second Fire Ball at 50% power.
+		if (com.magearena.relic.RelicService.hasRelic(caster, com.magearena.relic.RelicType.GHAST_HEART)) {
+			double rad = Math.toRadians(cfg.relics.ghastHeartSpreadDegrees);
+			double cos = Math.cos(rad);
+			double sin = Math.sin(rad);
+			Vec3 secondLook = new Vec3(look.x * cos - look.z * sin, look.y, look.x * sin + look.z * cos).normalize();
+			double[] secondVel = FireBallMath.launchVelocity(secondLook.x, secondLook.y, secondLook.z, speed, upward);
+			FireBall second = new FireBall(
+					FireBallManager.nextId(),
+					world,
+					caster.getUUID(),
+					effectiveLevel,
+					start,
+					new Vec3(secondVel[0], secondVel[1], secondVel[2]),
+					level3Plus ? Math.max(fb.lifetimeTicks, 140) : fb.lifetimeTicks,
+					new CastBudget(Math.max(1, particleBudget(cfg, visualBase) / 2)),
+					new CastBudget(Math.max(1, cfg.fx.tempBlockCapPerCast / 2)),
+					level3Plus,
+					speed,
+					null,
+					areaMultiplier,
+					cfg.relics.ghastHeartSecondPower);
+			FireBallManager.spawn(second);
+		}
 	}
 
 	private static UUID findCrosshairTarget(ServerLevel world, ServerPlayer caster, Vec3 eye, Vec3 look, double range) {

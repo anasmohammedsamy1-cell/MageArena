@@ -135,6 +135,7 @@ public final class MissileManager {
 		Vec3 dir = b.velocity.normalize();
 		double radius = b.members.size() > 1 ? mm.helixRadius : 0.0;
 		double spin = Math.toRadians(mm.helixSpinDegreesPerTick) * b.age;
+		List<Bolt> nextOut = new ArrayList<>();
 		var it = b.members.iterator();
 		while (it.hasNext()) {
 			Missile m = it.next();
@@ -154,6 +155,13 @@ public final class MissileManager {
 			}
 			if (target != null && target.isAlive() && target.getBoundingBox().inflate(mm.hitMargin).contains(pos)) {
 				hit(level, caster, target, m.damage, pos, b.spellLevel);
+				if (b.canRicochet && caster != null
+						&& com.magearena.relic.RelicService.hasRelic(caster, com.magearena.relic.RelicType.PRISM_CORE)) {
+					Bolt bounce = createRicochetBolt(level, caster, target, m.damage, pos, b.spellLevel, mm, b.budget);
+					if (bounce != null) {
+						nextOut.add(bounce);
+					}
+				}
 				it.remove();
 				continue;
 			}
@@ -163,7 +171,25 @@ public final class MissileManager {
 				FxSync.sendTrail(level, MagicMissileSpell.ID, b.spellLevel, pos, dir, isHelix, travelWhistle);
 			}
 		}
-		return b.members.isEmpty() ? List.of() : List.of(b);
+		if (!b.members.isEmpty()) {
+			nextOut.add(0, b);
+		}
+		return nextOut;
+	}
+
+	private static Bolt createRicochetBolt(ServerLevel level, ServerPlayer caster, LivingEntity hitTarget,
+			float damage, Vec3 pos, int spellLevel, MageArenaConfig.MagicMissile mm, com.magearena.spell.CastBudget budget) {
+		double range = ConfigManager.get().relics.prismCoreRicochetRange;
+		LivingEntity nextTarget = com.magearena.relic.RelicService.findRicochetTarget(
+				level, caster, pos, java.util.Set.of(hitTarget.getUUID()), range);
+		if (nextTarget == null) {
+			return null;
+		}
+		Vec3 aim = MissileTargeting.aimPoint(nextTarget).subtract(pos).normalize();
+		Bolt bounce = new Bolt(level, caster.getUUID(), false, pos, aim.scale(mm.speedBlocksPerTick),
+				nextTarget.getUUID(), Math.max(20, mm.lifetimeTicks / 2), List.of(new Missile(damage, 0.0)), budget, spellLevel);
+		bounce.canRicochet = false;
+		return bounce;
 	}
 
 	/** Splits a unified bolt into one stream per target, up to its member count. The nearest gets the remainder. */

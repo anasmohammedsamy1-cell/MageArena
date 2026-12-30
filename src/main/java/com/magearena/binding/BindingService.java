@@ -115,6 +115,20 @@ public final class BindingService {
 					player.sendSystemMessage(Component.translatable("mage_arena.binding.upgraded",
 							name, Component.translatable("mage_arena.spell.level." + nextLevel)));
 				}
+				if (player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+					sl.playSound(null, player.blockPosition(),
+							net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
+							net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, currentLevel == 0 ? 1.15F : 1.35F);
+					sl.playSound(null, player.blockPosition(),
+							net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,
+							net.minecraft.sounds.SoundSource.PLAYERS, 0.85F, 1.1F);
+					sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT,
+							player.getX(), player.getY() + 1.1, player.getZ(),
+							24, 0.45, 0.55, 0.45, 0.2);
+					sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+							player.getX(), player.getY() + 1.0, player.getZ(),
+							12, 0.35, 0.45, 0.35, 0.06);
+				}
 				return BindingResult.SUCCESS;
 			} catch (RuntimeException ex) {
 				rollback(adapter, pageSpellId, pagesTaken, dustTaken, coresTaken);

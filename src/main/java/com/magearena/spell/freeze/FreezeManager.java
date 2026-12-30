@@ -148,11 +148,15 @@ public final class FreezeManager {
 		int effectiveLevel = Math.max(1, Math.min(com.magearena.spell.fusion.FusionMath.MAX_EFFECTIVE_LEVEL, rawLevel));
 		int level = FreezeMath.clampLevel(effectiveLevel);
 		double baseRadius = FreezeMath.radius(level, fCfg.radiusLevel2, fCfg.radiusLevel3);
-		double radius = Math.min(16.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
-				baseRadius, fCfg.radiusLevel3, effectiveLevel, areaMultiplier, cfg.fusion, cfg.spells.levels));
+		double radius = baseRadius > 0.0
+				? Math.min(16.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+						com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+								baseRadius, fCfg.radiusLevel3, effectiveLevel, areaMultiplier, cfg.fusion, cfg.spells.levels)))
+				: 0.0;
 		double durationSec = FreezeMath.durationSeconds(level, fCfg.durationLevel1, fCfg.durationLevel2, fCfg.durationLevel3);
 		int durationTicks = FreezeMath.secondsToTicks(durationSec);
 		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FreezeSpell.ID, effectiveLevel, cfg);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
 		double dmg = FreezeMath.damage(fCfg.baseDamage, dmgMult, cfg.combat.damageMultiplierCap);
 		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
 		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cfg.fx.tempBlockCapPerCast);

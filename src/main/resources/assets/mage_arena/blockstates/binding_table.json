@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mage_arena:block/binding_table"
+    }
+  }
+}

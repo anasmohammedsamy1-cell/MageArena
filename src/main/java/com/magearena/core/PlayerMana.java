@@ -11,11 +11,10 @@ public final class PlayerMana {
 	}
 
 	/**
-	 * Max mana for this player. The armor bonus (spec 08, Arcane Rank) is not implemented yet, so it is 0 here.
-	 * See CONTEXT.md open question.
+	 * Max mana for this player including live Arcane Armor Rank bonus (+5/pt, hard cap 200).
 	 */
 	public static int maxMana(ServerPlayer player) {
-		int armorBonus = 0; // Arcane Rank armor bonus (spec 08) is not implemented in S01.
+		int armorBonus = com.magearena.armor.ArcaneRankService.manaBonus(player);
 		return ManaMath.maxMana(ConfigManager.get().mana.baseMax, armorBonus, ConfigManager.get().mana.cap);
 	}
 

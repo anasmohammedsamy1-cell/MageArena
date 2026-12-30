@@ -86,20 +86,17 @@ public final class DragonsBreathManager {
 
 		int duration = DragonsBreathMath.durationTicks(baseLevel, db);
 		int interval = Math.max(1, db.tickInterval);
-		double range = Math.min(24.0, com.magearena.spell.fusion.FusionMath.scaledArea(
-				DragonsBreathMath.range(baseLevel, db), db.rangeLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels));
-		double cloudRadius = Math.min(12.0, com.magearena.spell.fusion.FusionMath.scaledArea(
-				DragonsBreathMath.cloudRadius(baseLevel, db), db.cloudRadiusLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels));
+		double range = Math.min(24.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledArea(
+						DragonsBreathMath.range(baseLevel, db), db.rangeLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels)));
+		double cloudRadius = Math.min(12.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledArea(
+						DragonsBreathMath.cloudRadius(baseLevel, db), db.cloudRadiusLevel1, eff, orbitMul, cfg.fusion, cfg.spells.levels)));
 		double halfAngle = DragonsBreathMath.halfAngleDegrees(baseLevel, db);
-		float pulseDamage;
-		if (eff <= 3) {
-			pulseDamage = DragonsBreathMath.damagePerPulse(
-					db.totalDamage, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap, duration, interval);
-		} else {
-			double mult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DragonsBreathSpell.ID, eff, cfg);
-			int pulses = DragonsBreathMath.pulseCount(duration, interval);
-			pulseDamage = (float) Math.max(0.0, (db.totalDamage * mult) / pulses);
-		}
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DragonsBreathSpell.ID, eff, cfg);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
+		int pulses = DragonsBreathMath.pulseCount(duration, interval);
+		float pulseDamage = (float) Math.max(0.0, (db.totalDamage * dmgMult) / pulses);
 
 		BreathStream stream = new BreathStream(
 				caster.getUUID(),

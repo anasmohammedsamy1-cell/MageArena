@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:book",
+    "D": "mage_arena:mana_dust",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " B ",
+    "PDP",
+    "PPP"
+  ],
+  "result": {
+    "id": "mage_arena:binding_table",
+    "count": 1
+  }
+}

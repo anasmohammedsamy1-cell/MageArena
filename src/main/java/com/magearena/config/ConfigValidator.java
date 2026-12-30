@@ -276,6 +276,12 @@ public final class ConfigValidator {
 		if (c.items.tools == null) {
 			c.items.tools = new MageArenaConfig.Tools();
 		}
+		if (c.armor == null) {
+			c.armor = new MageArenaConfig.Armor();
+		}
+		if (c.relics == null) {
+			c.relics = new MageArenaConfig.Relics();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -777,6 +783,35 @@ public final class ConfigValidator {
 		tl.frogBalloonUpwardVelocity = clampDouble("items.tools.frogBalloonUpwardVelocity", tl.frogBalloonUpwardVelocity, 0.2, 1.1, warnings);
 		tl.frogBalloonSlowFallSeconds = clampInt("items.tools.frogBalloonSlowFallSeconds", tl.frogBalloonSlowFallSeconds, 1, 30, warnings);
 		tl.frogBalloonCooldownSeconds = clampDouble("items.tools.frogBalloonCooldownSeconds", tl.frogBalloonCooldownSeconds, 1.0, 60.0, warnings);
+
+		MageArenaConfig.Armor ar = c.armor;
+		ar.manaPerRank = clampInt("armor.manaPerRank", ar.manaPerRank, 0, 20, warnings);
+		ar.maxManaBonus = clampInt("armor.maxManaBonus", ar.maxManaBonus, 0, c.mana.cap, warnings);
+		ar.damageBonusPerRank = clampDouble("armor.damageBonusPerRank", ar.damageBonusPerRank, 0.0, 0.25, warnings);
+		ar.maxDamageBonus = clampDouble("armor.maxDamageBonus", ar.maxDamageBonus, 0.0, 2.0, warnings);
+		ar.areaBonusPerRank = clampDouble("armor.areaBonusPerRank", ar.areaBonusPerRank, 0.0, 0.20, warnings);
+		ar.maxAreaBonus = clampDouble("armor.maxAreaBonus", ar.maxAreaBonus, 0.0, 1.5, warnings);
+		ar.auraIntervalTicks = clampInt("armor.auraIntervalTicks", ar.auraIntervalTicks, 4, 100, warnings);
+		ar.arcaneCoreMagicOre = clampInt("armor.arcaneCoreMagicOre", ar.arcaneCoreMagicOre, 1, 64, warnings);
+		ar.arcaneCoreManaDust = clampInt("armor.arcaneCoreManaDust", ar.arcaneCoreManaDust, 1, 64, warnings);
+		ar.arcaneCoreDiamonds = clampInt("armor.arcaneCoreDiamonds", ar.arcaneCoreDiamonds, 0, 16, warnings);
+
+		MageArenaConfig.Relics rl = c.relics;
+		rl.heartwoodRegenBonus = clampDouble("relics.heartwoodRegenBonus", rl.heartwoodRegenBonus, 0.0, 1.0, warnings);
+		rl.tongueStoneCooldownReduction = clampDouble("relics.tongueStoneCooldownReduction", rl.tongueStoneCooldownReduction, 0.0, 0.5, warnings);
+		rl.tongueStoneSwimSpeedBonus = clampDouble("relics.tongueStoneSwimSpeedBonus", rl.tongueStoneSwimSpeedBonus, 0.0, 1.0, warnings);
+		rl.prismCoreRicochetCount = clampInt("relics.prismCoreRicochetCount", rl.prismCoreRicochetCount, 0, 1, warnings);
+		rl.prismCoreRicochetRange = clampDouble("relics.prismCoreRicochetRange", rl.prismCoreRicochetRange, 2.0, 32.0, warnings);
+		rl.emberHeartFireBallBonus = clampDouble("relics.emberHeartFireBallBonus", rl.emberHeartFireBallBonus, 0.0, 1.0, warnings);
+		rl.emberHeartImmunitySeconds = clampDouble("relics.emberHeartImmunitySeconds", rl.emberHeartImmunitySeconds, 1.0, 30.0, warnings);
+		rl.emberHeartCooldownSeconds = clampDouble("relics.emberHeartCooldownSeconds", rl.emberHeartCooldownSeconds, 5.0, 600.0, warnings);
+		rl.phylacteryCooldownSeconds = clampDouble("relics.phylacteryCooldownSeconds", rl.phylacteryCooldownSeconds, 60.0, 7200.0, warnings);
+		rl.sporecapCooldownSeconds = clampDouble("relics.sporecapCooldownSeconds", rl.sporecapCooldownSeconds, 5.0, 600.0, warnings);
+		rl.sporecapBlindSeconds = clampDouble("relics.sporecapBlindSeconds", rl.sporecapBlindSeconds, 0.5, 15.0, warnings);
+		rl.sporecapRadius = clampDouble("relics.sporecapRadius", rl.sporecapRadius, 1.5, 12.0, warnings);
+		rl.stormFeatherBlinkCooldownReduction = clampDouble("relics.stormFeatherBlinkCooldownReduction", rl.stormFeatherBlinkCooldownReduction, 0.0, 0.5, warnings);
+		rl.ghastHeartSecondPower = clampDouble("relics.ghastHeartSecondPower", rl.ghastHeartSecondPower, 0.1, 1.0, warnings);
+		rl.ghastHeartSpreadDegrees = clampDouble("relics.ghastHeartSpreadDegrees", rl.ghastHeartSpreadDegrees, 0.0, 30.0, warnings);
 		return warnings;
 	}
 

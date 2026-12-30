@@ -99,6 +99,7 @@ public final class CastService {
 		// Commit: spend mana, start cooldown (unless spell manages its own expiry cooldown), run or pair the cast.
 		PlayerMana.setMana(player, mana - cost);
 		long cooldownTicks = SpellBalance.cooldownTicks(spellId, spell.baseCooldownSeconds(), level, cfg);
+		cooldownTicks = com.magearena.relic.RelicService.adjustCooldownTicks(player, spellId, spell.baseCooldownSeconds(), cooldownTicks);
 		if (!spell.managesOwnCooldown()) {
 			COOLDOWNS.start(player.getUUID(), spellId, nowTick, cooldownTicks);
 		}

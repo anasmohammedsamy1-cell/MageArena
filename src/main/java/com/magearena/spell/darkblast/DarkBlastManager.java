@@ -157,16 +157,19 @@ public final class DarkBlastManager {
 		SpellLevel baseLevel = com.magearena.spell.fusion.FusionMath.clampedBaseLevel(eff);
 		double areaMul = Math.max(1.0, orbitAreaMultiplier);
 		Vec3 dir = direction.lengthSqr() > 1e-6 ? direction.normalize() : new Vec3(0.0, 0.0, 1.0);
-		double maxRange = Math.max(4.0, Math.min(64.0, com.magearena.spell.fusion.FusionMath.scaledArea(
-				DarkBlastMath.beamRange(baseLevel, db, cfg.spells.levels), db.range, eff, areaMul,
-				cfg.fusion, cfg.spells.levels)));
-		double radius = Math.max(0.2, Math.min(6.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
-				DarkBlastMath.beamRadius(baseLevel, db), Math.max(0.2, db.widthLevel3), eff, areaMul,
-				cfg.fusion, cfg.spells.levels)));
+		double maxRange = Math.max(4.0, Math.min(64.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledArea(
+						DarkBlastMath.beamRange(baseLevel, db, cfg.spells.levels), db.range, eff, areaMul,
+						cfg.fusion, cfg.spells.levels))));
+		double radius = Math.max(0.2, Math.min(6.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(caster,
+				com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
+						DarkBlastMath.beamRadius(baseLevel, db), Math.max(0.2, db.widthLevel3), eff, areaMul,
+						cfg.fusion, cfg.spells.levels))));
 		double baseDmgMult = eff <= 3
 				? Math.min(cfg.combat.damageMultiplierCap, com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg))
 				: com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg);
 		double effectiveDmgMult = com.magearena.items.SoupService.adjustFireOrDarkMultiplier(caster, baseDmgMult);
+		effectiveDmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, effectiveDmgMult);
 		float damage = (float) Math.max(0.0, db.baseDamage * effectiveDmgMult);
 		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
 		int cap = DarkBlastMath.effectiveBlockCap(db.maxBlocksModified, cfg.fx.tempBlockCapPerCast);
@@ -177,6 +180,7 @@ public final class DarkBlastManager {
 		Set<BlockPos> checkedBlocks = new HashSet<>();
 		int entitiesHit = 0;
 		int blocksBroken = 0;
+		Vec3 lastHitPos = null;
 		Vec3 end = origin.add(dir.scale(maxRange));
 
 		double traveled = 0.0;
@@ -257,6 +261,7 @@ public final class DarkBlastManager {
 				if (dist <= radius + Math.max(target.getBbWidth(), target.getBbHeight()) * 0.5) {
 					if (target.hurtServer(world, source, damage)) {
 						entitiesHit++;
+						lastHitPos = center;
 					}
 				}
 			}
@@ -279,6 +284,17 @@ public final class DarkBlastManager {
 				rockFlags = com.magearena.net.FxEventPayload.FLAG_ROCK_TIER3;
 			} else if (rockStacks == 2) {
 				rockFlags = com.magearena.net.FxEventPayload.FLAG_ROCK_TIER2;
+			}
+		}
+		// Prism Core relic (S12, spec 08): ricochet once to nearest other target (no recursion).
+		if (caster != null && lastHitPos != null
+				&& com.magearena.relic.RelicService.hasRelic(caster, com.magearena.relic.RelicType.PRISM_CORE)) {
+			LivingEntity bounceTarget = com.magearena.relic.RelicService.findRicochetTarget(
+					world, caster, lastHitPos, consideredEntities, cfg.relics.prismCoreRicochetRange);
+			if (bounceTarget != null && bounceTarget.hurtServer(world, source, damage)) {
+				entitiesHit++;
+				Vec3 bouncePos = bounceTarget.position().add(0.0, bounceTarget.getBbHeight() * 0.5, 0.0);
+				FxSync.sendDarkBlastBeamPulse(world, baseLevel.number(), lastHitPos, bouncePos, true, false, rockFlags);
 			}
 		}
 		FxSync.sendDarkBlastBeamPulse(world, baseLevel.number(), origin, end, true, true, rockFlags);

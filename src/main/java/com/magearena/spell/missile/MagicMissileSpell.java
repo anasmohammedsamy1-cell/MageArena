@@ -63,9 +63,12 @@ public final class MagicMissileSpell implements Spell {
 			case II -> mm.missilesLevel2;
 			case III -> mm.missilesLevel3;
 		};
-		// Per-missile damage uses SpellBalance (L1-L3 overrides unchanged; L4-L6 uses FusionMath, hard-capped at x4).
-		float damage = (float) (mm.missileDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ID, effectiveLevel, cfg));
-		double targetRange = Math.min(64.0, mm.targetRange * Math.max(1.0, areaMultiplier));
+		// Per-missile damage uses SpellBalance + Arcane Rank (strictly capped at x4).
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(ID, effectiveLevel, cfg);
+		dmgMult = com.magearena.armor.ArcaneRankService.applyDamageMultiplier(caster, dmgMult);
+		float damage = (float) (mm.missileDamage * dmgMult);
+		double targetRange = Math.min(64.0, com.magearena.armor.ArcaneRankService.applyAreaMultiplier(
+				caster, mm.targetRange * Math.max(1.0, areaMultiplier)));
 
 		ServerLevel world = (ServerLevel) caster.level();
 		Vec3 eye = caster.getEyePosition();

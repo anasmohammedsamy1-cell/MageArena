@@ -26,6 +26,8 @@ public final class MageArenaConfig {
 	public World world = new World();
 	public Fusion fusion = new Fusion();
 	public Items items = new Items();
+	public Armor armor = new Armor();
+	public Relics relics = new Relics();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
 	public static final class World {
@@ -1026,5 +1028,61 @@ public final class MageArenaConfig {
 		public double frogBalloonUpwardVelocity = 0.65;
 		public int frogBalloonSlowFallSeconds = 10;
 		public double frogBalloonCooldownSeconds = 6.0;
+	}
+
+	/** S12 Arcane Armor & Arcane Altar tunables (spec 08). */
+	public static final class Armor {
+		/** Max mana bonus per Arcane Rank point (spec 08: +5, capped at mana.cap = 200). */
+		public int manaPerRank = 5;
+		/** Hard cap on total max mana bonus from armor (20 * 5 = 100). */
+		public int maxManaBonus = 100;
+		/** Spell damage bonus fraction per Arcane Rank point (spec 08: +3% = 0.03). */
+		public double damageBonusPerRank = 0.03;
+		/** Maximum spell damage bonus fraction from armor (spec 08: +60% = 0.60). */
+		public double maxDamageBonus = 0.60;
+		/** Spell area bonus fraction per Arcane Rank point (spec 08: +2% = 0.02). */
+		public double areaBonusPerRank = 0.02;
+		/** Maximum spell area bonus fraction from armor (spec 08: +40% = 0.40). */
+		public double maxAreaBonus = 0.40;
+		/** Tick interval between armor glow aura particle bursts. */
+		public int auraIntervalTicks = 12;
+		/** Arcane Core station recipe costs at the Arcane Altar (spec 08). */
+		public int arcaneCoreMagicOre = 4;
+		public int arcaneCoreManaDust = 8;
+		public int arcaneCoreDiamonds = 1;
+	}
+
+	/** S12 Spell Book Relic Sockets & 8 Relic effect tunables (spec 08). */
+	public static final class Relics {
+		/** Heartwood Acorn mana regeneration bonus fraction (spec 08: +25%). */
+		public double heartwoodRegenBonus = 0.25;
+		/** Toad King's Tongue-Stone Sticky Tongue cooldown reduction fraction (spec 08: -30%). */
+		public double tongueStoneCooldownReduction = 0.30;
+		/** Toad King's Tongue-Stone swim speed bonus (WATER_MOVEMENT_EFFICIENCY, spec 08: +20%). */
+		public double tongueStoneSwimSpeedBonus = 0.20;
+		/** Prism Core max ricochet count for Magic Missile & Dark Blast (spec 08: 1). */
+		public int prismCoreRicochetCount = 1;
+		/** Prism Core ricochet search radius (blocks). */
+		public double prismCoreRicochetRange = 14.0;
+		/** Ember Heart Fire Ball damage bonus fraction (spec 08: +15%). */
+		public double emberHeartFireBallBonus = 0.15;
+		/** Ember Heart fire/lava immunity duration in seconds (spec 08: 8 s). */
+		public double emberHeartImmunitySeconds = 8.0;
+		/** Ember Heart fire/lava immunity cooldown in seconds (spec 08: 90 s). */
+		public double emberHeartCooldownSeconds = 90.0;
+		/** Lich's Phylactery cooldown in seconds (spec 08: 20 min = 1200 s). */
+		public double phylacteryCooldownSeconds = 1200.0;
+		/** Sporecap Pendant cooldown in seconds (spec 08: 60 s). */
+		public double sporecapCooldownSeconds = 60.0;
+		/** Sporecap Pendant blindness duration in seconds (spec 08: 3 s). */
+		public double sporecapBlindSeconds = 3.0;
+		/** Sporecap Pendant spore cloud radius in blocks. */
+		public double sporecapRadius = 5.0;
+		/** Storm Feather Blink cooldown reduction fraction (spec 08: -30%). */
+		public double stormFeatherBlinkCooldownReduction = 0.30;
+		/** Ghast Heart second Fire Ball power multiplier (spec 08: 50% = 0.50). */
+		public double ghastHeartSecondPower = 0.50;
+		/** Ghast Heart horizontal launch angle offset for the second Fire Ball (degrees). */
+		public double ghastHeartSpreadDegrees = 6.0;
 	}
 }

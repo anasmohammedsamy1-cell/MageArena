@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "mage_arena:mana_dust",
+    "O": "mage_arena:magic_ore",
+    "S": "minecraft:deepslate"
+  },
+  "pattern": [
+    " D ",
+    "OSO",
+    "SSS"
+  ],
+  "result": {
+    "id": "mage_arena:arcane_altar",
+    "count": 1
+  }
+}

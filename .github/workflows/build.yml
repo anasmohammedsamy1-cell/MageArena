@@ -576,7 +576,45 @@ jobs:
               "data/mage_arena/worldgen/placed_feature/magic_ore_biome_bonus.json" \
               "data/minecraft/tags/block/mineable/pickaxe.json" \
               "data/minecraft/tags/block/needs_iron_tool.json" \
-              "data/minecraft/tags/damage_type/is_fire.json"; do
+              "data/minecraft/tags/damage_type/is_fire.json" \
+              "assets/mage_arena/blockstates/arcane_altar.json" \
+              "assets/mage_arena/blockstates/binding_table.json" \
+              "assets/mage_arena/items/arcane_altar.json" \
+              "assets/mage_arena/items/binding_table.json" \
+              "assets/mage_arena/items/ember_heart.json" \
+              "assets/mage_arena/items/ghast_heart.json" \
+              "assets/mage_arena/items/heartwood_acorn.json" \
+              "assets/mage_arena/items/lichs_phylactery.json" \
+              "assets/mage_arena/items/prism_core.json" \
+              "assets/mage_arena/items/sporecap_pendant.json" \
+              "assets/mage_arena/items/storm_feather.json" \
+              "assets/mage_arena/items/toad_kings_tongue_stone.json" \
+              "assets/mage_arena/models/block/arcane_altar.json" \
+              "assets/mage_arena/models/block/binding_table.json" \
+              "assets/mage_arena/models/item/arcane_altar.json" \
+              "assets/mage_arena/models/item/binding_table.json" \
+              "assets/mage_arena/models/item/ember_heart.json" \
+              "assets/mage_arena/models/item/ghast_heart.json" \
+              "assets/mage_arena/models/item/heartwood_acorn.json" \
+              "assets/mage_arena/models/item/lichs_phylactery.json" \
+              "assets/mage_arena/models/item/prism_core.json" \
+              "assets/mage_arena/models/item/sporecap_pendant.json" \
+              "assets/mage_arena/models/item/storm_feather.json" \
+              "assets/mage_arena/models/item/toad_kings_tongue_stone.json" \
+              "assets/mage_arena/textures/block/arcane_altar.png" \
+              "assets/mage_arena/textures/block/binding_table.png" \
+              "assets/mage_arena/textures/item/ember_heart.png" \
+              "assets/mage_arena/textures/item/ghast_heart.png" \
+              "assets/mage_arena/textures/item/heartwood_acorn.png" \
+              "assets/mage_arena/textures/item/lichs_phylactery.png" \
+              "assets/mage_arena/textures/item/prism_core.png" \
+              "assets/mage_arena/textures/item/sporecap_pendant.png" \
+              "assets/mage_arena/textures/item/storm_feather.png" \
+              "assets/mage_arena/textures/item/toad_kings_tongue_stone.png" \
+              "data/mage_arena/loot_table/blocks/arcane_altar.json" \
+              "data/mage_arena/loot_table/blocks/binding_table.json" \
+              "data/mage_arena/recipe/arcane_altar.json" \
+              "data/mage_arena/recipe/binding_table.json"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -607,6 +645,7 @@ jobs:
           cp docs/checklists/S10.md delivery-out/S10-checklist.md 2>/dev/null || true
           cp docs/checklists/S11.md delivery-out/S11-checklist.md 2>/dev/null || true
           cp docs/checklists/S11-FEEDBACK-FIX.md delivery-out/S11-FEEDBACK-FIX-checklist.md 2>/dev/null || true
+          cp docs/checklists/S12.md delivery-out/S12-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -710,6 +749,8 @@ jobs:
             filter: "mage_arena_gametest:s10coop_fusion_game_tests_*"
           - name: S11ItemsToolsGameTests
             filter: "mage_arena_gametest:s11items_tools_game_tests_*"
+          - name: S12ArmorLevelsRelicsGameTests
+            filter: "mage_arena_gametest:s12armor_levels_relics_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
