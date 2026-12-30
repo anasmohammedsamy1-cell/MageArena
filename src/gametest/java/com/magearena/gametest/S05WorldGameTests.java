@@ -362,6 +362,7 @@ public class S05WorldGameTests {
 		boolean first = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		boolean second = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		int callsAfterCallbacks = scheduleCalls.get();
+		long callbackServerTick = server.getTickCount();
 		String stateAfterCallbacks = data.findFlagSite(1).orElseThrow().placementState();
 		// Even an explicit drain in the callback tick must not pass the ready-tick guard.
 		FlagSiteGenerator.onServerTickStart(server);
@@ -373,7 +374,9 @@ public class S05WorldGameTests {
 						"CHUNK_LOAD and its own tick must not plan synchronously");
 				h.assertTrue(FlagSite.STATE_UNPLACED.equals(stateAfterCallbacks),
 						"The callback must not change placement state");
-				h.assertTrue(scheduleCalls.get() == 1, "The later server tick must schedule exactly once");
+				h.assertTrue(scheduleCalls.get() == 1, "The later server tick must schedule exactly once; calls="
+						+ scheduleCalls.get() + ", callbackServerTick=" + callbackServerTick
+						+ ", currentServerTick=" + server.getTickCount());
 				h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
 						"Scheduling starts the persisted PLACING state");
 			} finally {

@@ -3,6 +3,7 @@ package com.magearena.world.dungeon;
 import com.magearena.MageArena;
 import com.magearena.config.ConfigManager;
 import com.magearena.world.MageArenaWorldData;
+import com.magearena.world.build.PlacementJobState;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagSite;
@@ -106,7 +107,7 @@ public final class FlagSiteGenerator {
 	 * Called from {@code ServerChunkEvents.CHUNK_LOAD}. Fast O(5) check over persisted {@link FlagSite}s
 	 * with zero world scanning and zero chunk force-loading.
 	 */
-	private record DeferredRequest(String dimensionId, int chunkX, int chunkZ, int flagIndex, long readyTick) {
+	private record DeferredRequest(String dimensionId, int chunkX, int chunkZ, long readyTick) {
 	}
 
 	private record ChunkRequestKey(String dimensionId, int chunkX, int chunkZ) {
@@ -119,8 +120,8 @@ public final class FlagSiteGenerator {
 	/**
 	 * Called from {@code ServerChunkEvents.CHUNK_LOAD}. This method never schedules work with
 	 * {@code server.execute()}: that executor may run inline from the chunk-source main-thread task.
-	 * Same-thread callbacks do only the existing O(5) persisted-site check; worker callbacks enqueue
-	 * coordinates without touching level or saved-data state.
+	 * It also never reads saved data or terrain, even when the callback happens on the server thread.
+	 * The later server-tick drain performs the persisted-site lookup and all generation work.
 	 */
 	public static boolean onChunkLoad(ServerLevel level, int chunkX, int chunkZ) {
 		if (Boolean.TRUE.equals(SUPPRESS_CHUNK_LOAD.get())) {
@@ -129,29 +130,7 @@ public final class FlagSiteGenerator {
 		var server = level.getServer();
 		String dimId = level.dimension().identifier().toString();
 		long readyTick = (long) server.getTickCount() + 1L;
-		if (!server.isSameThread()) {
-			return enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
-		}
-
-		MageArenaWorldData data = MageArenaWorldData.get(server);
-		if (!data.isInitialized()) {
-			enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
-			return false;
-		}
-		boolean queuedAny = false;
-		for (FlagSite site : data.flagSites()) {
-			if (!dimId.equals(site.dimensionId()) || site.isPlaced() || site.clearedOnce()) {
-				continue;
-			}
-			if (chunkX != (site.x() >> 4) || chunkZ != (site.z() >> 4)
-					|| ACTIVE_JOBS.contains(site.index()) || !PENDING_FLAGS.add(site.index())) {
-				continue;
-			}
-			ACTIVE_JOBS.add(site.index());
-			DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, site.index(), readyTick));
-			queuedAny = true;
-		}
-		return queuedAny;
+		return enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
 	}
 
 	private static boolean enqueueChunkRequest(String dimId, int chunkX, int chunkZ, long readyTick) {
@@ -159,7 +138,7 @@ public final class FlagSiteGenerator {
 		if (!PENDING_CHUNKS.add(key)) {
 			return false;
 		}
-		DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, -1, readyTick));
+		DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, readyTick));
 		return true;
 	}
 
@@ -194,12 +173,8 @@ public final class FlagSiteGenerator {
 				continue;
 			}
 			processed++;
-			if (request.flagIndex() >= 0) {
-				processFlagRequest(level, request.flagIndex());
-			} else {
-				PENDING_CHUNKS.remove(new ChunkRequestKey(request.dimensionId(), request.chunkX(), request.chunkZ()));
-				processChunkRequest(level, request.chunkX(), request.chunkZ());
-			}
+			PENDING_CHUNKS.remove(new ChunkRequestKey(request.dimensionId(), request.chunkX(), request.chunkZ()));
+			processChunkRequest(level, request.chunkX(), request.chunkZ());
 		}
 	}
 
@@ -212,21 +187,6 @@ public final class FlagSiteGenerator {
 		return null;
 	}
 
-	private static void processFlagRequest(ServerLevel level, int flagIndex) {
-		MageArenaWorldData data = MageArenaWorldData.get(level.getServer());
-		FlagSite site = data.findFlagSite(flagIndex).orElse(null);
-		if (site == null || site.isPlaced() || site.clearedOnce()) {
-			ACTIVE_JOBS.remove(flagIndex);
-			PENDING_FLAGS.remove(flagIndex);
-			data.removePlacementJob(jobNameFor(flagIndex));
-			return;
-		}
-		if (!scheduleSite(level, data, site)) {
-			ACTIVE_JOBS.remove(flagIndex);
-			PENDING_FLAGS.remove(flagIndex);
-		}
-	}
-
 	private static void processChunkRequest(ServerLevel level, int chunkX, int chunkZ) {
 		MageArenaWorldData data = MageArenaWorldData.get(level.getServer());
 		if (!data.isInitialized()) {
@@ -234,17 +194,65 @@ public final class FlagSiteGenerator {
 		}
 		String dimId = level.dimension().identifier().toString();
 		for (FlagSite site : data.flagSites()) {
-			if (!dimId.equals(site.dimensionId()) || site.isPlaced() || site.clearedOnce()
-					|| chunkX != (site.x() >> 4) || chunkZ != (site.z() >> 4)
-					|| ACTIVE_JOBS.contains(site.index()) || !PENDING_FLAGS.add(site.index())) {
+			if (!dimId.equals(site.dimensionId()) || chunkX != (site.x() >> 4) || chunkZ != (site.z() >> 4)) {
+				continue;
+			}
+			String jobName = jobNameFor(site.index());
+			if (site.isPlaced() || site.clearedOnce()) {
+				if (!ACTIVE_JOBS.contains(site.index())) {
+					data.removePlacementJob(jobName);
+				}
+				continue;
+			}
+			if (ACTIVE_JOBS.contains(site.index()) || !PENDING_FLAGS.add(site.index())) {
 				continue;
 			}
 			ACTIVE_JOBS.add(site.index());
-			if (!scheduleSite(level, data, site)) {
+			if (!resumeOrScheduleSite(level, data, site)) {
 				ACTIVE_JOBS.remove(site.index());
 				PENDING_FLAGS.remove(site.index());
 			}
 		}
+	}
+
+	/** Resumes a matching saved queue, or starts one new plan for this site. */
+	private static boolean resumeOrScheduleSite(ServerLevel level, MageArenaWorldData data, FlagSite site) {
+		int flagIndex = site.index();
+		RegisteredStructure reg = PROVIDERS.get(flagIndex);
+		if (reg == null) {
+			return false;
+		}
+		String jobName = jobNameFor(flagIndex);
+		var saved = data.findPlacementJob(jobName);
+		if (saved.isPresent() && savedMatchesSite(saved.get(), site)) {
+			PlacementJobState job = saved.get();
+			BlockPos savedOrigin = job.origin();
+			if (data.findDungeonByFlagAndOrigin(flagIndex, savedOrigin).map(DungeonState::cleared).orElse(false)) {
+				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), savedOrigin.getY()));
+				data.removePlacementJob(jobName);
+				return false;
+			}
+			FlagSite placing = site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), savedOrigin.getY());
+			data.updateFlagSite(placing);
+			if (!PlacementScheduler.hasJob(jobName) && !TestDungeonBuilder.isPendingNatural(jobName)) {
+				PlacementScheduler.resumeNatural(jobName, level, job,
+						naturalCompletion(level, flagIndex, reg, savedOrigin.getY()));
+			}
+			PENDING_FLAGS.remove(flagIndex);
+			return true;
+		}
+		if (saved.isPresent()) {
+			// A queue for another origin must never be applied to this flag site.
+			data.removePlacementJob(jobName);
+		}
+		return scheduleSite(level, data, site);
+	}
+
+	private static boolean savedMatchesSite(PlacementJobState job, FlagSite site) {
+		return job.flagIndex() == site.index()
+				&& job.dimensionId().equals(site.dimensionId())
+				&& job.origin().getX() == site.x() && job.origin().getZ() == site.z()
+				&& (!site.isPlacing() || job.origin().getY() == site.y());
 	}
 
 	private static boolean scheduleSite(ServerLevel level, MageArenaWorldData data, FlagSite site) {
@@ -318,33 +326,27 @@ public final class FlagSiteGenerator {
 			String jobName = jobNameFor(flagIndex);
 			if (site.isPlaced() || site.clearedOnce()) {
 				data.removePlacementJob(jobName);
-				continue;
-			}
-			if (!site.isPlacing()) {
-				continue;
-			}
-			ServerLevel level = findLevel(server, site.dimensionId());
-			RegisteredStructure reg = PROVIDERS.get(flagIndex);
-			if (level == null || reg == null) {
+				ACTIVE_JOBS.remove(flagIndex);
+				PENDING_FLAGS.remove(flagIndex);
 				continue;
 			}
 			var saved = data.findPlacementJob(jobName);
-			if (saved.isPresent()) {
-				BlockPos savedOrigin = saved.get().origin();
-				if (data.findDungeonByFlagAndOrigin(flagIndex, savedOrigin).map(DungeonState::cleared).orElse(false)) {
-					data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), savedOrigin.getY()));
-					data.removePlacementJob(jobName);
-					continue;
-				}
-				ACTIVE_JOBS.add(flagIndex);
-				PENDING_FLAGS.add(flagIndex);
-				PlacementScheduler.resumeNatural(jobName, level, saved.get(),
-						naturalCompletion(level, flagIndex, reg, savedOrigin.getY()));
-			} else {
-				// Legacy worlds predate durable queues. Replan idempotently once, then persist the queue.
-				ACTIVE_JOBS.add(flagIndex);
-				PENDING_FLAGS.add(flagIndex);
-				scheduleSite(level, data, site);
+			if (!site.isPlacing() && saved.isEmpty()) {
+				continue;
+			}
+			if (!site.isPlacing() && saved.isPresent() && !savedMatchesSite(saved.get(), site)) {
+				data.removePlacementJob(jobName);
+				continue;
+			}
+			ServerLevel level = findLevel(server, site.dimensionId());
+			if (level == null || PROVIDERS.get(flagIndex) == null) {
+				continue;
+			}
+			ACTIVE_JOBS.add(flagIndex);
+			PENDING_FLAGS.add(flagIndex);
+			if (!resumeOrScheduleSite(level, data, site)) {
+				ACTIVE_JOBS.remove(flagIndex);
+				PENDING_FLAGS.remove(flagIndex);
 			}
 		}
 	}
