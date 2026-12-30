@@ -496,7 +496,7 @@ jobs:
               "data/mage_arena/recipe/throwing_stone.json" \
               "data/mage_arena/recipe/walking_stick.json" \
               "data/mage_arena/tags/worldgen/biome/has_magic_ore_bonus.json" \
-              "data/mage_arena/worldgen/configured_feature/magic_ore.json" \
+              "data/mage_arena/worldgen/feature/magic_ore.json" \
               "data/mage_arena/worldgen/placed_feature/magic_ore.json" \
               "data/mage_arena/worldgen/placed_feature/magic_ore_biome_bonus.json" \
               "data/minecraft/tags/block/mineable/pickaxe.json" \
