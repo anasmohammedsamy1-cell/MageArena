@@ -685,21 +685,25 @@ jobs:
             # Escape for the annotation format and clamp to one line.
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
-          # 0) Registry/datapack load failures: dump the context around the first
-          # "Failed to load registries" (the specific codec/JSON errors sit just
-          # before the Caused-by chain) plus any ERROR/parse lines, so the exact
-          # offending file/type is visible in the run annotations.
-          FIRST=$(grep -in 'Failed to load registries' "$LOG" | head -n 1 | cut -d: -f1 || true)
+          # Diagnostics must never fail this step: turn off -e/pipefail effects.
+          set +e
+          # 0) Registry/datapack load failures: vanilla prints a brief-info list
+          # ("Errors in registry ...: Failed to load file ...: <codec error>") just
+          # BEFORE throwing "Failed to load registries". Emitting the non-INFO
+          # lines in the 150 lines before that first throw, plus lines matching
+          # the known report phrases, puts the offending file/type in annotations.
+          FIRST=$(grep -in 'Failed to load registries' "$LOG" | head -n 1 | cut -d: -f1)
           if [ -n "$FIRST" ]; then
-            END=$((FIRST + 45))
-            sed -n "${FIRST},${END}p" "$LOG" | grep -viE 'deprecat' | while IFS= read -r line; do
+            BEFORE=$((FIRST - 1))
+            START=$((BEFORE > 150 ? BEFORE - 149 : 1))
+            sed -n "${START},${BEFORE}p" "$LOG" | grep -viE 'deprecat|INFO' | tail -n 25 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} registry-load::$(annotate "$line")"
             done
           fi
-          { grep -inE 'Failed to (load|parse)|Couldn.t load|Could not load|Parsing error|JsonParse|Unknown.*(type|registry)|no such (element|field)|ERROR|>>' "$LOG" || true; } \
-            | grep -viE 'deprecat' | tail -n 30 | while IFS= read -r line; do
+          grep -inE 'Errors in registry|Failed to load file|DataResult|JsonParse|Parsing error|Unknown|not a valid|Cannot parse|Failed to parse' "$LOG" \
+            | grep -viE 'deprecat' | tail -n 15 | while IFS= read -r line; do
                 [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} load-error::$(annotate "$line")"
-              done || true
+              done
           # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
           grep -inE 'failed at |Failed to run|required tests failed|error:|symbol:|location:|Caused by:' "$LOG" \
             | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
