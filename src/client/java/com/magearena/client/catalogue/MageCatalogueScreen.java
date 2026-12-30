@@ -190,7 +190,16 @@ public final class MageCatalogueScreen extends Screen {
 		}
 
 		if (hovered != null) {
-			graphics.setTooltipForNextFrame(MageItemInfo.catalogueTooltip(hovered), hoverX, hoverY);
+			Component tip = Component.empty();
+			boolean firstTipLine = true;
+			for (Component tipLine : MageItemInfo.catalogueTooltip(hovered)) {
+				if (!firstTipLine) {
+					tip.append("\n");
+				}
+				firstTipLine = false;
+				tip.append(tipLine);
+			}
+			graphics.setTooltipForNextFrame(tip, hoverX, hoverY);
 		}
 	}
 
@@ -213,7 +222,6 @@ public final class MageCatalogueScreen extends Screen {
 		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
 	}
 
-	@Override
 	// No keyPressed override: vanilla Screen dispatch handles the focused search
 	// EditBox and ESC-to-close; scrolling is via wheel/drag (26.4 SDL3 KeyEvent
 	// accessors differ from GLFW-era key())... keyboard page/scroll nav omitted.

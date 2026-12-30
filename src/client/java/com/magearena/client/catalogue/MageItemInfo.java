@@ -116,6 +116,7 @@ public final class MageItemInfo {
 
 	/** Shift held state (Screen.hasShiftDown moved to Minecraft.hasShiftDown in 26.3+). */
 	private static boolean shiftDown() {
-		return Minecraft.hasShiftDown();
+		Minecraft mc = Minecraft.getInstance();
+		return mc != null && mc.hasShiftDown();
 	}
 }
