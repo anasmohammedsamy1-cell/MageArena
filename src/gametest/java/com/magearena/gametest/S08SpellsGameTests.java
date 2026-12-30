@@ -68,6 +68,14 @@ public class S08SpellsGameTests {
 		return p;
 	}
 
+	/** True once {@code mob} is returned by the same area query ThunderboltManager.strikeAt uses. */
+	private static boolean queryableAt(net.minecraft.server.level.ServerLevel level, BlockPos pos, LivingEntity mob) {
+		Vec3 strikeVec = new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		// A 2x4x2 box sits inside strikeAt's box (r >= 1), so visibility here implies the strike will see it.
+		return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(strikeVec, 2.0, 4.0, 2.0)).contains(mob);
+	}
+	
+
 	private static <T extends LivingEntity> T spawnMob(GameTestHelper h, net.minecraft.world.entity.EntityType<T> type,
 			double x, double z) {
 		T e = h.spawn(type, new Vec3(x, 2, z));
@@ -159,106 +167,123 @@ public class S08SpellsGameTests {
 	public void thunderboltConversionsAndSolidRoofBlocking(GameTestHelper h) {
 		var level = h.getLevel();
 		ThunderboltManager.clear();
-		try {
-			ServerPlayer caster = casterWith(h, Map.of(ThunderboltSpell.ID, 3), 2.5, 2.5, -90.0F);
-
-			// Solid roof blocks strike.
-			BlockPos roofed = h.absolutePos(new BlockPos(4, 2, 10));
-			clearArea(h, roofed, 2, 10, 2);
-			level.setBlock(roofed.above(4), Blocks.STONE.defaultBlockState(), 3);
-			h.assertTrue(ThunderboltManager.isBlockedByRoof(level, roofed),
-					"Solid stone roof above target must block Thunderbolt: pos=" + roofed
-							+ " roofBlock=" + level.getBlockState(roofed.above(4))
-							+ " canSeeSky=" + level.canSeeSky(roofed)
-							+ " clearSkyTwoAbove=" + level.canSeeSky(roofed.above(2)));
-			h.assertTrue(!ThunderboltManager.strikeAt(level, caster, roofed, SpellLevel.I),
-					"strikeAt under a solid roof must return false");
-
-			// Real Creeper -> charged Creeper (non-lethal on first charging strike).
-			BlockPos creepPos = h.absolutePos(new BlockPos(10, 2, 4));
-			clearArea(h, creepPos, 2, 12, 2);
-			Creeper creeper = spawnMob(h, EntityTypes.CREEPER, 10.5, 4.5);
-			ThunderboltManager.strikeAt(level, caster, creepPos, SpellLevel.I);
+		ServerPlayer caster = casterWith(h, Map.of(ThunderboltSpell.ID, 3), 2.5, 2.5, -90.0F);
+	
+		// Solid roof blocks strike. (Block-only checks: no entity-visibility race.)
+		BlockPos roofed = h.absolutePos(new BlockPos(4, 2, 10));
+		clearArea(h, roofed, 2, 10, 2);
+		level.setBlock(roofed.above(4), Blocks.STONE.defaultBlockState(), 3);
+		h.assertTrue(ThunderboltManager.isBlockedByRoof(level, roofed),
+				"Solid stone roof above target must block Thunderbolt: pos=" + roofed
+						+ " roofBlock=" + level.getBlockState(roofed.above(4))
+						+ " canSeeSky=" + level.canSeeSky(roofed)
+						+ " clearSkyTwoAbove=" + level.canSeeSky(roofed.above(2)));
+		h.assertTrue(!ThunderboltManager.strikeAt(level, caster, roofed, SpellLevel.I),
+				"strikeAt under a solid roof must return false");
+	
+		// Real Creeper -> charged Creeper (non-lethal on first charging strike),
+		// Villager -> Witch, Pig -> Zombified Piglin. strikeAt collects targets via
+		// getEntitiesOfClass, and a mob spawned this tick may not be queryable yet (the same
+		// tick-0 race as the S06 freeze nova: run 52689244131 failed here on the Pig). Gate
+		// each strike on queryableAt inside succeedWhen; strikes are guarded so a retry
+		// never re-strikes an already-converted/powered target, and asserts re-verify.
+		BlockPos creepPos = h.absolutePos(new BlockPos(10, 2, 4));
+		clearArea(h, creepPos, 2, 12, 2);
+		Creeper creeper = spawnMob(h, EntityTypes.CREEPER, 10.5, 4.5);
+		BlockPos vilPos = h.absolutePos(new BlockPos(16, 2, 4));
+		clearArea(h, vilPos, 2, 12, 2);
+		Villager villager = spawnMob(h, EntityTypes.VILLAGER, 16.5, 4.5);
+		BlockPos pigPos = h.absolutePos(new BlockPos(22, 2, 4));
+		clearArea(h, pigPos, 2, 12, 2);
+		Pig pig = spawnMob(h, EntityTypes.PIG, 22.5, 4.5);
+	
+		boolean[] castFired = { false };
+		boolean[] pendingDone = { false };
+		boolean[] fireDone = { false };
+		h.succeedWhen(() -> {
+			if (creeper.isAlive() && !creeper.isPowered() && queryableAt(level, creepPos, creeper)) {
+				ThunderboltManager.strikeAt(level, caster, creepPos, SpellLevel.I);
+			}
 			h.assertTrue(creeper.isAlive() && creeper.isPowered(),
 					"Thunderbolt must charge a Creeper without silently killing it on the first charging strike");
-
-			// Real Villager -> Witch.
-			BlockPos vilPos = h.absolutePos(new BlockPos(16, 2, 4));
-			clearArea(h, vilPos, 2, 12, 2);
-			Villager villager = spawnMob(h, EntityTypes.VILLAGER, 16.5, 4.5);
-			ThunderboltManager.strikeAt(level, caster, vilPos, SpellLevel.I);
-			List<Entity> nearVil = level.getEntities(null, new AABB(vilPos).inflate(4.0));
-			boolean hasWitch = nearVil.stream()
+			if (villager.isAlive() && queryableAt(level, vilPos, villager)) {
+				ThunderboltManager.strikeAt(level, caster, vilPos, SpellLevel.I);
+			}
+			boolean hasWitch = level.getEntities(null, new AABB(vilPos).inflate(4.0)).stream()
 					.anyMatch(e -> "witch".equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()));
 			h.assertTrue(!villager.isAlive() || hasWitch, "Thunderbolt must convert Villager into Witch");
-
-			// Real Pig -> Zombified Piglin.
-			BlockPos pigPos = h.absolutePos(new BlockPos(22, 2, 4));
-			clearArea(h, pigPos, 2, 12, 2);
-			Pig pig = spawnMob(h, EntityTypes.PIG, 22.5, 4.5);
-			ThunderboltManager.strikeAt(level, caster, pigPos, SpellLevel.I);
-			List<Entity> nearPig = level.getEntities(null, new AABB(pigPos).inflate(4.0));
-			boolean hasZPiglin = nearPig.stream()
+			if (pig.isAlive() && queryableAt(level, pigPos, pig)) {
+				ThunderboltManager.strikeAt(level, caster, pigPos, SpellLevel.I);
+			}
+			boolean hasZPiglin = level.getEntities(null, new AABB(pigPos).inflate(4.0)).stream()
 					.anyMatch(e -> "zombified_piglin".equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()));
 			h.assertTrue(!pig.isAlive() || hasZPiglin, "Thunderbolt must convert Pig into Zombified Piglin");
-
-			// Level III queues staggered multi-strikes.
-			ThunderboltManager.cast(caster, SpellLevel.III);
-			h.assertTrue(ThunderboltManager.pendingCount() >= 2,
-					"Level III Thunderbolt must schedule additional multi-strikes");
-			for (int i = 0; i < 20; i++) {
-				ThunderboltManager.tick(level.getServer());
+	
+			// Level III queues staggered multi-strikes (cast once; verified below).
+			if (!pendingDone[0]) {
+				if (!castFired[0]) {
+					castFired[0] = true;
+					ThunderboltManager.cast(caster, SpellLevel.III);
+				}
+				h.assertTrue(ThunderboltManager.pendingCount() >= 2,
+						"Level III Thunderbolt must schedule additional multi-strikes");
+				for (int i = 0; i < 20; i++) {
+					ThunderboltManager.tick(level.getServer());
+				}
+				h.assertTrue(ThunderboltManager.pendingCount() == 0, "Scheduled Thunderbolt strikes must fire and clear");
+				pendingDone[0] = true;
 			}
-			h.assertTrue(ThunderboltManager.pendingCount() == 0, "Scheduled Thunderbolt strikes must fire and clear");
-
+	
 			// Level III summons vanilla fire blocks when mobGriefing=true, and respects mobGriefing=false.
-			boolean prevGrief = level.getGameRules().get(GameRules.MOB_GRIEFING);
-			try {
-				BlockPos firePad = h.absolutePos(new BlockPos(12, 2, 16));
-				clearArea(h, firePad, 3, 12, 3);
-				for (int dx = -3; dx <= 3; dx++) {
-					for (int dz = -3; dz <= 3; dz++) {
-						level.setBlock(firePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
-					}
-				}
-				level.getGameRules().set(GameRules.MOB_GRIEFING, true, level.getServer());
-				ThunderboltManager.strikeAt(level, caster, firePad, SpellLevel.III);
-				int fireCount = 0;
-				for (int dx = -3; dx <= 3; dx++) {
-					for (int dz = -3; dz <= 3; dz++) {
-						if (level.getBlockState(firePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
-							fireCount++;
+			if (!fireDone[0]) {
+				boolean prevGrief = level.getGameRules().get(GameRules.MOB_GRIEFING);
+				try {
+					BlockPos firePad = h.absolutePos(new BlockPos(12, 2, 16));
+					clearArea(h, firePad, 3, 12, 3);
+					for (int dx = -3; dx <= 3; dx++) {
+						for (int dz = -3; dz <= 3; dz++) {
+							level.setBlock(firePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
 						}
 					}
-				}
-				h.assertTrue(fireCount >= 1, "Level III Thunderbolt must ignite Blocks.FIRE when mobGriefing=true");
-
-				BlockPos noFirePad = h.absolutePos(new BlockPos(22, 2, 16));
-				clearArea(h, noFirePad, 3, 12, 3);
-				for (int dx = -3; dx <= 3; dx++) {
-					for (int dz = -3; dz <= 3; dz++) {
-						level.setBlock(noFirePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
-					}
-				}
-				level.getGameRules().set(GameRules.MOB_GRIEFING, false, level.getServer());
-				ThunderboltManager.strikeAt(level, caster, noFirePad, SpellLevel.III);
-				int protectedFires = 0;
-				for (int dx = -3; dx <= 3; dx++) {
-					for (int dz = -3; dz <= 3; dz++) {
-						if (level.getBlockState(noFirePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
-							protectedFires++;
+					level.getGameRules().set(GameRules.MOB_GRIEFING, true, level.getServer());
+					ThunderboltManager.strikeAt(level, caster, firePad, SpellLevel.III);
+					int fireCount = 0;
+					for (int dx = -3; dx <= 3; dx++) {
+						for (int dz = -3; dz <= 3; dz++) {
+							if (level.getBlockState(firePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
+								fireCount++;
+							}
 						}
 					}
+					h.assertTrue(fireCount >= 1, "Level III Thunderbolt must ignite Blocks.FIRE when mobGriefing=true");
+	
+					BlockPos noFirePad = h.absolutePos(new BlockPos(22, 2, 16));
+					clearArea(h, noFirePad, 3, 12, 3);
+					for (int dx = -3; dx <= 3; dx++) {
+						for (int dz = -3; dz <= 3; dz++) {
+							level.setBlock(noFirePad.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+						}
+					}
+					level.getGameRules().set(GameRules.MOB_GRIEFING, false, level.getServer());
+					ThunderboltManager.strikeAt(level, caster, noFirePad, SpellLevel.III);
+					int protectedFires = 0;
+					for (int dx = -3; dx <= 3; dx++) {
+						for (int dz = -3; dz <= 3; dz++) {
+							if (level.getBlockState(noFirePad.offset(dx, 0, dz)).is(Blocks.FIRE)) {
+								protectedFires++;
+							}
+						}
+					}
+					h.assertTrue(protectedFires == 0, "Level III Thunderbolt must not place fire when mobGriefing=false");
+					fireDone[0] = true;
+				} finally {
+					level.getGameRules().set(GameRules.MOB_GRIEFING, prevGrief, level.getServer());
 				}
-				h.assertTrue(protectedFires == 0, "Level III Thunderbolt must not place fire when mobGriefing=false");
-			} finally {
-				level.getGameRules().set(GameRules.MOB_GRIEFING, prevGrief, level.getServer());
 			}
-		} finally {
 			ThunderboltManager.clear();
-		}
-		h.succeed();
+		});
 	}
+	
 
 	// =========================================================================
 	// B. Dark Blast

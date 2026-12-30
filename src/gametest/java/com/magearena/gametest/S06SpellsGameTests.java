@@ -130,27 +130,28 @@ public class S06SpellsGameTests {
 		// on rerun of 52688436265 with identical code; this makes the pass deterministic).
 		boolean[] castDone = { false };
 		h.succeedWhen(() -> {
-			Vec3 c1 = z1.position().add(0, z1.getBbHeight() * 0.5, 0);
-			Vec3 c2 = z2.position().add(0, z2.getBbHeight() * 0.5, 0);
-			AABB box = AABB.ofSize(impact, 13, 13, 13);
-			boolean bothVisible = level.getEntitiesOfClass(LivingEntity.class, box).stream()
-					.anyMatch(e -> e == z1) && level.getEntitiesOfClass(LivingEntity.class, box).stream()
-					.anyMatch(e -> e == z2)
-					&& c1.distanceToSqr(impact) <= 36.25 && c2.distanceToSqr(impact) <= 36.25;
-			if (!bothVisible) {
-				throw new AssertionError("waiting for nova targets to be queryable");
-			}
 			if (!castDone[0]) {
+				Vec3 c1 = z1.position().add(0, z1.getBbHeight() * 0.5, 0);
+				Vec3 c2 = z2.position().add(0, z2.getBbHeight() * 0.5, 0);
+				List<LivingEntity> inBox = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(impact, 13, 13, 13));
+				boolean bothVisible = inBox.contains(z1) && inBox.contains(z2)
+						&& c1.distanceToSqr(impact) <= 36.25 && c2.distanceToSqr(impact) <= 36.25;
+				if (!bothVisible) {
+					throw new AssertionError("waiting for nova targets to be queryable");
+				}
 				castDone[0] = true;
 				FreezeManager.castAt(level, p, impact, 3, z1, new CastBudget(500));
-				h.assertTrue(FreezeManager.isFrozen(z1) && FreezeManager.isFrozen(z2),
-						"Level III frost nova must freeze both targets inside r=6");
-				h.assertTrue(TempBlocks.pendingCount(level.getServer()) == pendingBefore,
-						"mobGriefing=false must prevent Freeze from placing ice or ground frost blocks");
-				level.getGameRules().set(GameRules.MOB_GRIEFING, prev, level.getServer());
-				FreezeManager.clear(level.getServer());
 			}
+			// Re-verified on every tick until they pass (or the test times out): a genuine
+			// failure after the cast is reported, not masked by the castDone guard.
+			h.assertTrue(FreezeManager.isFrozen(z1) && FreezeManager.isFrozen(z2),
+					"Level III frost nova must freeze both targets inside r=6");
+			h.assertTrue(TempBlocks.pendingCount(level.getServer()) == pendingBefore,
+					"mobGriefing=false must prevent Freeze from placing ice or ground frost blocks");
+			level.getGameRules().set(GameRules.MOB_GRIEFING, prev, level.getServer());
+			FreezeManager.clear(level.getServer());
 		});
+		
 	}
 
 	@GameTest(structure = EMPTY)
