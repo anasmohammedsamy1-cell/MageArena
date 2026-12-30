@@ -46,12 +46,50 @@ public final class MageItemInfo {
 		}
 		Language language = Language.getInstance();
 		String base = baseKey(stack);
+		String path = MageItemCatalogue.pathOf(stack.getItem());
 		if (language.has(base)) {
-			lines.add(Component.translatable(base));
+			lines.add(mainLine(path, base));
 		}
 		if (shiftHeld && language.has(base + ".more")) {
-			lines.add(Component.translatable(base + ".more"));
+			lines.add(moreLine(path, base + ".more"));
 		}
+	}
+
+	private static final java.util.Set<String> FRUITS = java.util.Set.of(
+			"ember_berry", "frostbloom", "voidcap", "stormleaf", "dawnpetal", "stonebud", "wildroot");
+
+	/** Main tooltip line; numeric placeholders are filled from live config where practical. */
+	private static Component mainLine(String path, String key) {
+		var cfg = ConfigManager.get();
+		if (FRUITS.contains(path)) {
+			return Component.translatable(key,
+					cfg.items.fruits.costLevel2, cfg.items.fruits.costLevel3);
+		}
+		int durationMin = Math.max(1, cfg.items.soups.durationSeconds / 60);
+		return switch (path) {
+			case "log_soup" -> Component.translatable(key,
+					formatNumber(cfg.items.soups.logSoupHealthPerStack), durationMin);
+			case "rock_soup" -> Component.translatable(key,
+					Math.round(cfg.items.soups.rockSoupDamageBonusPerStack * 100.0F), durationMin);
+			case "crystal_soup", "mushroom_soup", "frog_soup" -> Component.translatable(key, durationMin);
+			default -> Component.translatable(key);
+		};
+	}
+
+	private static Component moreLine(String path, String key) {
+		var cfg = ConfigManager.get();
+		if ("frog_soup".equals(path)) {
+			double range = Math.max(2.0, Math.min(16.0, cfg.items.soups.frogSoupRange));
+			return Component.translatable(key, formatNumber(range), formatNumber(cfg.items.soups.frogSoupCooldownSeconds));
+		}
+		return Component.translatable(key);
+	}
+
+	private static String formatNumber(double value) {
+		if (value == Math.rint(value) && Math.abs(value) < 1.0e15) {
+			return Long.toString(Math.round(value));
+		}
+		return Double.toString(value);
 	}
 
 	/** Full catalogue tooltip: item name first, then the mini-wiki lines. */

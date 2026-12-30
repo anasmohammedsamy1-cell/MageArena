@@ -913,9 +913,9 @@ public final class MageArenaConfig {
 		public int dungeonChestManaDust = 8;
 		/** Chance (0..1) a vanilla frog drops a Toad (spec 08/10). */
 		public double frogToadDropChance = 0.5;
-		/** Deepslate ore worldgen vein size and attempts per chunk (conservative defaults). */
+		/** Deepslate ore worldgen vein size and attempts per chunk (~50% of vanilla coal peak density; see CONTEXT.md). */
 		public int magicOreVeinSize = 5;
-		public int magicOreVeinsPerChunk = 3;
+		public int magicOreVeinsPerChunk = 14;
 		/** Biome-specific bonus ore attempts per chunk in magical/dark/mountain/swamp biomes. */
 		public int magicOreBiomeBonusVeins = 2;
 		/** Vertical generation range for deepslate Magic Ore. */

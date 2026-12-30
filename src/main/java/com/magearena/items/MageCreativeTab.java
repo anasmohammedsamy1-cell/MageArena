@@ -27,9 +27,10 @@ public final class MageCreativeTab {
 	}
 
 	public static void register() {
-		// FabricCreativeModeTab appends the tab after the vanilla top-row tabs and is
-		// common-code safe (registered here so the registry syncs to clients).
-		TAB = FabricCreativeModeTab.builder()
+		// Vanilla builder in common code: Fabric's creative-tab module is not visible to the
+		// common compile classpath on 26.4.1, and 26.4.1 tolerates duplicate (row, column)
+		// slots (tabs paginate in the navigation bar), so Row.TOP/0 is safe on both sides.
+		TAB = CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
 				.title(Component.translatable("itemGroup.mage_arena.main"))
 				.icon(() -> new ItemStack(SpellBook.ITEM))
 				.displayItems((parameters, output) -> {
