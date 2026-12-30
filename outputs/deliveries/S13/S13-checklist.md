@@ -15,5 +15,5 @@
 
 ## Verification notes
 
-- Automated coverage: S13 GameTests and the S13 CI batch; the 200-chest sample uses the actual injected vanilla loot table.
+- Automated coverage: S13 GameTests and the S13 CI batch; the 200-chest sample uses the actual injected vanilla loot table, and the unlock sweep loads/generates all 15 unlock tables with valid chest, advancement, and entity contexts.
 - Client needle animation and the manual survival playthrough still require a real client/runtime check. Do not treat compilation alone as visual verification.

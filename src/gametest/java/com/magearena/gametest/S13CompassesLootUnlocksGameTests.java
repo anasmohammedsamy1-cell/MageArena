@@ -75,6 +75,19 @@ public class S13CompassesLootUnlocksGameTests {
 		return stack.getItem() == item ? stack.getCount() : 0;
 	}
 
+	private static void assertUnlockStack(GameTestHelper h, String tableId, ItemStack stack) {
+		h.assertTrue(!stack.isEmpty(), tableId + " generated an empty stack");
+		var orbSpell = SpellOrbItem.spellIdOf(stack);
+		if (orbSpell.isPresent()) {
+			h.assertTrue(!TornPages.isPageSpell(orbSpell.get()),
+					tableId + " emitted page spell " + orbSpell.get() + " as a Spell Orb");
+		}
+		if (TornPages.isPage(stack)) {
+			h.assertTrue(TornPages.spellIdOf(stack).isPresent(),
+					tableId + " emitted a Torn Page without a valid spell id");
+		}
+	}
+
 	@GameTest(structure = EMPTY, maxTicks = 80)
 	public void compassTracksProgressAndNetherDimension(GameTestHelper h) {
 		ServerPlayer player = player(h);
@@ -207,6 +220,45 @@ public class S13CompassesLootUnlocksGameTests {
 		h.assertTrue(netherCompasses >= 1 && netherCompasses <= 20,
 				"200 Nether-bridge chests should produce a rare but observable Nether Compass sample, got "
 						+ netherCompasses);
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 60)
+	public void everyUnlockTableLoadsAndGeneratesValidRewards(GameTestHelper h) {
+		ServerPlayer player = player(h);
+		ServerLevel level = h.getLevel();
+		LootParams chestParams = params(level, player, false);
+		LootParams advancementParams = params(level, player, true);
+		LootParams entityParams = new LootParams.Builder(level)
+				.withParameter(LootContextParams.THIS_ENTITY, player)
+				.withParameter(LootContextParams.ORIGIN, player.position())
+				.withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+				.create(LootContextParamSets.ENTITY);
+		String[] chestTables = {
+				"arcane_library", "crystal_cathedral", "flag_1", "flag_2", "flag_3", "flag_4", "flag_5",
+				"lava_castle", "obsidian_fortress", "obsidian_fortress_vault", "spore_warren", "storm_citadel"
+		};
+		for (String tableId : chestTables) {
+			LootTable table = lootTable(level, "mage_arena", "unlocks/" + tableId);
+			for (int sample = 0; sample < 8; sample++) {
+				for (ItemStack stack : table.getRandomItems(chestParams, 7000L + sample)) {
+					assertUnlockStack(h, tableId, stack);
+				}
+			}
+		}
+		for (String tableId : new String[]{"apprentice", "first_boom"}) {
+			LootTable table = lootTable(level, "mage_arena", "unlocks/" + tableId);
+			for (ItemStack stack : table.getRandomItems(advancementParams, 7000L)) {
+				assertUnlockStack(h, tableId, stack);
+			}
+		}
+		LootTable shadowWizard = lootTable(level, "mage_arena", "unlocks/shadow_wizard");
+		for (int sample = 0; sample < 8; sample++) {
+			for (ItemStack stack : shadowWizard.getRandomItems(entityParams, 7000L + sample)) {
+				assertUnlockStack(h, "shadow_wizard", stack);
+				h.assertTrue(TornPages.isPage(stack), "Shadow Wizard must drop Torn Pages, not other reward types");
+			}
+		}
 		h.succeed();
 	}
 
