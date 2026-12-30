@@ -53,9 +53,6 @@ public final class S13Loot {
 			if (FLAG_COMPASS_TABLES.contains(table) || NETHER_COMPASS_TABLES.contains(table)) {
 				System.err.println("S13 loot diagnostic: " + key + " source=" + source);
 			}
-			if (!source.isBuiltin()) {
-				return;
-			}
 			if (FLAG_COMPASS_TABLES.contains(table)) {
 				double chance = ConfigManager.get().items.compasses.flagCompassChestChance;
 				if (chance > 0.0) {
