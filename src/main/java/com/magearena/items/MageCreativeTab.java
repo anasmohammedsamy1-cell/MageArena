@@ -81,6 +81,8 @@ public final class MageCreativeTab {
 			case "spell_book" -> new ItemStack(SpellBook.ITEM);
 			case "magic_ore" -> new ItemStack(MageBlocks.MAGIC_ORE_ITEM);
 			case "mana_dust" -> new ItemStack(S11Items.MANA_DUST);
+			case "flag_compass" -> new ItemStack(CompassItems.FLAG_COMPASS);
+			case "nether_flag_compass" -> new ItemStack(CompassItems.NETHER_FLAG_COMPASS);
 			case "arcane_core" -> new ItemStack(S11Items.ARCANE_CORE);
 			case "toad" -> new ItemStack(S11Items.TOAD);
 			case "empty_soup_bowl" -> new ItemStack(S11Items.EMPTY_SOUP_BOWL);

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "pixie_dust"
+            }
+          }
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:sporecap_pendant"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

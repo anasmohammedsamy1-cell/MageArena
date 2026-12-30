@@ -31,7 +31,8 @@ public final class MageItemCatalogue {
 			"walking_stick", "fungal_walking_stick", "boinger", "ray_of_shrink", "levitator",
 			"throwing_stone", "bramble_spikes", "spore_frog", "frog_balloon");
 	private static final Set<String> WORLD = Set.of(
-			"magic_ore", "talking_mirror", "flag_altar", "dungeon_chest", "dungeon_note");
+			"magic_ore", "talking_mirror", "flag_altar", "dungeon_chest", "dungeon_note",
+			"flag_compass", "nether_flag_compass");
 	private static final Set<String> MATERIALS = Set.of("mana_dust", "arcane_core", "toad");
 
 	/** Result items of the craftable S11 recipes (see data/mage_arena/recipe/). */

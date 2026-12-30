@@ -495,6 +495,8 @@ public final class MageCommands {
 				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
 		java.util.Map<String, net.minecraft.world.item.Item> items = new java.util.LinkedHashMap<>();
 		items.put("mana_dust", com.magearena.items.S11Items.MANA_DUST);
+		items.put("flag_compass", com.magearena.items.CompassItems.FLAG_COMPASS);
+		items.put("nether_flag_compass", com.magearena.items.CompassItems.NETHER_FLAG_COMPASS);
 		items.put("magic_ore", com.magearena.block.MageBlocks.MAGIC_ORE_ITEM);
 		items.put("arcane_core", com.magearena.items.S11Items.ARCANE_CORE);
 		items.put("toad", com.magearena.items.S11Items.TOAD);
@@ -550,6 +552,7 @@ public final class MageCommands {
 		ServerPlayer player = player(ctx);
 		ServerLevel level = (ServerLevel) player.level();
 		ItemStack stack = new ItemStack(item, count);
+		com.magearena.items.CompassItems.refresh(stack, player);
 		if (!player.getInventory().add(stack)) {
 			level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
 					level, player.getX(), player.getY() + 0.5, player.getZ(), stack));

@@ -1,0 +1,16 @@
+{
+  "criteria": {
+    "counter": {
+      "trigger": "mage_arena:counter",
+      "conditions": {
+        "counter": "first_boom",
+        "threshold": 1
+      }
+    }
+  },
+  "rewards": {
+    "loot": [
+      "mage_arena:unlocks/first_boom"
+    ]
+  }
+}

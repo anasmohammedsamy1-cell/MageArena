@@ -462,6 +462,7 @@ public final class FireBallManager {
 			if (caster != null) {
 				PlayerMageData data = caster.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
 				caster.setAttached(MageAttachments.PLAYER_DATA, data.incrementCounter(PlayerMageData.COUNTER_FIRST_BOOM));
+				com.magearena.core.MageArenaTriggers.counterChanged(caster, PlayerMageData.COUNTER_FIRST_BOOM);
 			}
 			Level.ExplosionInteraction interaction = mobGriefing
 					? Level.ExplosionInteraction.TNT

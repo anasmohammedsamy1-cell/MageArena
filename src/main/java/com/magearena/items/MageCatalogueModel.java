@@ -186,10 +186,12 @@ public final class MageCatalogueModel {
 		list.add(item("spore_frog", Category.TOOLS, "item.mage_arena.spore_frog"));
 		list.add(item("frog_balloon", Category.TOOLS, "item.mage_arena.frog_balloon"));
 
-		// 8. Dungeon Blocks & Notes (4)
+		// 8. Dungeon Blocks, Compasses & Notes (6)
 		list.add(block("flag_altar", Category.DUNGEON));
 		list.add(block("dungeon_chest", Category.DUNGEON));
 		list.add(block("talking_mirror", Category.DUNGEON));
+		list.add(item("flag_compass", Category.DUNGEON, "item.mage_arena.flag_compass"));
+		list.add(item("nether_flag_compass", Category.DUNGEON, "item.mage_arena.nether_flag_compass"));
 		list.add(item("dungeon_note", Category.DUNGEON, "item.mage_arena.dungeon_note"));
 
 		return Collections.unmodifiableList(list);

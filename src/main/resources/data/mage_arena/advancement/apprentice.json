@@ -1,0 +1,16 @@
+{
+  "criteria": {
+    "counter": {
+      "trigger": "mage_arena:counter",
+      "conditions": {
+        "counter": "apprentice",
+        "threshold": 10
+      }
+    }
+  },
+  "rewards": {
+    "loot": [
+      "mage_arena:unlocks/apprentice"
+    ]
+  }
+}

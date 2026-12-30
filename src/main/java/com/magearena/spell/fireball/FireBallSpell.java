@@ -63,6 +63,7 @@ public final class FireBallSpell implements Spell {
 		// Increment "Apprentice" advancement counter (UI tab arrives in S25).
 		PlayerMageData data = caster.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
 		caster.setAttached(MageAttachments.PLAYER_DATA, data.incrementCounter(PlayerMageData.COUNTER_APPRENTICE));
+		com.magearena.core.MageArenaTriggers.counterChanged(caster, PlayerMageData.COUNTER_APPRENTICE);
 
 		// Release from the floating Spell Book position (matching Magic Missile / spec 04).
 		Vec3 eye = caster.getEyePosition();
