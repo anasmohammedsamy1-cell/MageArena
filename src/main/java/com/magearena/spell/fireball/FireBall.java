@@ -25,6 +25,8 @@ final class FireBall {
 	int age;
 	Display.ItemDisplay coreDisplay;
 	Display.ItemDisplay ringDisplay;
+	/** Authoritative Rock Soup stacks of the caster at spawn (0..3); drives violet visuals only. */
+	int rockTier;
 
 	FireBall(int id, ServerLevel level, UUID caster, int spellLevel, Vec3 pos, Vec3 velocity,
 			int lifetimeTicks, CastBudget particleBudget, CastBudget blockBudget,

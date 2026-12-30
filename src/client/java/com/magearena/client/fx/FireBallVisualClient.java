@@ -33,16 +33,27 @@ public final class FireBallVisualClient {
 
 	private static final class Visual {
 		int spellLevel;
+		int rockTier = 1;
 		Vec3 pos;
 		Vec3 vel;
 		int staleTicks;
 		int ageTicks;
 
 		Visual(int spellLevel, Vec3 pos, Vec3 vel) {
+			this(spellLevel, 1, pos, vel);
+		}
+
+		Visual(int spellLevel, int rockTier, Vec3 pos, Vec3 vel) {
 			this.spellLevel = spellLevel;
+			this.rockTier = Math.max(1, Math.min(3, rockTier));
 			this.pos = pos;
 			this.vel = vel;
 		}
+	}
+
+	/** Violet ember colours for Rock Soup tier 3 (tier 2 blends halfway, tier 1 = vanilla fire). */
+	private static int emberColor(int rockTier, int baseRgb, int tier2Rgb, int tier3Rgb) {
+		return rockTier >= 3 ? tier3Rgb : rockTier == 2 ? tier2Rgb : baseRgb;
 	}
 
 	private static final Map<Integer, Visual> ACTIVE = new HashMap<>();
@@ -59,9 +70,10 @@ public final class FireBallVisualClient {
 		Vec3 pos = new Vec3(payload.x(), payload.y(), payload.z());
 		Vec3 vel = new Vec3(payload.vx(), payload.vy(), payload.vz());
 		if (v == null) {
-			ACTIVE.put(payload.id(), new Visual(payload.spellLevel(), pos, vel));
+			ACTIVE.put(payload.id(), new Visual(payload.spellLevel(), payload.rockTier(), pos, vel));
 		} else {
 			v.spellLevel = payload.spellLevel();
+			v.rockTier = Math.max(1, Math.min(3, payload.rockTier()));
 			v.pos = pos;
 			v.vel = vel;
 			v.staleTicks = 0;
@@ -109,59 +121,72 @@ public final class FireBallVisualClient {
 			if (v.staleTicks > 1) {
 				v.pos = v.pos.add(v.vel.scale(0.5));
 			}
-			spawnCore(level, v.pos, v.vel, v.spellLevel, v.ageTicks, scaleMul, reduceMotion);
+			spawnCore(level, v.pos, v.vel, v.spellLevel, v.rockTier, v.ageTicks, scaleMul, reduceMotion);
 		}
 	}
 
-	private static void spawnCore(Level level, Vec3 pos, Vec3 vel, int spellLevel, int ageTicks,
+	private static void spawnCore(Level level, Vec3 pos, Vec3 vel, int spellLevel, int rockTier, int ageTicks,
 			double scaleMul, boolean reduceMotion) {
 		int lvl = Math.max(1, Math.min(3, spellLevel));
 		if (lvl >= 3) {
-			spawnWalkingMeteor(level, pos, vel, ageTicks, scaleMul, reduceMotion);
+			spawnWalkingMeteor(level, pos, vel, rockTier, ageTicks, scaleMul, reduceMotion);
 			return;
 		}
 		// Keep the center clear so the sculpted 3D Fire Ball ItemDisplay model reads cleanly.
 		double levelSize = (lvl == 1) ? 0.85 : 1.15;
 		double spread = 0.28 * levelSize * scaleMul;
 		int flames = 3 + lvl * 2;
+		// Rock Soup: tier>=2 swaps flame sprites for violet dust; tier 3 fully violet.
+		net.minecraft.core.particles.ParticleOptions flameParticle = rockTier >= 2
+				? new DustParticleOptions(emberColor(rockTier, ORANGE_RGB, 0xE879F9, 0x9B30FF), clampDust(0.7 * levelSize * scaleMul))
+				: ParticleTypes.FLAME;
 		for (int i = 0; i < flames; i++) {
 			double ox = jitter(level, spread);
 			double oy = jitter(level, spread);
 			double oz = jitter(level, spread);
-			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
+			level.addParticle(flameParticle, pos.x + ox, pos.y + oy, pos.z + oz,
 					-vel.x * 0.10 + jitter(level, 0.02),
 					0.015 + jitter(level, 0.02),
 					-vel.z * 0.10 + jitter(level, 0.02));
 		}
 		// Thin trailing ember & glow behind the spinning 3D fireball.
 		Vec3 back = pos.subtract(vel.scale(0.5));
-		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(0.85 * levelSize * scaleMul));
+		DustParticleOptions orangeEmber = new DustParticleOptions(
+				emberColor(rockTier, ORANGE_RGB, 0xC77DFF, 0x9B30FF), clampDust(0.85 * levelSize * scaleMul));
 		level.addParticle(orangeEmber, back.x + jitter(level, 0.12), back.y + jitter(level, 0.12),
 				back.z + jitter(level, 0.12), 0.0, 0.01, 0.0);
 		if (lvl >= 2) {
 			level.addParticle(ParticleTypes.SMOKE, back.x, back.y + 0.06, back.z, 0.0, 0.025, 0.0);
-			level.addParticle(ParticleTypes.LAVA, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
+			level.addParticle(rockTier >= 3 ? orangeEmber : ParticleTypes.LAVA, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
 					pos.z + jitter(level, spread), -vel.x * 0.06, 0.03, -vel.z * 0.06);
 		}
 	}
 
-	private static void spawnWalkingMeteor(Level level, Vec3 pos, Vec3 vel, int ageTicks,
+	private static void spawnWalkingMeteor(Level level, Vec3 pos, Vec3 vel, int rockTier, int ageTicks,
 			double scaleMul, boolean reduceMotion) {
 		double s = Math.max(0.5, Math.min(2.6, scaleMul));
 		Vec3 fwd = vel.lengthSqr() > 1e-6 ? vel.normalize() : new Vec3(0.0, 0.0, 1.0);
 		double phase = ageTicks * 0.42;
 
 		// Aura particles frame the sculpted 3D molten meteor & octagonal ring instead of hiding them.
-		DustParticleOptions goldSpark = new DustParticleOptions(GOLD_RGB, clampDust(1.15 * s));
-		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(1.35 * s));
-		DustParticleOptions redAura = new DustParticleOptions(RED_RGB, clampDust(1.65 * s));
-		DustParticleOptions darkRim = new DustParticleOptions(DARK_EMBER_RGB, clampDust(1.85 * s));
+		// Rock Soup tier 3: fully violet corona; tier 2: violet-shifted rim/outer layers, hot core kept.
+		DustParticleOptions goldSpark = new DustParticleOptions(
+				emberColor(rockTier, GOLD_RGB, GOLD_RGB, 0xC77DFF), clampDust(1.15 * s));
+		DustParticleOptions orangeEmber = new DustParticleOptions(
+				emberColor(rockTier, ORANGE_RGB, 0xC77DFF, 0x9B30FF), clampDust(1.35 * s));
+		DustParticleOptions redAura = new DustParticleOptions(
+				emberColor(rockTier, RED_RGB, 0x9B30FF, 0x7C1DFF), clampDust(1.65 * s));
+		DustParticleOptions darkRim = new DustParticleOptions(
+				emberColor(rockTier, DARK_EMBER_RGB, 0x6D28D9, 0x4C0E99), clampDust(1.85 * s));
+		net.minecraft.core.particles.ParticleOptions meteorFlame = rockTier >= 3
+				? new DustParticleOptions(0xB44DFF, clampDust(1.2 * s))
+				: ParticleTypes.FLAME;
 
 		// 1. Wide outer heat-corona ring hugging outside the 3D octagonal halo.
 		if (!reduceMotion) {
 			double rOuter = 1.65 * s;
 			for (double[] off : FxEmitters.ring(rOuter, 10, fwd.x, fwd.y, fwd.z, phase)) {
-				level.addParticle(ParticleTypes.FLAME, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+				level.addParticle(meteorFlame, pos.x + off[0], pos.y + off[1], pos.z + off[2],
 						off[0] * 0.035 - fwd.x * 0.08, off[1] * 0.035 + 0.02, off[2] * 0.035 - fwd.z * 0.08);
 			}
 			double rSpark = 1.35 * s;
@@ -185,14 +210,14 @@ public final class FireBallVisualClient {
 			double ox = Math.cos(theta) * radXY * r;
 			double oy = zDir * r;
 			double oz = Math.sin(theta) * radXY * r;
-			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
+			level.addParticle(meteorFlame, pos.x + ox, pos.y + oy, pos.z + oz,
 					-fwd.x * 0.14 + jitter(level, 0.05),
 					0.035 + jitter(level, 0.04),
 					-fwd.z * 0.14 + jitter(level, 0.05));
 		}
 		int lavaDrops = reduceMotion ? 1 : 4;
 		for (int i = 0; i < lavaDrops; i++) {
-			level.addParticle(ParticleTypes.LAVA,
+			level.addParticle((rockTier >= 3 ? orangeEmber : ParticleTypes.LAVA),
 					pos.x + jitter(level, 0.95 * s),
 					pos.y + jitter(level, 0.95 * s),
 					pos.z + jitter(level, 0.95 * s),
@@ -218,7 +243,7 @@ public final class FireBallVisualClient {
 					tail.z + jitter(level, jitterAmt),
 					jitter(level, 0.02), 0.045, jitter(level, 0.02));
 			if (!reduceMotion) {
-				level.addParticle(t == 2 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.FLAME,
+				level.addParticle(t == 2 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : meteorFlame,
 						tail.x + jitter(level, jitterAmt),
 						tail.y + jitter(level, jitterAmt * 0.7),
 						tail.z + jitter(level, jitterAmt),

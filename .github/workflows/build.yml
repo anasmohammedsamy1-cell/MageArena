@@ -71,6 +71,15 @@ jobs:
             grep -l 'failures="[1-9]\|errors="[1-9]' build/test-results/test/*.xml 2>/dev/null | xargs -r cat || true
             echo "=== Full build log tail ==="
             tail -n 60 build/junit-output.log || true
+            echo "=== Annotations (JUnit diag) ==="
+            {
+              grep -nE 'error:|symbol:' build/junit-output.log | head -n 3
+              grep -h -m1 '<failure\|<error' build/test-results/test/*.xml 2>/dev/null | head -n 2
+              grep -E 'FAILED|> Task :test' build/junit-output.log | head -n 3
+            } | head -n 8 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr '\n\r' '  ' | cut -c1-220)
+              echo "::error title=JUnit::${clean}"
+            done || true
             exit 1
           fi
           tail -n 30 build/junit-output.log || true
@@ -460,6 +469,68 @@ jobs:
               "assets/mage_arena/textures/particle/spark_2.png" \
               "assets/mage_arena/textures/particle/spark_3.png" \
               "assets/mage_arena/voice/models/empty-keywords.txt" \
+              "assets/mage_arena/textures/item/fire_ball_orb_violet.png" \
+              "assets/mage_arena/textures/item/fire_ball_orb_violet.png.mcmeta" \
+              "assets/mage_arena/textures/item/fire_ball_core_violet.png" \
+              "assets/mage_arena/textures/item/fire_ball_core_violet.png.mcmeta" \
+              "assets/mage_arena/textures/item/fire_ball_ring_violet.png" \
+              "assets/mage_arena/textures/item/fire_ball_ring_violet.png.mcmeta" \
+              "assets/mage_arena/textures/item/ember_berry.png.mcmeta" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/frostbloom.png.mcmeta" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/voidcap.png.mcmeta" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/stormleaf.png.mcmeta" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/dawnpetal.png.mcmeta" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/stonebud.png.mcmeta" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage3.png.mcmeta" \
+              "assets/mage_arena/textures/item/wildroot.png.mcmeta" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage0.png.mcmeta" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage1.png.mcmeta" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage2.png.mcmeta" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage3.png.mcmeta" \
+              "data/mage_arena/advancement/recipes/misc/boinger.json" \
+              "data/mage_arena/advancement/recipes/misc/boinger_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/bramble_spikes.json" \
+              "data/mage_arena/advancement/recipes/misc/crystal_soup.json" \
+              "data/mage_arena/advancement/recipes/misc/empty_soup_bowl.json" \
+              "data/mage_arena/advancement/recipes/misc/frog_balloon.json" \
+              "data/mage_arena/advancement/recipes/misc/frog_soup.json" \
+              "data/mage_arena/advancement/recipes/misc/fungal_walking_stick.json" \
+              "data/mage_arena/advancement/recipes/misc/fungal_walking_stick_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/levitator.json" \
+              "data/mage_arena/advancement/recipes/misc/log_soup.json" \
+              "data/mage_arena/advancement/recipes/misc/mushroom_soup.json" \
+              "data/mage_arena/advancement/recipes/misc/mushroom_soup_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/ray_of_shrink.json" \
+              "data/mage_arena/advancement/recipes/misc/ray_of_shrink_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/rock_soup.json" \
+              "data/mage_arena/advancement/recipes/misc/spell_book.json" \
+              "data/mage_arena/advancement/recipes/misc/spore_frog.json" \
+              "data/mage_arena/advancement/recipes/misc/spore_frog_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/throwing_stone.json" \
+              "data/mage_arena/advancement/recipes/misc/walking_stick.json" \
               "data/mage_arena/arcane_altar_recipe/arcane_core.json" \
               "data/mage_arena/damage_type/magic_dark.json" \
               "data/mage_arena/damage_type/magic_fire.json" \
@@ -630,6 +701,10 @@ jobs:
             filter: "mage_arena_gametest:s08spells_game_tests_*"
           - name: S09SpellsGameTests
             filter: "mage_arena_gametest:s09spells_game_tests_*"
+          - name: S10CoopFusionGameTests
+            filter: "mage_arena_gametest:s10coop_fusion_game_tests_*"
+          - name: S11ItemsToolsGameTests
+            filter: "mage_arena_gametest:s11items_tools_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -748,7 +823,17 @@ jobs:
               net.minecraft.client.renderer.entity.player.AvatarRenderer \
               net.minecraft.client.renderer.entity.state.AvatarRenderState \
               net.minecraft.client.renderer.entity.state.HumanoidRenderState \
-              'net.minecraft.client.model.HumanoidModel$ArmPose'; do
+              'net.minecraft.client.model.HumanoidModel$ArmPose' \
+              net.minecraft.world.item.component.Consumable \
+              net.minecraft.world.item.ItemUseAnimation \
+              net.minecraft.world.item.CreativeModeTab \
+              'net.minecraft.world.item.CreativeModeTab$Builder' \
+              net.minecraft.core.registries.Registries \
+              net.minecraft.core.registries.BuiltInRegistries \
+              net.minecraft.client.gui.GuiGraphicsExtractor \
+              net.minecraft.client.gui.screens.inventory.InventoryScreen \
+              net.minecraft.world.entity.player.Player \
+              net.minecraft.world.entity.LivingEntity; do
               echo "=== $cls ===" >> api-probe/signatures.txt
               javap -s -cp "$MC_JAR" "$cls" >> api-probe/signatures.txt 2>&1 || true
             done
@@ -765,7 +850,27 @@ jobs:
             echo "=== $j ===" >> api-probe/signatures.txt
             javap -s -cp "$j" net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents >> api-probe/signatures.txt 2>&1 || true
             javap -s -cp "$j" net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents >> api-probe/signatures.txt 2>&1 || true
+            javap -s -cp "$j" net.fabricmc.fabric.api.client.screen.v1.ScreenEvents >> api-probe/signatures.txt 2>&1 || true
+            javap -s -cp "$j" net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback >> api-probe/signatures.txt 2>&1 || true
           done
+
+          # Compressed signature lines as workflow warnings (visible in annotations; the
+          # signatures.txt artifact cannot be downloaded from every environment).
+          probe_warn() {
+            local label="$1" pat="$2"
+            local line
+            line=$(grep -E "$pat" api-probe/signatures.txt 2>/dev/null | head -12 | sed 's/^ *//' | paste -sd'|' - | cut -c1-850)
+            if [ -n "$line" ]; then echo "::warning title=S11probe-$label::$line"; fi
+          }
+          probe_warn Item "finishUsingItem|getUseAnimation|getUseDuration|onUseTick|releaseUsing"
+          probe_warn Consumable "Consumable|consumeTicks|onConsume|builder"
+          probe_warn UseAnim "EAT|DRINK|NONE"
+          probe_warn CreativeTab "builder|displayItems|class CreativeModeTab|enum Row"
+          probe_warn Registries "CREATIVE_MODE_TAB"
+          probe_warn Extractor "void item\(|setTooltipForNextFrame|void text\(|void fill\("
+          probe_warn PlayerUse "startUsingItem|stopUsingItem|isUsingItem|getUseItemRemainingTicks"
+          probe_warn ScreenEvents "AFTER_INIT|afterInit"
+          probe_warn TooltipCb "getTooltip|EVENT"
 
       - name: Upload GameTest batch logs (${{ matrix.batch.name }})
         if: always()

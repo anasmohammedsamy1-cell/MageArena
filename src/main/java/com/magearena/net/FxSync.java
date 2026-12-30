@@ -23,6 +23,7 @@ public final class FxSync {
 		PayloadTypeRegistry.clientboundPlay().register(ExplosionShakePayload.TYPE, ExplosionShakePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FireBallVisualPayload.TYPE, FireBallVisualPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PolymorphSyncPayload.TYPE, PolymorphSyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SoupVisualPayload.TYPE, SoupVisualPayload.CODEC);
 	}
 
 	public static void sendCastBook(ServerPlayer caster, String spellId, int level, Vec3 bookPos, Vec3 dir, boolean helix) {
@@ -62,7 +63,11 @@ public final class FxSync {
 	}
 
 	public static void sendFireBallImpact(ServerLevel world, String spellId, int level, Vec3 pos, boolean withShake) {
-		int flags = FxEventPayload.FLAG_WITH_SOUND | (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		sendFireBallImpact(world, spellId, level, pos, withShake, 0);
+	}
+
+	public static void sendFireBallImpact(ServerLevel world, String spellId, int level, Vec3 pos, boolean withShake, int extraFlags) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0) | extraFlags;
 		broadcastAround(world, pos, new FxEventPayload(
 				FxKind.FIREBALL_IMPACT.id(), spellId, level,
 				pos.x, pos.y, pos.z,
@@ -120,8 +125,12 @@ public final class FxSync {
 	}
 
 	public static void sendTongueBeam(ServerLevel world, int level, Vec3 start, Vec3 end, boolean withSound) {
+		sendTongueBeam(world, level, start, end, withSound, 0);
+	}
+
+	public static void sendTongueBeam(ServerLevel world, int level, Vec3 start, Vec3 end, boolean withSound, int extraFlags) {
 		Vec3 delta = end.subtract(start);
-		int flags = withSound ? FxEventPayload.FLAG_WITH_SOUND : 0;
+		int flags = (withSound ? FxEventPayload.FLAG_WITH_SOUND : 0) | extraFlags;
 		broadcastAround(world, start, new FxEventPayload(
 				FxKind.TONGUE_BEAM.id(), "sticky_tongue", level,
 				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, flags));
@@ -190,9 +199,15 @@ public final class FxSync {
 
 	public static void sendDarkBlastBeamPulse(ServerLevel world, int level, Vec3 start, Vec3 end,
 			boolean withSound, boolean withShake) {
+		sendDarkBlastBeamPulse(world, level, start, end, withSound, withShake, 0);
+	}
+
+	public static void sendDarkBlastBeamPulse(ServerLevel world, int level, Vec3 start, Vec3 end,
+			boolean withSound, boolean withShake, int extraFlags) {
 		Vec3 delta = end.subtract(start);
 		int flags = (withSound ? FxEventPayload.FLAG_WITH_SOUND : 0)
-				| (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+				| (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0)
+				| extraFlags;
 		broadcastAround(world, start, new FxEventPayload(
 				FxKind.DARK_BLAST_BEAM.id(), "dark_blast", level,
 				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, flags));
@@ -354,12 +369,12 @@ public final class FxSync {
 	}
 
 	/** Broadcasts a Fire Ball projectile visual spawn/update/remove packet to nearby players. */
-	public static void sendFireBallVisual(ServerLevel world, int id, int spellLevel, Vec3 pos, Vec3 vel, boolean alive) {
+	public static void sendFireBallVisual(ServerLevel world, int id, int spellLevel, int rockTier, Vec3 pos, Vec3 vel, boolean alive) {
 		if (world == null) {
 			return;
 		}
 		FireBallVisualPayload payload = new FireBallVisualPayload(
-				id, spellLevel, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, alive);
+				id, spellLevel, rockTier, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, alive);
 		try {
 			double maxSq = BROADCAST_RADIUS * BROADCAST_RADIUS;
 			for (ServerPlayer player : world.players()) {
@@ -388,6 +403,46 @@ public final class FxSync {
 				if (player.position().distanceToSqr(pos) <= maxSq) {
 					ServerPlayNetworking.send(player, payload);
 				}
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
+	}
+
+	/**
+	 * Broadcasts authoritative soup stack state for {@code target} to nearby players
+	 * (including the target). Sent only on state changes; {@code stacks == 0} clears the
+	 * client-side aura and is delivered level-wide so stale auras cannot survive.
+	 */
+	public static void sendSoupVisual(ServerLevel world, ServerPlayer target, int soupKind, int stacks) {
+		if (world == null || target == null) {
+			return;
+		}
+		SoupVisualPayload payload = new SoupVisualPayload(target.getId(), soupKind, Math.max(0, stacks));
+		try {
+			double maxSq = BROADCAST_RADIUS * BROADCAST_RADIUS;
+			for (ServerPlayer player : world.players()) {
+				if (player.connection == null || !ServerPlayNetworking.canSend(player, SoupVisualPayload.TYPE)) {
+					continue;
+				}
+				if (stacks <= 0 || player.position().distanceToSqr(target.position()) <= maxSq) {
+					ServerPlayNetworking.send(player, payload);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// Guard against mock servers/players in GameTests lacking full networking state.
+		}
+	}
+
+	/** Sends one target's soup stack state directly to a single observer (join/dimension resync). */
+	public static void sendSoupVisualTo(ServerPlayer observer, ServerPlayer target, int soupKind, int stacks) {
+		if (observer == null || target == null) {
+			return;
+		}
+		try {
+			if (observer.connection != null && ServerPlayNetworking.canSend(observer, SoupVisualPayload.TYPE)) {
+				ServerPlayNetworking.send(observer,
+						new SoupVisualPayload(target.getId(), soupKind, Math.max(0, stacks)));
 			}
 		} catch (RuntimeException ignored) {
 			// Guard against mock servers/players in GameTests lacking full networking state.

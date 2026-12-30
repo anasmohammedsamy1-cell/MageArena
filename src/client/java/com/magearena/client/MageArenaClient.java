@@ -27,12 +27,20 @@ public final class MageArenaClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(ManaSyncPayload.TYPE,
-				(payload, context) -> ClientMana.set(payload.mana(), payload.max()));
+				(payload, context) -> {
+					ClientMana.set(payload.mana(), payload.max());
+					context.client().execute(() -> com.magearena.client.fx.SoupAuraClient.onManaSync(payload.mana()));
+				});
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.BookCastPayload.TYPE,
+				(payload, context) -> context.client().execute(() -> {
+					com.magearena.client.book.BookCastState.onCast(
+							payload.casterEntityId(), payload.spellId(), payload.level(),
+							payload.fizzle(), payload.cooldownTicks());
+					com.magearena.client.fx.SoupAuraClient.onBookCast(payload.casterEntityId());
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.SoupVisualPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
-						com.magearena.client.book.BookCastState.onCast(
-								payload.casterEntityId(), payload.spellId(), payload.level(),
-								payload.fizzle(), payload.cooldownTicks())));
+						com.magearena.client.fx.SoupAuraClient.handle(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FxEventPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
 						com.magearena.client.fx.ClientFxEngine.handle(payload)));
@@ -76,6 +84,7 @@ public final class MageArenaClient implements ClientModInitializer {
 			com.magearena.client.polymorph.ClientPolymorphState.clear();
 			com.magearena.client.polymorph.PolymorphSheepRenderer.resetCache();
 			com.magearena.client.fx.FxPreviewController.stop();
+			com.magearena.client.fx.SoupAuraClient.clearAll();
 			com.magearena.client.fx.ScreenShakeService.reset(client.player);
 			VoiceController.get().onDisconnect();
 		});
@@ -85,6 +94,7 @@ public final class MageArenaClient implements ClientModInitializer {
 				com.magearena.client.fx.FxPreviewController.tick(client);
 			}
 			com.magearena.client.fx.FireBallVisualClient.tick(client);
+			com.magearena.client.fx.SoupAuraClient.tick(client);
 			if (client.level != null && client.player != null) {
 				long now = System.nanoTime();
 				if (!com.magearena.items.SpellBook.held(client.player)) {
@@ -124,6 +134,16 @@ public final class MageArenaClient implements ClientModInitializer {
 								avatarRenderer, context.getModelSet()));
 					}
 				});
+		// Survival "Mage Items" catalogue button via Fabric ScreenEvents (no mixin, S11 feedback pass).
+		com.magearena.client.catalogue.MageCatalogueButton.register();
+		// Universal "mini-wiki" tooltips for every registered Mage Arena item (S11 feedback pass).
+		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			net.minecraft.resources.Identifier id =
+					net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+			if (id != null && MageArena.MOD_ID.equals(id.getNamespace())) {
+				com.magearena.client.catalogue.MageItemInfo.appendLines(stack, lines);
+			}
+		});
 		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
 				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))

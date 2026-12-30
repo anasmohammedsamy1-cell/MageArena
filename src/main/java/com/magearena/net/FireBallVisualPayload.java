@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 public record FireBallVisualPayload(
 		int id,
 		int spellLevel,
+		int rockTier,
 		double x,
 		double y,
 		double z,
@@ -30,6 +31,7 @@ public record FireBallVisualPayload(
 			(buf, p) -> {
 				ByteBufCodecs.VAR_INT.encode(buf, p.id());
 				ByteBufCodecs.VAR_INT.encode(buf, p.spellLevel());
+				ByteBufCodecs.VAR_INT.encode(buf, p.rockTier());
 				buf.writeDouble(p.x());
 				buf.writeDouble(p.y());
 				buf.writeDouble(p.z());
@@ -39,6 +41,7 @@ public record FireBallVisualPayload(
 				buf.writeBoolean(p.alive());
 			},
 			buf -> new FireBallVisualPayload(
+					ByteBufCodecs.VAR_INT.decode(buf),
 					ByteBufCodecs.VAR_INT.decode(buf),
 					ByteBufCodecs.VAR_INT.decode(buf),
 					buf.readDouble(),

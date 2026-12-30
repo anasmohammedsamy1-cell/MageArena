@@ -5,6 +5,9 @@ import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerSoupData;
+import com.magearena.net.FxEventPayload;
+import com.magearena.net.FxSync;
+import com.magearena.net.SoupVisualPayload;
 import com.magearena.spell.SpellRules;
 import com.magearena.spell.tongue.StickyTongueMath;
 import com.magearena.spell.tongue.StickyTongueSpell;
@@ -71,6 +74,8 @@ public final class SoupService {
 				cfg.maxStacks);
 		player.setAttached(MageAttachments.SOUP_DATA, data.withSoup(type.id(), next.stacks(), next.remainingTicks()));
 		applyImmediateModifiers(player, player.getAttachedOrCreate(MageAttachments.SOUP_DATA));
+		// Visual-state broadcast (stacks changed): clients render the matching aura tier.
+		FxSync.sendSoupVisual(level, player, kindOf(type), next.stacks());
 		level.playSound(null, player.blockPosition(), unwrap(SoundEvents.GENERIC_DRINK), SoundSource.PLAYERS, 0.9F, 1.0F);
 		Component soupName = Component.translatable("item.mage_arena." + type.id());
 		int minutes = Math.max(1, cfg.durationSeconds / 60);
@@ -180,7 +185,7 @@ public final class SoupService {
 			FROG_SOUP_COOLDOWN_UNTIL_TICK.put(player.getUUID(), now + cdTicks);
 			Vec3 bookPos = player.getEyePosition();
 			Vec3 hitPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-			com.magearena.net.FxSync.sendTongueBeam(level, 1, bookPos, hitPos);
+			FxSync.sendTongueBeam(level, 1, bookPos, hitPos, true, FxEventPayload.FLAG_FROG_SOUP);
 			level.playSound(null, player.blockPosition(), unwrap(SoundEvents.FROG_TONGUE), SoundSource.PLAYERS, 0.85F, 1.0F);
 		}
 		return pulled;
@@ -201,6 +206,10 @@ public final class SoupService {
 					updated = updated.withoutSoup(entry.getKey());
 					Component soupName = Component.translatable("item.mage_arena." + entry.getKey());
 					player.sendSystemMessage(Component.translatable("mage_arena.soup.expired", soupName));
+					// Visual-state broadcast: aura removed on expiry.
+					if (player.level() instanceof ServerLevel sl) {
+						FxSync.sendSoupVisual(sl, player, kindOfId(entry.getKey()), 0);
+					}
 				} else {
 					var ns = nextOpt.get();
 					updated = updated.withSoup(entry.getKey(), ns.stacks(), ns.remainingTicks());
@@ -215,8 +224,46 @@ public final class SoupService {
 
 	public static void syncPlayerOnJoinOrDimension(ServerPlayer player) {
 		if (player != null) {
-			applyImmediateModifiers(player, player.getAttachedOrCreate(MageAttachments.SOUP_DATA));
+			PlayerSoupData data = player.getAttachedOrCreate(MageAttachments.SOUP_DATA);
+			applyImmediateModifiers(player, data);
+			// Visual resync: tell the player (1P aura) and nearby observers (3P aura) the
+			// authoritative stacks after (re)joining a dimension.
+			if (player.level() instanceof ServerLevel sl) {
+				for (var entry : data.activeSoups().entrySet()) {
+					FxSync.sendSoupVisual(sl, player, kindOfId(entry.getKey()), entry.getValue().stacks());
+				}
+			}
 		}
+	}
+
+	/** Wire kind id for {@link SoupVisualPayload} (mirrors {@code SoupRules.SoupType} order). */
+	public static int kindOf(SoupRules.SoupType type) {
+		if (type == null) {
+			return SoupVisualPayload.KIND_LOG;
+		}
+		return switch (type) {
+			case LOG -> SoupVisualPayload.KIND_LOG;
+			case ROCK -> SoupVisualPayload.KIND_ROCK;
+			case CRYSTAL -> SoupVisualPayload.KIND_CRYSTAL;
+			case MUSHROOM -> SoupVisualPayload.KIND_MUSHROOM;
+			case FROG -> SoupVisualPayload.KIND_FROG;
+		};
+	}
+
+	private static int kindOfId(String soupId) {
+		if (SoupRules.ROCK_SOUP.equals(soupId)) {
+			return SoupVisualPayload.KIND_ROCK;
+		}
+		if (SoupRules.CRYSTAL_SOUP.equals(soupId)) {
+			return SoupVisualPayload.KIND_CRYSTAL;
+		}
+		if (SoupRules.MUSHROOM_SOUP.equals(soupId)) {
+			return SoupVisualPayload.KIND_MUSHROOM;
+		}
+		if (SoupRules.FROG_SOUP.equals(soupId)) {
+			return SoupVisualPayload.KIND_FROG;
+		}
+		return SoupVisualPayload.KIND_LOG;
 	}
 
 	public static void clearPlayerState(ServerPlayer player, boolean forgetCooldown) {
@@ -224,6 +271,12 @@ public final class SoupService {
 			removeLogHealthModifier(player);
 			if (forgetCooldown) {
 				FROG_SOUP_COOLDOWN_UNTIL_TICK.remove(player.getUUID());
+			}
+			// Visual cleanup: clear every aura on observers (death/respawn/disconnect paths).
+			if (player.level() instanceof ServerLevel sl) {
+				for (int kind = 0; kind <= 4; kind++) {
+					FxSync.sendSoupVisual(sl, player, kind, 0);
+				}
 			}
 		}
 	}

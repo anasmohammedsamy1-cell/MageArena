@@ -881,6 +881,8 @@ public final class ConfigManager {
 				defaults.items.fruits.manaDustPerFertilize, () -> get().items.fruits.manaDustPerFertilize);
 		TUNABLES.register("items.fruits.eatCooldownTicks", "Fruit eating cooldown ticks",
 				defaults.items.fruits.eatCooldownTicks, () -> get().items.fruits.eatCooldownTicks);
+		TUNABLES.register("items.fruits.eatConsumeSeconds", "Fruit eat animation seconds before upgrade applies",
+				defaults.items.fruits.eatConsumeSeconds, () -> get().items.fruits.eatConsumeSeconds);
 
 		TUNABLES.register("items.soups.durationSeconds", "Soup buff duration in seconds (600..900)",
 				defaults.items.soups.durationSeconds, () -> get().items.soups.durationSeconds);

@@ -27,6 +27,34 @@ public record FxEventPayload(
 	public static final int FLAG_HELIX = 1;
 	public static final int FLAG_WITH_SOUND = 2;
 	public static final int FLAG_WITH_SHAKE = 4;
+	/** Rock Soup violet tier 2 (caster had 2 stacks when the effect fired). */
+	public static final int FLAG_ROCK_TIER2 = 8;
+	/** Rock Soup violet tier 3 (caster had 3 stacks when the effect fired). */
+	public static final int FLAG_ROCK_TIER3 = 16;
+	/** Tongue beam originated from Frog Soup (green trail/impact accents). */
+	public static final int FLAG_FROG_SOUP = 32;
+
+	/** Maps an authoritative Rock Soup stack count (0..3) to flag bits for {@link #flags}. */
+	public static int rockTierFlags(int rockStacks) {
+		if (rockStacks >= 3) {
+			return FLAG_ROCK_TIER3;
+		}
+		if (rockStacks == 2) {
+			return FLAG_ROCK_TIER2;
+		}
+		return 0;
+	}
+
+	/** Inverse of {@link #rockTierFlags}: 3, 2, or 1 (no bits = base tier 1). */
+	public static int rockTierOf(int flags) {
+		if ((flags & FLAG_ROCK_TIER3) != 0) {
+			return 3;
+		}
+		if ((flags & FLAG_ROCK_TIER2) != 0) {
+			return 2;
+		}
+		return 1;
+	}
 
 	public static final CustomPacketPayload.Type<FxEventPayload> TYPE =
 			new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "fx_event"));

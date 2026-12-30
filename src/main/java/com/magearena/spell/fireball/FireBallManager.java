@@ -8,6 +8,8 @@ import com.magearena.core.LocalizedMessages;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
 import com.magearena.items.FireBallVisualItems;
+import com.magearena.items.SoupRules;
+import com.magearena.items.SoupService;
 import com.magearena.mixin.DisplayInvoker;
 import com.magearena.mixin.ItemDisplayInvoker;
 import com.magearena.net.FxSync;
@@ -99,8 +101,10 @@ public final class FireBallManager {
 		}
 		ACTIVE.add(fireBall);
 		MageArenaConfig rootCfg = ConfigManager.get();
+		// Rock Soup violet tier is derived from authoritative server-side soup data (visuals only).
+		fireBall.rockTier = rockStacksOf(fireBall);
 		spawnDisplays(fireBall, rootCfg);
-		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.pos, fireBall.velocity, true);
+		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.rockTier, fireBall.pos, fireBall.velocity, true);
 		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
 				: (fireBall.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
 		ProjectileDynamicLight.update(fireBall.level, fireBall.id, BlockPos.containing(fireBall.pos), lightLevel);
@@ -114,7 +118,7 @@ public final class FireBallManager {
 	public static synchronized void clear(MinecraftServer server) {
 		for (FireBall fb : ACTIVE) {
 			discardDisplays(fb);
-			FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
+			FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.rockTier, fb.pos, Vec3.ZERO, false);
 			ProjectileDynamicLight.remove(server != null ? server : fb.level.getServer(), fb.id);
 		}
 		ACTIVE.clear();
@@ -193,7 +197,7 @@ public final class FireBallManager {
 		}
 		if (hitEntity != null) {
 			endProjectile(server, fb);
-			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier);
+			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
 			return false;
 		}
 
@@ -205,7 +209,7 @@ public final class FireBallManager {
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
 			endProjectile(server, fb);
-			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier);
+			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
 			return false;
 		}
 
@@ -214,7 +218,7 @@ public final class FireBallManager {
 		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
 				: (fb.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
 		ProjectileDynamicLight.update(level, fb.id, nextBlock, lightLevel);
-		FxSync.sendFireBallVisual(level, fb.id, fb.spellLevel, fb.pos, fb.velocity, true);
+		FxSync.sendFireBallVisual(level, fb.id, fb.spellLevel, fb.rockTier, fb.pos, fb.velocity, true);
 		if (fb.particleBudget.spend(1)) {
 			Vec3 dir = fb.velocity.lengthSqr() > 1e-6 ? fb.velocity.normalize() : new Vec3(0, 0, 1);
 			FxSync.sendTrail(level, FireBallSpell.ID, fb.spellLevel, fb.pos, dir, fb.spellLevel >= 2, fb.age % 8 == 0);
@@ -225,17 +229,33 @@ public final class FireBallManager {
 	private static void endProjectile(MinecraftServer server, FireBall fb) {
 		discardDisplays(fb);
 		ProjectileDynamicLight.remove(server, fb.id);
-		FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.pos, Vec3.ZERO, false);
+		FxSync.sendFireBallVisual(fb.level, fb.id, fb.spellLevel, fb.rockTier, fb.pos, Vec3.ZERO, false);
+	}
+
+	/** Authoritative Rock Soup stacks for the Fire Ball's caster (0 when unknown/offline). */
+	private static int rockStacksOf(FireBall fb) {
+		try {
+			if (fb.level == null || fb.level.getServer() == null || fb.caster == null) {
+				return 0;
+			}
+			ServerPlayer caster = fb.level.getServer().getPlayerList().getPlayer(fb.caster);
+			return caster != null ? SoupService.stacks(caster, SoupRules.ROCK_SOUP) : 0;
+		} catch (RuntimeException ignored) {
+			return 0;
+		}
 	}
 
 	private static void spawnDisplays(FireBall fb, MageArenaConfig rootCfg) {
 		try {
 			float scaleMul = (float) Math.max(0.2, Math.min(4.0, rootCfg.fx.fireballScale));
 			float coreScale = coreScaleForLevel(fb.spellLevel, rootCfg.fx.fireballLevel3CoreScale) * scaleMul;
-			fb.coreDisplay = createDisplay(fb.level, FireBallVisualItems.ORB, fb.pos, coreScale, new Quaternionf());
+			// Rock Soup visuals only: tier 3 = fully violet ball, tier 2 = violet ring (scales unchanged).
+			Item coreItem = fb.rockTier >= 3 ? FireBallVisualItems.ORB_VIOLET : FireBallVisualItems.ORB;
+			fb.coreDisplay = createDisplay(fb.level, coreItem, fb.pos, coreScale, new Quaternionf());
 			if (fb.spellLevel >= 3) {
 				float ringScale = com.magearena.spell.SpellBalance.fireBallRingScale(scaleMul);
-				fb.ringDisplay = createDisplay(fb.level, FireBallVisualItems.RING, fb.pos, ringScale,
+				Item ringItem = fb.rockTier >= 2 ? FireBallVisualItems.RING_VIOLET : FireBallVisualItems.RING;
+				fb.ringDisplay = createDisplay(fb.level, ringItem, fb.pos, ringScale,
 						new Quaternionf().rotationXYZ(0.35F, 0.0F, 0.25F));
 			}
 		} catch (RuntimeException ex) {
@@ -324,6 +344,11 @@ public final class FireBallManager {
 	 */
 	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
 			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier) {
+		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, areaMultiplier, 1);
+	}
+
+	private static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier, int rockTier) {
 		long startNanos = System.nanoTime();
 		MageArenaConfig rootCfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
@@ -439,7 +464,8 @@ public final class FireBallManager {
 			explosionShakeSent = true;
 		}
 		// 5. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + shake (skipped if an explosion already shook).
-		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent);
+		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent,
+				com.magearena.net.FxEventPayload.rockTierFlags(rockTier));
 		long elapsed = System.nanoTime() - startNanos;
 		lastDetonationNanos = elapsed;
 		MageArena.LOGGER.debug("Fire Ball L{} detonation took {} us (radius={}, mobGriefing={})",

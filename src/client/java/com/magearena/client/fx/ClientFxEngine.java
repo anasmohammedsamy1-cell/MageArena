@@ -97,8 +97,10 @@ public final class ClientFxEngine {
 		boolean helix = (payload.flags() & FxEventPayload.FLAG_HELIX) != 0;
 		boolean withSound = (payload.flags() & FxEventPayload.FLAG_WITH_SOUND) != 0;
 		boolean withShake = (payload.flags() & FxEventPayload.FLAG_WITH_SHAKE) != 0;
+		int rockTier = FxEventPayload.rockTierOf(payload.flags());
+		boolean frogSoup = (payload.flags() & FxEventPayload.FLAG_FROG_SOUP) != 0;
 		play(level, player, kind, payload.spellId(), payload.level(), pos, dir, helix, withSound, withShake,
-				payload.casterEntityId());
+				payload.casterEntityId(), rockTier, frogSoup);
 	}
 
 	/** Spawns faint gentle ambient motes around the floating Spell Book (spec 04), throttled by caller. */
@@ -245,11 +247,12 @@ public final class ClientFxEngine {
 
 	public static void play(Level level, LocalPlayer viewer, FxKind kind, String spellId, int spellLevel,
 			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake) {
-		play(level, viewer, kind, spellId, spellLevel, pos, dir, helix, withSound, withShake, -1);
+		play(level, viewer, kind, spellId, spellLevel, pos, dir, helix, withSound, withShake, -1, 1, false);
 	}
 
 	public static void play(Level level, LocalPlayer viewer, FxKind kind, String spellId, int spellLevel,
-			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake, int casterEntityId) {
+			Vec3 pos, Vec3 dir, boolean helix, boolean withSound, boolean withShake, int casterEntityId,
+			int rockTier, boolean frogSoup) {
 		var cfg = ConfigManager.get();
 		boolean reduceMotion = cfg.accessibility.reduceMotion;
 		FxTier tier = FxTier.forLevel(spellLevel, cfg.fx.particleBudgetLevel1, cfg.fx.particleBudgetLevel3);
@@ -429,13 +432,19 @@ public final class ClientFxEngine {
 				// S04 Fire Ball impact: Level III delivers a full TNT-style meteor explosion (emitter, shockwave rings,
 				// rising mushroom plume, lava droplets, and heavy explosion shake).
 				boolean meteor = tier.level() >= 3;
-				DustParticleOptions whiteCore = new DustParticleOptions(0xFFF6C2,
+				// Rock Soup tier recolors the impact rings violet (tier 3 fully, tier 2 partially);
+				// scales, counts, and shake behavior are unchanged.
+				int cWhite = rockTier >= 3 ? 0xF2D6FF : 0xFFF6C2;
+				int cGold = rockTier >= 3 ? 0x9B30FF : rockTier == 2 ? 0xC77DFF : 0xFFB000;
+				int cOrange = rockTier >= 3 ? 0x7C1DFF : rockTier == 2 ? 0x9B30FF : 0xFF5E00;
+				int cRed = rockTier >= 3 ? 0x4C0E99 : rockTier == 2 ? 0x6D28D9 : 0xC81D00;
+				DustParticleOptions whiteCore = new DustParticleOptions(cWhite,
 						meteor ? 3.0F : particleScale(0.36 * tier.glowScale()));
-				DustParticleOptions goldRing = new DustParticleOptions(0xFFB000,
+				DustParticleOptions goldRing = new DustParticleOptions(cGold,
 						meteor ? 2.8F : particleScale(0.40 * tier.glowScale()));
-				DustParticleOptions orangeRing = new DustParticleOptions(0xFF5E00,
+				DustParticleOptions orangeRing = new DustParticleOptions(cOrange,
 						meteor ? 3.2F : particleScale(0.44 * tier.glowScale()));
-				DustParticleOptions redCore = new DustParticleOptions(0xC81D00,
+				DustParticleOptions redCore = new DustParticleOptions(cRed,
 						meteor ? 3.6F : particleScale(0.48 * tier.glowScale()));
 
 				if (meteor) {
@@ -612,8 +621,11 @@ public final class ClientFxEngine {
 			}
 			case TONGUE_BEAM -> {
 				// dir encodes (end - start) delta for beam rendering.
-				DustParticleOptions tgPink = new DustParticleOptions(0xFF4D8D, particleScale(0.95 * tier.glowScale()));
-				DustParticleOptions tgSlime = new DustParticleOptions(0xC9184A, particleScale(0.72 * tier.glowScale()));
+				// Frog Soup tongue strikes render green instead of the spell's pink.
+				int tgA = frogSoup ? 0x9BE15D : 0xFF4D8D;
+				int tgB = frogSoup ? 0x43A832 : 0xC9184A;
+				DustParticleOptions tgPink = new DustParticleOptions(tgA, particleScale(0.95 * tier.glowScale()));
+				DustParticleOptions tgSlime = new DustParticleOptions(tgB, particleScale(0.72 * tier.glowScale()));
 				double tgLen = dir.length();
 				int tgSteps = Math.max(6, Math.min(44, (int) Math.ceil(tgLen * 2.4)));
 				int tgReq = reduceMotion ? Math.max(4, tgSteps / 2) : tgSteps;
@@ -625,6 +637,16 @@ public final class ClientFxEngine {
 					double y = pos.y + dir.y * t;
 					double z = pos.z + dir.z * t;
 					level.addAlwaysVisibleParticle((i % 2 == 0) ? tgPink : tgSlime, x, y, z, 0.0, 0.01, 0.0);
+				}
+				if (frogSoup && !reduceMotion) {
+					// Green impact accent where the Frog Soup tongue lands.
+					Vec3 tgEnd = pos.add(dir);
+					int tgBurst = reserve(8, tier.particleBudget(), dist, now);
+					for (int i = 0; i < tgBurst; i++) {
+						level.addParticle(tgPink,
+								tgEnd.x + jitter(level, 0.25), tgEnd.y + jitter(level, 0.25), tgEnd.z + jitter(level, 0.25),
+								jitter(level, 0.07), 0.05, jitter(level, 0.07));
+					}
 				}
 				if (withSound) {
 					playLayers(level, pos, FxSoundSpec.layersFor("sticky_tongue", FxSoundSpec.Phase.CAST, spellLevel));
@@ -1009,16 +1031,25 @@ public final class ClientFxEngine {
 					case 2 -> 0.95;
 					default -> 1.55;
 				};
+				// Rock Soup violet enhancement: wider sheath at tiers 2/3 (still visible).
+				if (rockTier >= 3) {
+					dbHalfW *= 1.18;
+				} else if (rockTier == 2) {
+					dbHalfW *= 1.08;
+				}
 				// Build orthonormal basis around beam axis for crisp rings & sheath layers.
 				Vec3 dbRef = Math.abs(dbDir.y) < 0.9 ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0);
 				Vec3 dbU = dbDir.cross(dbRef).normalize();
 				Vec3 dbV = dbDir.cross(dbU).normalize();
 
-				DustParticleOptions dbCore = new DustParticleOptions(0xF2D6FF,
+				int dbCoreRgb = rockTier >= 3 ? 0xF8E6FF : 0xF2D6FF;
+				int dbMidRgb = rockTier >= 3 ? 0xB44DFF : rockTier == 2 ? 0xA63DFF : 0x9B30FF;
+				int dbEdgeRgb = rockTier >= 3 ? 0x2A0650 : rockTier == 2 ? 0x1E0538 : 0x160428;
+				DustParticleOptions dbCore = new DustParticleOptions(dbCoreRgb,
 						particleScale((1.8 + tier.level() * 0.45) * tier.glowScale()));
-				DustParticleOptions dbMid = new DustParticleOptions(0x9B30FF,
+				DustParticleOptions dbMid = new DustParticleOptions(dbMidRgb,
 						particleScale((2.4 + tier.level() * 0.55) * tier.glowScale()));
-				DustParticleOptions dbEdge = new DustParticleOptions(0x160428,
+				DustParticleOptions dbEdge = new DustParticleOptions(dbEdgeRgb,
 						particleScale((2.8 + tier.level() * 0.65) * tier.glowScale()));
 
 				boolean dbFullPulse = withSound;
@@ -1068,6 +1099,11 @@ public final class ClientFxEngine {
 					Vec3 dbEnd = pos.add(dbDir.scale(dbLen));
 					level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION, dbEnd.x, dbEnd.y, dbEnd.z, 0.0, 0.0, 0.0);
 					int dbImpCount = reduceMotion ? 6 : 16 + tier.level() * 6;
+					if (rockTier >= 3) {
+						dbImpCount = (int) Math.ceil(dbImpCount * 1.5);
+					} else if (rockTier == 2) {
+						dbImpCount = (int) Math.ceil(dbImpCount * 1.25);
+					}
 					for (int i = 0; i < dbImpCount; i++) {
 						ParticleOptions ip = switch (i % 4) {
 							case 0 -> ParticleTypes.SOUL_FIRE_FLAME;
