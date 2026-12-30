@@ -88,6 +88,7 @@ public final class MageArena implements ModInitializer {
 		DungeonItems.register();
 		TornPages.register();
 		com.magearena.items.S11Items.register();
+		com.magearena.items.MageCreativeTab.register();
 		registerS11WorldgenAndLoot();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
 		// Hitting or attempting to break a Rock pillar accelerates shattering even while holding a Spell Book.

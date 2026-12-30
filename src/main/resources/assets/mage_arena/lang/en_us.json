@@ -335,5 +335,13 @@
   "mage_arena.tool.boss_immune": "%s resists this tool's effect.",
   "mage_arena.tool.bramble_deployed": "Deployed Bramble Spikes!",
   "mage_arena.command.give.done": "Gave %s x%s.",
-  "mage_arena.command.give.orb": "Gave Spell Orb: %s."
+  "mage_arena.command.give.orb": "Gave Spell Orb: %s.",
+  "itemGroup.mage_arena.main": "Mage Arena",
+  "gui.mage_arena.catalogue.button": "Mage Items",
+  "gui.mage_arena.catalogue.title": "Mage Items",
+  "gui.mage_arena.catalogue.search": "Search Mage Items",
+  "gui.mage_arena.catalogue.search_hint": "Search...",
+  "gui.mage_arena.catalogue.browse_only": "Browse only — items here cannot be taken.",
+  "gui.mage_arena.catalogue.no_results": "No items match your search.",
+  "gui.mage_arena.catalogue.craftable_hint": "Craftable — press E, open the Recipe Book and search."
 }

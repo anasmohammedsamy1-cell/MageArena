@@ -124,6 +124,8 @@ public final class MageArenaClient implements ClientModInitializer {
 								avatarRenderer, context.getModelSet()));
 					}
 				});
+		// Survival "Mage Items" catalogue button via Fabric ScreenEvents (no mixin, S11 feedback pass).
+		com.magearena.client.catalogue.MageCatalogueButton.register();
 		// Client side: no break starts, so no damage, crack texture or swing starts from the client either.
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
 				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))
