@@ -6,6 +6,7 @@ import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagSite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 
