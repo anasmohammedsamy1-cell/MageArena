@@ -164,7 +164,8 @@ public class S11ItemsToolsGameTests {
 		p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(S11Items.EMBER_BERRY, 2));
 		p.getInventory().setItem(10, new ItemStack(S11Items.EMBER_BERRY, 3));
 		InteractionResult started = S11Items.EMBER_BERRY.use(level, p, InteractionHand.MAIN_HAND);
-		h.assertTrue(started == net.minecraft.world.InteractionResult.SUCCESS, "Valid fruit eat must start the eat animation");
+		h.assertTrue(started != InteractionResult.FAIL && started != InteractionResult.PASS && p.isUsingItem(),
+				"Valid fruit eat must start the eat animation");
 		h.assertTrue(p.getInventory().countItem(S11Items.EMBER_BERRY) == 5,
 				"Starting the eat must not consume fruit yet");
 		h.assertTrue(p.getAttachedOrCreate(MageAttachments.PLAYER_DATA).learnedSpells()
@@ -189,7 +190,8 @@ public class S11ItemsToolsGameTests {
 		ServerPlayer p2 = playerWith(h, Map.of("fire_ball", 1));
 		p2.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(S11Items.EMBER_BERRY, 4));
 		InteractionResult started2 = S11Items.EMBER_BERRY.use(level, p2, InteractionHand.MAIN_HAND);
-		h.assertTrue(started2 == net.minecraft.world.InteractionResult.SUCCESS, "Valid eat must start");
+		h.assertTrue(started2 != InteractionResult.FAIL && started2 != InteractionResult.PASS && p2.isUsingItem(),
+				"Valid eat must start");
 		p2.stopUsingItem();
 		h.assertTrue(p2.getInventory().countItem(S11Items.EMBER_BERRY) == 4,
 				"Cancelled eat must consume 0 fruit");
@@ -208,7 +210,8 @@ public class S11ItemsToolsGameTests {
 		pc.getAbilities().instabuild = true;
 		pc.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(S11Items.EMBER_BERRY, 3));
 		InteractionResult creativeStart = S11Items.EMBER_BERRY.use(level, pc, InteractionHand.MAIN_HAND);
-		h.assertTrue(creativeStart == net.minecraft.world.InteractionResult.SUCCESS, "Creative eat must start");
+		h.assertTrue(creativeStart != InteractionResult.FAIL && creativeStart != InteractionResult.PASS && pc.isUsingItem(),
+				"Creative eat must start");
 		S11Items.EMBER_BERRY.finishUsingItem(pc.getMainHandItem(), level, pc);
 		h.assertTrue(pc.getAttachedOrCreate(MageAttachments.PLAYER_DATA).learnedSpells()
 				.getOrDefault("fire_ball", 0) == 2, "Creative eat must still upgrade");
