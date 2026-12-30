@@ -441,5 +441,6 @@
   "mage_arena.catalogue.desc.talking_mirror": "Mystic mirror hinting whether the next flag seal gate is open or locked.",
   "mage_arena.catalogue.source.talking_mirror": "Found inside Flag Dungeons.",
   "mage_arena.catalogue.desc.dungeon_note": "Lore note discovered inside the sanctum pointing toward the five flags.",
-  "mage_arena.catalogue.source.dungeon_note": "Flag Dungeon loot."
+  "mage_arena.catalogue.source.dungeon_note": "Flag Dungeon loot.",
+  "gui.mage_arena.catalogue.craftable_hint": "Craftable (check Recipe Book)"
 }

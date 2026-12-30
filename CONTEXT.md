@@ -1338,3 +1338,14 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
   - *Verified locally:* Python static audit passed (`0` errors on all 8 created/edited Java files, all `en_us.json` keys present, `ar_eg.json` untouched & valid, balanced delimiters, zero banned MC 26.4.1 APIs, pure-test isolation, browse-only invariants, both `S10` and `S11` GameTest batches in `build.yml`).
   - *NOT executed locally (no JDK 25, Gradle, display, or `.git` remote in this container):* Java compilation, JUnit suite, GameTests, GitHub Actions CI run, release jar build, and real in-game Minecraft screenshots. **S11 remains NOT human-accepted** until CI is green and the 4 screenshots/checklist items are verified in-game.
 
+## Build Action Sync & S11 Merge Cleanup (2026-12-30)
+- **Root causes found & fixed:**
+  - `.github/workflows/build.yml` required jar entries list was missing 4 shipped S11 feedback-fix resources (`assets/mage_arena/items/fire_ball_{orb,ring}_violet.json`, `assets/mage_arena/models/item/fire_ball_{orb,ring}_violet.json`), violating hard rule 13; added all 4 entries and copied `docs/checklists/S11-FEEDBACK-FIX.md` into `delivery-out/S11-FEEDBACK-FIX-checklist.md`.
+  - Removed dead pre-26.3 leftover `src/main/resources/data/mage_arena/worldgen/configured_feature/magic_ore.json` (unreferenced anywhere; superseded by `data/mage_arena/worldgen/feature/magic_ore.json`).
+  - Removed duplicate `MageCatalogueButton.register()` call in `src/client/java/com/magearena/client/MageArenaClient.java`.
+  - Added `fire_ball_orb_violet` and `fire_ball_ring_violet` to `MageCatalogueModel.EXCLUDED_VISUAL_ITEMS`.
+  - Added missing `gui.mage_arena.catalogue.craftable_hint` key to `src/main/resources/assets/mage_arena/lang/en_us.json` (`ar_eg.json` untouched).
+- **Static verification (passed):**
+  - `build.yml` required jar entries match 100% of `src/main/resources/` (`413` entries = `412` on-disk files + generated `assets/mage_arena/voice/variant.properties`, 0 missing, 0 stale, 0 duplicates).
+  - All 11 `run: |` blocks pass `bash -n`, YAML indentation/quoting checks pass, all `282` JSON/mcmeta files parse cleanly, Java syntax/package/import/symbol checks pass across all source sets, and `MageCatalogueButton.register()` is called once.
+- **Not executed locally (no JDK 25, Gradle, or `.git` remote in this container):** full Gradle build, JUnit suite, GameTests, and live GitHub Actions execution. If the next CI run still fails on a JDK 25 / Fabric jar signature mismatch, share the failing step's error line so it can be fixed directly.

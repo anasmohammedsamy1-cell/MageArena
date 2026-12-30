@@ -149,7 +149,6 @@ public final class MageArenaClient implements ClientModInitializer {
 				com.magearena.items.SpellBookRules.forbidsBlockBreak(com.magearena.items.SpellBook.held(player))
 						? net.minecraft.world.InteractionResult.FAIL
 						: net.minecraft.world.InteractionResult.PASS);
-		com.magearena.client.catalogue.MageCatalogueButton.register();
 		MageArena.LOGGER.info("Mage Arena client initialized");
 	}
 }

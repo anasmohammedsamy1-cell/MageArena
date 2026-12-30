@@ -111,6 +111,8 @@ public final class MageCatalogueModel {
 	public static final Set<String> EXCLUDED_VISUAL_ITEMS = Set.of(
 			"fire_ball_orb",
 			"fire_ball_ring",
+			"fire_ball_orb_violet",
+			"fire_ball_ring_violet",
 			"bubble_shield",
 			"bubble_ring");
 
