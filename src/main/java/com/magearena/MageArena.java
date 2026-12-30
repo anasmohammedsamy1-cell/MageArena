@@ -87,6 +87,8 @@ public final class MageArena implements ModInitializer {
 		MageBlocks.register();
 		DungeonItems.register();
 		TornPages.register();
+		com.magearena.items.S11Items.register();
+		registerS11WorldgenAndLoot();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
 		// Hitting or attempting to break a Rock pillar accelerates shattering even while holding a Spell Book.
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
@@ -98,6 +100,16 @@ public final class MageArena implements ModInitializer {
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
 			if (!level.isClientSide() && level instanceof net.minecraft.server.level.ServerLevel sl) {
 				RockManager.onBlockHit(sl, pos);
+			}
+			return net.minecraft.world.InteractionResult.PASS;
+		});
+		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register(com.magearena.items.ToolManager::onAttackEntity);
+		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (!level.isClientSide()
+					&& level instanceof net.minecraft.server.level.ServerLevel sl
+					&& player instanceof net.minecraft.server.level.ServerPlayer sp
+					&& com.magearena.items.SoupService.tryFrogSoupTongueStrike(sl, sp, hand)) {
+				return net.minecraft.world.InteractionResult.SUCCESS;
 			}
 			return net.minecraft.world.InteractionResult.PASS;
 		});
@@ -121,6 +133,7 @@ public final class MageArena implements ModInitializer {
 		MageCommands.register();
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(BubbleManager::onAllowDamage);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(com.magearena.items.SoupService::onAllowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
 			if (!blocked && damageTaken > 0.0F && entity.level() instanceof net.minecraft.server.level.ServerLevel sl) {
 				PolymorphManager.onDamaged(entity, damageTaken, sl.getServer());
@@ -142,6 +155,10 @@ public final class MageArena implements ModInitializer {
 			PolymorphManager.restoreEntity(server, oldPlayer);
 			PolymorphManager.restoreEntity(server, newPlayer);
 			PolymorphManager.syncAllToPlayer(newPlayer);
+			com.magearena.items.SoupService.clearPlayerState(oldPlayer, true);
+			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(newPlayer);
+			com.magearena.items.ToolManager.clearPlayerState(oldPlayer);
+			com.magearena.items.ToolManager.clearPlayerState(newPlayer);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -153,6 +170,8 @@ public final class MageArena implements ModInitializer {
 			com.magearena.spell.fusion.CoopFusionManager.forgetPlayer(player.getUUID());
 			PolymorphManager.restoreEntity(server, player);
 			PolymorphManager.syncAllToPlayer(player);
+			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(player);
+			com.magearena.items.ToolManager.clearPlayerState(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -166,6 +185,7 @@ public final class MageArena implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ManaSync.send(handler.getPlayer());
 			PolymorphManager.syncAllToPlayer(handler.getPlayer());
+			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(handler.getPlayer());
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			var player = handler.getPlayer();
@@ -179,6 +199,8 @@ public final class MageArena implements ModInitializer {
 			BubbleManager.forget(player.getUUID());
 			PixieDustManager.endForPlayer(player, false);
 			PolymorphManager.restoreEntity(server, player);
+			com.magearena.items.SoupService.clearPlayerState(player, true);
+			com.magearena.items.ToolManager.clearPlayerState(player);
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
@@ -206,12 +228,57 @@ public final class MageArena implements ModInitializer {
 			DoomManager.clear();
 			BubbleManager.clear();
 			com.magearena.spell.fusion.CoopFusionManager.clear();
+			com.magearena.items.SoupService.clearAll();
+			com.magearena.items.ToolManager.clearAll(server);
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
 				ConfigManager.tunables().size(), SpellRegistry.all().size());
+	}
+
+	private static void registerS11WorldgenAndLoot() {
+		// Magic Ore: deepslate baseline across Overworld + biome-specific bonus tag.
+		net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> baseOre =
+				net.minecraft.resources.ResourceKey.create(
+						net.minecraft.core.registries.Registries.PLACED_FEATURE,
+						net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "magic_ore"));
+		net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> bonusOre =
+				net.minecraft.resources.ResourceKey.create(
+						net.minecraft.core.registries.Registries.PLACED_FEATURE,
+						net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "magic_ore_biome_bonus"));
+		net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> bonusBiomes =
+				net.minecraft.tags.TagKey.create(
+						net.minecraft.core.registries.Registries.BIOME,
+						net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "has_magic_ore_bonus"));
+		net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+				net.fabricmc.fabric.api.biome.v1.BiomeSelectors.foundInOverworld(),
+				net.minecraft.world.level.levelgen.GenerationStep.Decoration.UNDERGROUND_ORES,
+				baseOre);
+		net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+				net.fabricmc.fabric.api.biome.v1.BiomeSelectors.tag(bonusBiomes),
+				net.minecraft.world.level.levelgen.GenerationStep.Decoration.UNDERGROUND_ORES,
+				bonusOre);
+
+		// Toad: single loot-table drop path from vanilla minecraft:frog (no duplicate death event drop).
+		net.minecraft.resources.Identifier frogLootId =
+				net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "entities/frog");
+		net.fabricmc.fabric.api.loot.v3.LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
+			if (source.isBuiltin() && key.identifier().equals(frogLootId)) {
+				float chance = (float) Math.max(0.0, Math.min(1.0,
+						ConfigManager.get().items.materials.frogToadDropChance));
+				if (chance > 0.0F) {
+					net.minecraft.world.level.storage.loot.LootPool.Builder pool =
+							net.minecraft.world.level.storage.loot.LootPool.lootPool()
+									.setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+									.when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(chance))
+									.add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(
+											com.magearena.items.S11Items.TOAD));
+					tableBuilder.withPool(pool);
+				}
+			}
+		});
 	}
 
 	private static void onServerTick(MinecraftServer server) {
@@ -231,6 +298,7 @@ public final class MageArena implements ModInitializer {
 		DoomManager.tick(server);
 		BubbleManager.tick(server);
 		com.magearena.spell.fusion.CoopFusionManager.tick(server);
+		com.magearena.items.ToolManager.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {
@@ -239,11 +307,12 @@ public final class MageArena implements ModInitializer {
 		if (server.getTickCount() % SECOND_TICKS != 0) {
 			return;
 		}
+		com.magearena.items.SoupService.tickOneSecond(server);
 		for (var player : server.getPlayerList().getPlayers()) {
 			int max = PlayerMana.maxMana(player);
 			int mana = PlayerMana.mana(player);
 			if (mana < max) {
-				int regen = ConfigManager.get().mana.regenPerSecond;
+				int regen = com.magearena.items.SoupService.adjustManaRegen(player, ConfigManager.get().mana.regenPerSecond);
 				PlayerMana.setMana(player, com.magearena.spell.ManaMath.regenOneSecond(mana, max, regen));
 			}
 		}

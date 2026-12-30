@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#minecraft:logs",
+    "minecraft:cobblestone"
+  ],
+  "result": {
+    "id": "mage_arena:bramble_spikes",
+    "count": 2
+  }
+}

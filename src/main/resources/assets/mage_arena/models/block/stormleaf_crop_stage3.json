@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "mage_arena:block/stormleaf_crop_stage3"
+  }
+}

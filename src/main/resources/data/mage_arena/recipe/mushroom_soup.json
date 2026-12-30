@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mage_arena:empty_soup_bowl",
+    "minecraft:red_mushroom"
+  ],
+  "result": {
+    "id": "mage_arena:mushroom_soup",
+    "count": 1
+  }
+}

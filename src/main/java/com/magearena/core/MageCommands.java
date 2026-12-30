@@ -147,6 +147,7 @@ public final class MageCommands {
 				balanceReport.then(Commands.literal(id).executes(ctx -> balanceReportOne(ctx, id)));
 			}
 			mage.then(balanceReport);
+			mage.then(buildGiveCommand());
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -450,6 +451,82 @@ public final class MageCommands {
 					String.format(java.util.Locale.ROOT, "%.3f", l3Core),
 					String.format(java.util.Locale.ROOT, "%.2f", l3Ring)), false);
 		}
+		return 1;
+	}
+
+	/** Dev-only OP command tree: /mage give &lt;item|spell_orb &lt;book_spell&gt;&gt; [count]. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildGiveCommand() {
+		var give = Commands.literal("give")
+				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+		java.util.Map<String, net.minecraft.world.item.Item> items = new java.util.LinkedHashMap<>();
+		items.put("mana_dust", com.magearena.items.S11Items.MANA_DUST);
+		items.put("magic_ore", com.magearena.block.MageBlocks.MAGIC_ORE_ITEM);
+		items.put("arcane_core", com.magearena.items.S11Items.ARCANE_CORE);
+		items.put("toad", com.magearena.items.S11Items.TOAD);
+		items.put("empty_soup_bowl", com.magearena.items.S11Items.EMPTY_SOUP_BOWL);
+		items.put("excalibur_broken_hilt", com.magearena.items.S11Items.EXCALIBUR_BROKEN_HILT);
+		items.put("excalibur_blade", com.magearena.items.S11Items.EXCALIBUR_BLADE);
+		items.put("ember_berry", com.magearena.items.S11Items.EMBER_BERRY);
+		items.put("frostbloom", com.magearena.items.S11Items.FROSTBLOOM);
+		items.put("voidcap", com.magearena.items.S11Items.VOIDCAP);
+		items.put("stormleaf", com.magearena.items.S11Items.STORMLEAF);
+		items.put("dawnpetal", com.magearena.items.S11Items.DAWNPETAL);
+		items.put("stonebud", com.magearena.items.S11Items.STONEBUD);
+		items.put("wildroot", com.magearena.items.S11Items.WILDROOT);
+		items.put("log_soup", com.magearena.items.S11Items.LOG_SOUP);
+		items.put("rock_soup", com.magearena.items.S11Items.ROCK_SOUP);
+		items.put("crystal_soup", com.magearena.items.S11Items.CRYSTAL_SOUP);
+		items.put("mushroom_soup", com.magearena.items.S11Items.MUSHROOM_SOUP);
+		items.put("frog_soup", com.magearena.items.S11Items.FROG_SOUP);
+		items.put("excalibur", com.magearena.items.S11Items.EXCALIBUR);
+		items.put("walking_stick", com.magearena.items.S11Items.WALKING_STICK);
+		items.put("fungal_walking_stick", com.magearena.items.S11Items.FUNGAL_WALKING_STICK);
+		items.put("boinger", com.magearena.items.S11Items.BOINGER);
+		items.put("ray_of_shrink", com.magearena.items.S11Items.RAY_OF_SHRINK);
+		items.put("levitator", com.magearena.items.S11Items.LEVITATOR);
+		items.put("throwing_stone", com.magearena.items.S11Items.THROWING_STONE);
+		items.put("bramble_spikes", com.magearena.items.S11Items.BRAMBLE_SPIKES);
+		items.put("spore_frog", com.magearena.items.S11Items.SPORE_FROG);
+		items.put("frog_balloon", com.magearena.items.S11Items.FROG_BALLOON);
+		for (var entry : items.entrySet()) {
+			String key = entry.getKey();
+			net.minecraft.world.item.Item item = entry.getValue();
+			give.then(Commands.literal(key)
+					.executes(ctx -> giveItem(ctx, item, key, 1))
+					.then(Commands.argument("count", IntegerArgument.integer(1, 64))
+							.executes(ctx -> giveItem(ctx, item, key, IntegerArgument.getInteger(ctx, "count")))));
+		}
+		var orb = Commands.literal("spell_orb");
+		for (String spellId : com.magearena.items.SpellOrbRules.BOOK_SPELLS_ORDERED) {
+			orb.then(Commands.literal(spellId).executes(ctx -> giveSpellOrb(ctx, spellId)));
+		}
+		give.then(orb);
+		return give;
+	}
+
+	private static int giveItem(CommandContext<CommandSourceStack> ctx, net.minecraft.world.item.Item item,
+			String key, int count) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		ServerLevel level = (ServerLevel) player.level();
+		ItemStack stack = new ItemStack(item, count);
+		if (!player.getInventory().add(stack)) {
+			level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+					level, player.getX(), player.getY() + 0.5, player.getZ(), stack));
+		}
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.give.done", key, count), false);
+		return 1;
+	}
+
+	private static int giveSpellOrb(CommandContext<CommandSourceStack> ctx, String spellId) throws CommandSyntaxException {
+		ServerPlayer player = player(ctx);
+		ServerLevel level = (ServerLevel) player.level();
+		ItemStack orb = com.magearena.items.SpellOrbItem.of(spellId);
+		if (!player.getInventory().add(orb)) {
+			level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+					level, player.getX(), player.getY() + 0.5, player.getZ(), orb));
+		}
+		Component name = Component.translatable("mage_arena.spell." + spellId + ".name");
+		ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.give.orb", name), false);
 		return 1;
 	}
 }

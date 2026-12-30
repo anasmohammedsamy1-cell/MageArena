@@ -157,9 +157,11 @@ public final class DarkBlastManager {
 		double radius = Math.max(0.2, Math.min(6.0, com.magearena.spell.fusion.FusionMath.scaledAreaFromLevel3(
 				DarkBlastMath.beamRadius(baseLevel, db), Math.max(0.2, db.widthLevel3), eff, areaMul,
 				cfg.fusion, cfg.spells.levels)));
-		float damage = eff <= 3
-				? DarkBlastMath.beamDamage(db.baseDamage, baseLevel, cfg.spells.levels, cfg.combat.damageMultiplierCap)
-				: (float) Math.max(0.0, db.baseDamage * com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg));
+		double baseDmgMult = eff <= 3
+				? Math.min(cfg.combat.damageMultiplierCap, com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg))
+				: com.magearena.spell.SpellBalance.effectiveDamageMultiplier(DarkBlastSpell.ID, eff, cfg);
+		double effectiveDmgMult = com.magearena.items.SoupService.adjustFireOrDarkMultiplier(caster, baseDmgMult);
+		float damage = (float) Math.max(0.0, db.baseDamage * effectiveDmgMult);
 		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
 		int cap = DarkBlastMath.effectiveBlockCap(db.maxBlocksModified, cfg.fx.tempBlockCapPerCast);
 		CastBudget budget = budgetOverride != null ? budgetOverride : new CastBudget(cap);

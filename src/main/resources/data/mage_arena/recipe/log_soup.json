@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mage_arena:empty_soup_bowl",
+    "#minecraft:logs"
+  ],
+  "result": {
+    "id": "mage_arena:log_soup",
+    "count": 1
+  }
+}

@@ -1242,3 +1242,41 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Restored (10 files):** `Palette.java` (pure), `GeometryMath.java` (pure), `BlockOp.java`, `BuildBuffer.java`, `ProceduralBuilder.java`, `RoomPiece.java`, `ModularLayout.java`, `DeadForestTerraformer.java`, `PlacementScheduler.java`, and `ProceduralBuilderTest.java` (pure JUnit).
 - **Verified locally:** Python static audit passed (`0` errors: balanced delimiters, pure-Java classes free of `net.minecraft`, zero banned MC 26.4.1 APIs, all caller signatures matched across `FlagSiteGenerator`, `TestDungeonBuilder`, `MageCommands`, `MageArena`, `S05WorldGameTests` geometry bounds confirmed with sanctum `endZ = 36 <= 44`, arch `3,1,1,false` clear of entrance gate, `maxBlocksPerPlacementTick` verified in `MageArenaConfig.World`).
 - **Not executed locally:** Java compilation, JUnit/GameTests, and release jar packaging (no JDK 25 / Gradle in this container) — re-run GitHub Actions CI to verify.
+
+## S11 — Materials, Ore, Fruits, Soups & Crafted Tools (implemented, CI & human playtest pending)
+- **Checkpoint & S10 status (explicit):**
+  - **CHECKPOINT 2** (all-16-spells human playtest) is **deferred by the user**, NOT passed or human-accepted. `docs/SESSIONS_INDEX.md` was left untouched.
+  - **S10** is **NOT** marked human-accepted; CI status is pending verification in GitHub Actions (no local JDK/Gradle in this container).
+- **Spec:** `docs/sessions/S11-materials-items-tools.md`, `docs/spec/08-items-economy.md`, `docs/spec/02-core-systems.md` §2.3, `docs/spec/10-mobs.md`. (`docs/spec/12-quests-events.md` was intentionally not read.) S12 not started (no Arcane Altar block/GUI, armor tiers I–V, relics, NPC/vendors, Soup Pot, custom mobs, or future dungeons).
+- **Core modules added:**
+  - Pure rules (JUnit-isolated): `SpellOrbRules.java`, `FruitSchool.java`, `SoupRules.java`, `ToolRules.java`.
+  - Persistence: `PlayerSoupData.java` registered as `MageAttachments.SOUP_DATA` (persistent across relog/reload/restart; clears on death — no `copyOnDeath()`).
+  - Items & blocks: `S11Items.java` (29 items), `SpellOrbItem.java` (typed `DataComponentType<String>` `mage_arena:spell_orb_spell`), `FruitItem.java`, `FruitCropBlock.java` (7 slow-growing crops rejecting vanilla Bone Meal and fertilized with Mana Dust), `SoupItem.java`, `SoupService.java`, `S11ToolItems.java`, `ToolManager.java`, plus `MageBlocks.MAGIC_ORE` and all 7 crop blocks.
+  - Worldgen & drops: `BiomeModifications.addFeature` referencing `data/mage_arena/worldgen/placed_feature/magic_ore.json` (deepslate Y -64..0) and `magic_ore_biome_bonus.json` (tagged `#mage_arena:has_magic_ore_bonus`: `dark_forest`, `swamp`, `mangrove_swamp`, `mushroom_fields`, `lush_caves`, `deep_dark`); `LootTableEvents.MODIFY` adds a single Toad drop path from `minecraft:entities/frog`; `DungeonChestBlock` awards configurable `items.materials.dungeonChestManaDust`; `data/mage_arena/loot_table/blocks/magic_ore.json` drops Mana Dust directly with Fortune (Silk Touch drops Magic Ore).
+- **Integration hooks wired:**
+  - `BindingResourceAdapter` automatically resolves the newly registered `mage_arena:mana_dust` and `mage_arena:arcane_core`.
+  - `FireBallManager` and `DarkBlastManager` apply `SoupService.adjustFireOrDarkMultiplier` (Rock Soup `+10%/stack`, capped inside `damageMultiplierCap = 4.0`).
+  - `MageArena.onServerTick` applies `SoupService.adjustManaRegen` (Crystal Soup `+20%/stack`), ticks `SoupService.tickOneSecond` and `ToolManager.tick`, cancels fall damage via `ALLOW_DAMAGE` (Mushroom Soup), handles Frog Soup empty-hand tongue strike via `UseItemCallback` (reusing `StickyTongueSpell`), handles Excalibur/Walking Stick/Fungal Stick/Boinger via `AttackEntityCallback` (avoiding MC 26.4.1 `Item#hurtEnemy` signature drift and i-frame loss), and cleans up on respawn/dimension change/disconnect/server stop.
+  - `MissileManager` checks `ToolManager.interceptMagicMissile` so active Throwing Stones block eligible Magic Missiles without globally disabling the spell.
+- **Explicit design decisions & provisional choices:**
+  - **`magic_missile` fruit school:** Spec 02.3 lists 7 fruits without naming an arcane/force school; `magic_missile` is conservatively assigned to `STONEBUD` (earth/force) so all 16 spells map exactly once without inventing an 8th fruit.
+  - **Frog Balloon recipe (provisional):** Spec 08 names Frog Balloon without a 2-material pair; provisional shapeless recipe is `1 mage_arena:toad + 1 minecraft:string -> 1 mage_arena:frog_balloon`.
+  - **Empty Soup Bowl recipe (accessible bridge until S14 Soup Sweetie):** `1 minecraft:bowl + 1 #minecraft:planks -> 2 mage_arena:empty_soup_bowl`.
+  - **Arcane Core isolation:** Future-facing station recipe JSON lives at `data/mage_arena/arcane_altar_recipe/arcane_core.json` (4 Magic Ore + 8 Mana Dust + 1 Diamond -> 1 Arcane Core), NOT under `data/mage_arena/recipe/`, so standard crafting tables cannot bypass S12.
+  - **Spell Book recipe updated to spec 08:** `data/mage_arena/recipe/spell_book.json` replaced with shapeless `1 minecraft:book + 1 minecraft:paper + 1 mage_arena:mana_dust -> 1 mage_arena:spell_book`.
+- **Deferred integration points (documented, not stubbed):**
+  - S12: Arcane Altar block/GUI consuming `arcane_altar_recipe/arcane_core.json`.
+  - S14: Gnome trades & Soup Sweetie / Soup Pot + Gnome Mana Dust drops.
+  - S15: Shadow Wizard / Wisp Mana Dust drops & Frog Warrior Toad drops.
+  - S21: Mausoleum loot for `excalibur_broken_hilt` and `excalibur_blade` (obtainable via `/mage give` in dev builds meanwhile).
+- **Config tunables:** 69 new `items.*` keys registered in `ConfigManager.TUNABLES` and clamped in `ConfigValidator.sanitize` (100% parity). `VOICE_DEFAULTS_VERSION = 9` and `BALANCE_DEFAULTS_VERSION = 1` unchanged.
+- **Commands, assets, tests & docs:**
+  - OP dev-only `/mage give <item> [count]` and `/mage give spell_orb <book_spell>` added in `MageCommands` (literals only, no `StringArgumentType`).
+  - 29 item defs/models/16×16 RGBA PNG textures, Magic Ore blockstate/model/texture/loot/tags, 7 crop blockstates × 4 stages + loot, 22 recipes, 57 `en_us.json` keys (`ar_eg.json` untouched).
+  - Pure JUnit tests: `SpellOrbRulesTest`, `FruitProgressionTest`, `SoupRulesTest`, `ToolRulesTest`.
+  - GameTests: `S11ItemsToolsGameTests` (registered in `src/gametest/resources/fabric.mod.json`); updated `S04FireBallGameTests.spellBookRecipeIsShapedAndMatches` (new spec 08 recipe) and `S08SpellsGameTests.bindingServiceUnlocksAndUpgradesAtomicallyWithRollback` (real `mana_dust` enforcement).
+  - Checklist: `docs/checklists/S11.md`.
+- **Verification limits (honest):**
+  - *Verified locally:* Python static audit passed (`0` errors, `0` warnings across 31 Java files, 214 JSON files, 69/69 S11 config parity, 29/29 S11 items + Magic Ore + 7 crops, valid 16×16 RGBA PNGs, zero banned MC 26.4.1 APIs, pure-test isolation, `ar_eg.json` untouched, `VOICE_DEFAULTS_VERSION=9`, `BALANCE_DEFAULTS_VERSION=1`).
+  - *NOT executed locally (no JDK 25 / Gradle / display / `.git` remote in this container):* Java compilation (verify Fabric API `BiomeModifications`, `LootTableEvents`, `AttackEntityCallback`, `UseItemCallback`, and `BlockSoundSets.GRASS` in CI), JUnit/GameTest execution, release jar packaging, and SHA-256 verification.
+

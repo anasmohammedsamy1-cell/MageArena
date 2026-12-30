@@ -522,10 +522,19 @@ public class S08SpellsGameTests {
 				.learnedSpells().getOrDefault(ThunderboltSpell.ID, 0) == 1,
 				"Learned spell level must persist as 1 after unlock");
 
-		// Default inventory adapter refuses Level II upgrade while S11 Mana Dust is unregistered.
+		// Default inventory adapter now enforces real S11 Mana Dust & Arcane Core requirements.
 		player.getInventory().add(new ItemStack(TornPages.THUNDERBOLT, 2));
-		h.assertTrue(BindingService.bindFromInventory(player, ThunderboltSpell.ID) == BindingResult.RESOURCES_UNAVAILABLE,
-				"Level II upgrade must return RESOURCES_UNAVAILABLE until S11 registers mana_dust");
+		h.assertTrue(BindingService.bindFromInventory(player, ThunderboltSpell.ID) == BindingResult.INSUFFICIENT_MANA_DUST,
+				"Level II upgrade without real Mana Dust must return INSUFFICIENT_MANA_DUST after S11");
+		player.getInventory().add(new ItemStack(com.magearena.items.S11Items.MANA_DUST, 8));
+		h.assertTrue(BindingService.bindFromInventory(player, ThunderboltSpell.ID) == BindingResult.SUCCESS,
+				"Level II upgrade with 2 pages + 8 real Mana Dust must succeed");
+		h.assertTrue(player.getAttachedOrCreate(MageAttachments.PLAYER_DATA)
+				.learnedSpells().getOrDefault(ThunderboltSpell.ID, 0) == 2,
+				"Learned spell level must persist as 2 after real-inventory Level II upgrade");
+		// Reset back to Level I for the rollback and mock-adapter checks below.
+		player.setAttached(MageAttachments.PLAYER_DATA,
+				player.getAttachedOrCreate(MageAttachments.PLAYER_DATA).withSpellLevel(ThunderboltSpell.ID, 1));
 
 		// Rollback check: failing Mana Dust consumption refunds pages cleanly.
 		MockAdapter failingDust = new MockAdapter(2, 8, 0, true, false);

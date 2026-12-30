@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mage_arena:toad",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "mage_arena:frog_balloon",
+    "count": 1
+  }
+}

@@ -93,6 +93,10 @@ public class DungeonChestBlock extends Block {
 		}
 		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.EXPERIENCE_BOTTLE, 8 + flagIdx * 2));
 		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.AMETHYST_SHARD, 6));
+		int manaDustBonus = Math.max(0, com.magearena.config.ConfigManager.get().items.materials.dungeonChestManaDust);
+		if (manaDustBonus > 0) {
+			giveOrDrop(serverLevel, serverPlayer, new ItemStack(com.magearena.items.S11Items.MANA_DUST, manaDustBonus));
+		}
 		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.FIRE_CHARGE, 4));
 		giveOrDrop(serverLevel, serverPlayer, new ItemStack(Items.BLAZE_POWDER, 6));
 

@@ -333,6 +333,7 @@ public final class FireBallManager {
 		double radius = Math.min(10.0, com.magearena.spell.fusion.FusionMath.scaledArea(
 				baseRadius, fb.glassRadiusLevel1, spellLevel, safeOrbitArea, rootCfg.fusion, rootCfg.spells.levels));
 		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FireBallSpell.ID, spellLevel, rootCfg);
+		dmgMult = com.magearena.items.SoupService.adjustFireOrDarkMultiplier(caster, dmgMult);
 		double fullDamage = FireBallMath.directDamage(fb.directDamage, dmgMult, rootCfg.combat.damageMultiplierCap);
 		int burnTicks = Math.max(0, fb.burnSeconds) * 20;
 		boolean mobGriefing = level.getGameRules().get(GameRules.MOB_GRIEFING);

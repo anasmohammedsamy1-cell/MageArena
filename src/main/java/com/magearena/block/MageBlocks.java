@@ -8,12 +8,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import com.magearena.items.FruitSchool;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * Registers S05 dungeon blocks and their matching BlockItems using mandatory MC 26.4.1 {@code .setId(...)}.
+ * Registers dungeon blocks and S11 blocks/crops with mandatory MC 26.4.1 {@code .setId(...)}.
  */
 public final class MageBlocks {
 	public static final Identifier FLAG_ALTAR_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "flag_altar");
@@ -46,7 +49,66 @@ public final class MageBlocks {
 			.lightLevel(state -> 7));
 	public static final Item TALKING_MIRROR_ITEM = new BlockItem(TALKING_MIRROR, new Item.Properties().setId(TALKING_MIRROR_ITEM_KEY));
 
+	// S11 Magic Ore (deepslate + biome-specific bonus veins; drops Mana Dust directly with Fortune).
+	public static final Identifier MAGIC_ORE_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "magic_ore");
+	public static final ResourceKey<Block> MAGIC_ORE_KEY = ResourceKey.create(Registries.BLOCK, MAGIC_ORE_ID);
+	public static final ResourceKey<Item> MAGIC_ORE_ITEM_KEY = ResourceKey.create(Registries.ITEM, MAGIC_ORE_ID);
+	public static final Block MAGIC_ORE = new Block(BlockBehaviour.Properties.of()
+			.setId(MAGIC_ORE_KEY)
+			.strength(4.5F, 4.5F)
+			.requiresCorrectToolForDrops()
+			.sound(BlockSoundSets.DEEPSLATE)
+			.lightLevel(state -> 5));
+	public static final Item MAGIC_ORE_ITEM = new BlockItem(MAGIC_ORE, new Item.Properties().setId(MAGIC_ORE_ITEM_KEY));
+
+	// S11 Spell Essence Fruit crops (slow growth; Mana Dust fertilizes; Bone Meal rejected).
+	public static final Identifier EMBER_BERRY_CROP_ID = id("ember_berry_crop");
+	public static final Identifier FROSTBLOOM_CROP_ID = id("frostbloom_crop");
+	public static final Identifier VOIDCAP_CROP_ID = id("voidcap_crop");
+	public static final Identifier STORMLEAF_CROP_ID = id("stormleaf_crop");
+	public static final Identifier DAWNPETAL_CROP_ID = id("dawnpetal_crop");
+	public static final Identifier STONEBUD_CROP_ID = id("stonebud_crop");
+	public static final Identifier WILDROOT_CROP_ID = id("wildroot_crop");
+
+	public static final Block EMBER_BERRY_CROP = fruitCrop(EMBER_BERRY_CROP_ID, FruitSchool.EMBER_BERRY);
+	public static final Block FROSTBLOOM_CROP = fruitCrop(FROSTBLOOM_CROP_ID, FruitSchool.FROSTBLOOM);
+	public static final Block VOIDCAP_CROP = fruitCrop(VOIDCAP_CROP_ID, FruitSchool.VOIDCAP);
+	public static final Block STORMLEAF_CROP = fruitCrop(STORMLEAF_CROP_ID, FruitSchool.STORMLEAF);
+	public static final Block DAWNPETAL_CROP = fruitCrop(DAWNPETAL_CROP_ID, FruitSchool.DAWNPETAL);
+	public static final Block STONEBUD_CROP = fruitCrop(STONEBUD_CROP_ID, FruitSchool.STONEBUD);
+	public static final Block WILDROOT_CROP = fruitCrop(WILDROOT_CROP_ID, FruitSchool.WILDROOT);
+
+	private static final Map<FruitSchool, Block> FRUIT_CROPS = new EnumMap<>(FruitSchool.class);
+
+	static {
+		FRUIT_CROPS.put(FruitSchool.EMBER_BERRY, EMBER_BERRY_CROP);
+		FRUIT_CROPS.put(FruitSchool.FROSTBLOOM, FROSTBLOOM_CROP);
+		FRUIT_CROPS.put(FruitSchool.VOIDCAP, VOIDCAP_CROP);
+		FRUIT_CROPS.put(FruitSchool.STORMLEAF, STORMLEAF_CROP);
+		FRUIT_CROPS.put(FruitSchool.DAWNPETAL, DAWNPETAL_CROP);
+		FRUIT_CROPS.put(FruitSchool.STONEBUD, STONEBUD_CROP);
+		FRUIT_CROPS.put(FruitSchool.WILDROOT, WILDROOT_CROP);
+	}
+
 	private MageBlocks() {
+	}
+
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MageArena.MOD_ID, path);
+	}
+
+	private static Block fruitCrop(Identifier blockId, FruitSchool school) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, blockId);
+		return new FruitCropBlock(school, BlockBehaviour.Properties.of()
+				.setId(key)
+				.noCollision()
+				.instabreak()
+				.randomTicks()
+				.sound(BlockSoundSets.GRASS));
+	}
+
+	public static Block fruitCropFor(FruitSchool school) {
+		return FRUIT_CROPS.get(school);
 	}
 
 	public static void register() {
@@ -56,5 +118,14 @@ public final class MageBlocks {
 		Registry.register(BuiltInRegistries.ITEM, DUNGEON_CHEST_ID, DUNGEON_CHEST_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, TALKING_MIRROR_ID, TALKING_MIRROR);
 		Registry.register(BuiltInRegistries.ITEM, TALKING_MIRROR_ID, TALKING_MIRROR_ITEM);
+		Registry.register(BuiltInRegistries.BLOCK, MAGIC_ORE_ID, MAGIC_ORE);
+		Registry.register(BuiltInRegistries.ITEM, MAGIC_ORE_ID, MAGIC_ORE_ITEM);
+		Registry.register(BuiltInRegistries.BLOCK, EMBER_BERRY_CROP_ID, EMBER_BERRY_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, FROSTBLOOM_CROP_ID, FROSTBLOOM_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, VOIDCAP_CROP_ID, VOIDCAP_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, STORMLEAF_CROP_ID, STORMLEAF_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, DAWNPETAL_CROP_ID, DAWNPETAL_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, STONEBUD_CROP_ID, STONEBUD_CROP);
+		Registry.register(BuiltInRegistries.BLOCK, WILDROOT_CROP_ID, WILDROOT_CROP);
 	}
 }

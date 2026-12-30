@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bowl",
+    "#minecraft:planks"
+  ],
+  "result": {
+    "id": "mage_arena:empty_soup_bowl",
+    "count": 2
+  }
+}

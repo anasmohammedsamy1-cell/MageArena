@@ -148,6 +148,10 @@ public final class MissileManager {
 				it.remove(); // a wall stops the missile; it just dissipates (Throwing Stone blocks the same way later)
 				continue;
 			}
+			if (com.magearena.items.ToolManager.interceptMagicMissile(level, pos, b.caster)) {
+				it.remove();
+				continue;
+			}
 			if (target != null && target.isAlive() && target.getBoundingBox().inflate(mm.hitMargin).contains(pos)) {
 				hit(level, caster, target, m.damage, pos, b.spellLevel);
 				it.remove();

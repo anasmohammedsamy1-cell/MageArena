@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#minecraft:logs",
+    "#minecraft:logs"
+  ],
+  "result": {
+    "id": "mage_arena:walking_stick",
+    "count": 1
+  }
+}

@@ -1,16 +1,11 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    " A ",
-    "PPP",
-    "LLL"
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:paper",
+    "mage_arena:mana_dust"
   ],
-  "key": {
-    "A": "minecraft:amethyst_shard",
-    "P": "minecraft:paper",
-    "L": "minecraft:leather"
-  },
   "result": {
     "id": "mage_arena:spell_book",
     "count": 1

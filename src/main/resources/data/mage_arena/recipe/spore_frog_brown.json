@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:brown_mushroom",
+    "mage_arena:toad"
+  ],
+  "result": {
+    "id": "mage_arena:spore_frog",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "mage_arena:block/ember_berry_crop_stage3"
+  }
+}

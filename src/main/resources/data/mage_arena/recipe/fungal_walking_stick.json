@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:red_mushroom",
+    "#minecraft:logs"
+  ],
+  "result": {
+    "id": "mage_arena:fungal_walking_stick",
+    "count": 1
+  }
+}

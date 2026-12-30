@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mage_arena:excalibur_broken_hilt",
+    "mage_arena:excalibur_blade"
+  ],
+  "result": {
+    "id": "mage_arena:excalibur",
+    "count": 1
+  }
+}

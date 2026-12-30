@@ -849,6 +849,148 @@ public final class ConfigManager {
 				defaults.world.dungeonDetectRadius, () -> get().world.dungeonDetectRadius);
 		TUNABLES.register("world.bossDefaultHpMultiplier", "Global multiplier for dungeon boss max HP",
 				defaults.world.bossDefaultHpMultiplier, () -> get().world.bossDefaultHpMultiplier);
+
+		TUNABLES.register("items.materials.magicOreMinDust", "Minimum Mana Dust dropped per Magic Ore",
+				defaults.items.materials.magicOreMinDust, () -> get().items.materials.magicOreMinDust);
+		TUNABLES.register("items.materials.magicOreMaxDust", "Maximum Mana Dust dropped per Magic Ore",
+				defaults.items.materials.magicOreMaxDust, () -> get().items.materials.magicOreMaxDust);
+		TUNABLES.register("items.materials.dungeonChestManaDust", "Bonus Mana Dust in Dungeon Chest claims",
+				defaults.items.materials.dungeonChestManaDust, () -> get().items.materials.dungeonChestManaDust);
+		TUNABLES.register("items.materials.frogToadDropChance", "Chance a vanilla frog drops a Toad (0..1)",
+				defaults.items.materials.frogToadDropChance, () -> get().items.materials.frogToadDropChance);
+		TUNABLES.register("items.materials.magicOreVeinSize", "Deepslate Magic Ore vein size",
+				defaults.items.materials.magicOreVeinSize, () -> get().items.materials.magicOreVeinSize);
+		TUNABLES.register("items.materials.magicOreVeinsPerChunk", "Deepslate Magic Ore attempts per chunk",
+				defaults.items.materials.magicOreVeinsPerChunk, () -> get().items.materials.magicOreVeinsPerChunk);
+		TUNABLES.register("items.materials.magicOreBiomeBonusVeins", "Biome-specific bonus Magic Ore attempts per chunk",
+				defaults.items.materials.magicOreBiomeBonusVeins, () -> get().items.materials.magicOreBiomeBonusVeins);
+		TUNABLES.register("items.materials.magicOreMinY", "Magic Ore minimum worldgen Y",
+				defaults.items.materials.magicOreMinY, () -> get().items.materials.magicOreMinY);
+		TUNABLES.register("items.materials.magicOreMaxY", "Magic Ore maximum worldgen Y",
+				defaults.items.materials.magicOreMaxY, () -> get().items.materials.magicOreMaxY);
+
+		TUNABLES.register("items.fruits.costLevel2", "Matching Spell Essence Fruit for Level I->II",
+				defaults.items.fruits.costLevel2, () -> get().items.fruits.costLevel2);
+		TUNABLES.register("items.fruits.costLevel3", "Matching Spell Essence Fruit for Level II->III",
+				defaults.items.fruits.costLevel3, () -> get().items.fruits.costLevel3);
+		TUNABLES.register("items.fruits.cropGrowthChance", "Unfertilized fruit crop growth chance per random tick",
+				defaults.items.fruits.cropGrowthChance, () -> get().items.fruits.cropGrowthChance);
+		TUNABLES.register("items.fruits.manaDustGrowthSteps", "Growth stages gained per Mana Dust fertilization",
+				defaults.items.fruits.manaDustGrowthSteps, () -> get().items.fruits.manaDustGrowthSteps);
+		TUNABLES.register("items.fruits.manaDustPerFertilize", "Mana Dust consumed per crop fertilization",
+				defaults.items.fruits.manaDustPerFertilize, () -> get().items.fruits.manaDustPerFertilize);
+		TUNABLES.register("items.fruits.eatCooldownTicks", "Fruit eating cooldown ticks",
+				defaults.items.fruits.eatCooldownTicks, () -> get().items.fruits.eatCooldownTicks);
+
+		TUNABLES.register("items.soups.durationSeconds", "Soup buff duration in seconds (600..900)",
+				defaults.items.soups.durationSeconds, () -> get().items.soups.durationSeconds);
+		TUNABLES.register("items.soups.maxStacks", "Max stacks per soup type (cap 3)",
+				defaults.items.soups.maxStacks, () -> get().items.soups.maxStacks);
+		TUNABLES.register("items.soups.logSoupHealthPerStack", "Log Soup extra max HP per stack",
+				defaults.items.soups.logSoupHealthPerStack, () -> get().items.soups.logSoupHealthPerStack);
+		TUNABLES.register("items.soups.rockSoupDamageBonusPerStack", "Rock Soup Fire Ball & Dark Blast bonus per stack",
+				defaults.items.soups.rockSoupDamageBonusPerStack, () -> get().items.soups.rockSoupDamageBonusPerStack);
+		TUNABLES.register("items.soups.crystalSoupRegenBonusPerStack", "Crystal Soup mana regen bonus per stack",
+				defaults.items.soups.crystalSoupRegenBonusPerStack, () -> get().items.soups.crystalSoupRegenBonusPerStack);
+		TUNABLES.register("items.soups.crystalSoupSpeedAmplifier", "Crystal Soup Speed effect amplifier",
+				defaults.items.soups.crystalSoupSpeedAmplifier, () -> get().items.soups.crystalSoupSpeedAmplifier);
+		TUNABLES.register("items.soups.mushroomSoupJumpAmplifier", "Mushroom Soup Jump Boost amplifier",
+				defaults.items.soups.mushroomSoupJumpAmplifier, () -> get().items.soups.mushroomSoupJumpAmplifier);
+		TUNABLES.register("items.soups.frogSoupRange", "Frog Soup empty-hand tongue strike range (blocks)",
+				defaults.items.soups.frogSoupRange, () -> get().items.soups.frogSoupRange);
+		TUNABLES.register("items.soups.frogSoupCooldownSeconds", "Frog Soup empty-hand tongue strike cooldown (s)",
+				defaults.items.soups.frogSoupCooldownSeconds, () -> get().items.soups.frogSoupCooldownSeconds);
+
+		TUNABLES.register("items.tools.excaliburAttackDamage", "Excalibur melee bonus damage (below diamond)",
+				defaults.items.tools.excaliburAttackDamage, () -> get().items.tools.excaliburAttackDamage);
+		TUNABLES.register("items.tools.excaliburDurability", "Excalibur durability (below diamond)",
+				defaults.items.tools.excaliburDurability, () -> get().items.tools.excaliburDurability);
+		TUNABLES.register("items.tools.excaliburUndeadBonus", "Excalibur bonus damage against undead",
+				defaults.items.tools.excaliburUndeadBonus, () -> get().items.tools.excaliburUndeadBonus);
+		TUNABLES.register("items.tools.walkingStickDurability", "Walking Stick durability",
+				defaults.items.tools.walkingStickDurability, () -> get().items.tools.walkingStickDurability);
+		TUNABLES.register("items.tools.walkingStickSpeedBonus", "Walking Stick movement speed bonus",
+				defaults.items.tools.walkingStickSpeedBonus, () -> get().items.tools.walkingStickSpeedBonus);
+		TUNABLES.register("items.tools.walkingStickAttackDamage", "Walking Stick melee bonus damage",
+				defaults.items.tools.walkingStickAttackDamage, () -> get().items.tools.walkingStickAttackDamage);
+		TUNABLES.register("items.tools.fungalStickDurability", "Fungal Walking Stick durability",
+				defaults.items.tools.fungalStickDurability, () -> get().items.tools.fungalStickDurability);
+		TUNABLES.register("items.tools.fungalStickSpeedBonus", "Fungal Walking Stick movement speed bonus",
+				defaults.items.tools.fungalStickSpeedBonus, () -> get().items.tools.fungalStickSpeedBonus);
+		TUNABLES.register("items.tools.fungalStickAttackDamage", "Fungal Walking Stick melee bonus damage",
+				defaults.items.tools.fungalStickAttackDamage, () -> get().items.tools.fungalStickAttackDamage);
+		TUNABLES.register("items.tools.fungalStickSlowTicks", "Fungal Walking Stick spore slow duration (ticks)",
+				defaults.items.tools.fungalStickSlowTicks, () -> get().items.tools.fungalStickSlowTicks);
+		TUNABLES.register("items.tools.boingerDurability", "Boinger durability",
+				defaults.items.tools.boingerDurability, () -> get().items.tools.boingerDurability);
+		TUNABLES.register("items.tools.boingerKnockback", "Boinger horizontal knockback strength",
+				defaults.items.tools.boingerKnockback, () -> get().items.tools.boingerKnockback);
+		TUNABLES.register("items.tools.boingerUpwardBoost", "Boinger vertical launch velocity",
+				defaults.items.tools.boingerUpwardBoost, () -> get().items.tools.boingerUpwardBoost);
+		TUNABLES.register("items.tools.boingerCooldownSeconds", "Boinger cooldown (s)",
+				defaults.items.tools.boingerCooldownSeconds, () -> get().items.tools.boingerCooldownSeconds);
+		TUNABLES.register("items.tools.rayOfShrinkDurability", "Ray of Shrink durability",
+				defaults.items.tools.rayOfShrinkDurability, () -> get().items.tools.rayOfShrinkDurability);
+		TUNABLES.register("items.tools.rayOfShrinkRange", "Ray of Shrink range (blocks)",
+				defaults.items.tools.rayOfShrinkRange, () -> get().items.tools.rayOfShrinkRange);
+		TUNABLES.register("items.tools.rayOfShrinkScale", "Ray of Shrink target scale multiplier",
+				defaults.items.tools.rayOfShrinkScale, () -> get().items.tools.rayOfShrinkScale);
+		TUNABLES.register("items.tools.rayOfShrinkDurationSeconds", "Ray of Shrink duration (s)",
+				defaults.items.tools.rayOfShrinkDurationSeconds, () -> get().items.tools.rayOfShrinkDurationSeconds);
+		TUNABLES.register("items.tools.rayOfShrinkCooldownSeconds", "Ray of Shrink cooldown (s)",
+				defaults.items.tools.rayOfShrinkCooldownSeconds, () -> get().items.tools.rayOfShrinkCooldownSeconds);
+		TUNABLES.register("items.tools.levitatorDurability", "Levitator durability",
+				defaults.items.tools.levitatorDurability, () -> get().items.tools.levitatorDurability);
+		TUNABLES.register("items.tools.levitatorRange", "Levitator range cap (blocks)",
+				defaults.items.tools.levitatorRange, () -> get().items.tools.levitatorRange);
+		TUNABLES.register("items.tools.levitatorDurationSeconds", "Levitator duration (s)",
+				defaults.items.tools.levitatorDurationSeconds, () -> get().items.tools.levitatorDurationSeconds);
+		TUNABLES.register("items.tools.levitatorAmplifier", "Levitator effect amplifier",
+				defaults.items.tools.levitatorAmplifier, () -> get().items.tools.levitatorAmplifier);
+		TUNABLES.register("items.tools.levitatorCooldownSeconds", "Levitator cooldown (s)",
+				defaults.items.tools.levitatorCooldownSeconds, () -> get().items.tools.levitatorCooldownSeconds);
+		TUNABLES.register("items.tools.throwingStoneRange", "Throwing Stone max range (blocks)",
+				defaults.items.tools.throwingStoneRange, () -> get().items.tools.throwingStoneRange);
+		TUNABLES.register("items.tools.throwingStoneSpeed", "Throwing Stone speed (blocks/tick)",
+				defaults.items.tools.throwingStoneSpeed, () -> get().items.tools.throwingStoneSpeed);
+		TUNABLES.register("items.tools.throwingStoneInterceptRadius", "Throwing Stone Magic Missile intercept radius",
+				defaults.items.tools.throwingStoneInterceptRadius, () -> get().items.tools.throwingStoneInterceptRadius);
+		TUNABLES.register("items.tools.throwingStoneDamage", "Throwing Stone impact damage",
+				defaults.items.tools.throwingStoneDamage, () -> get().items.tools.throwingStoneDamage);
+		TUNABLES.register("items.tools.throwingStoneLifetimeTicks", "Throwing Stone max lifetime (ticks)",
+				defaults.items.tools.throwingStoneLifetimeTicks, () -> get().items.tools.throwingStoneLifetimeTicks);
+		TUNABLES.register("items.tools.throwingStoneCooldownSeconds", "Throwing Stone cooldown (s)",
+				defaults.items.tools.throwingStoneCooldownSeconds, () -> get().items.tools.throwingStoneCooldownSeconds);
+		TUNABLES.register("items.tools.brambleSpikesDurationSeconds", "Bramble Spikes duration (s)",
+				defaults.items.tools.brambleSpikesDurationSeconds, () -> get().items.tools.brambleSpikesDurationSeconds);
+		TUNABLES.register("items.tools.brambleSpikesRadius", "Bramble Spikes hazard radius (blocks)",
+				defaults.items.tools.brambleSpikesRadius, () -> get().items.tools.brambleSpikesRadius);
+		TUNABLES.register("items.tools.brambleSpikesDamage", "Bramble Spikes damage per pulse",
+				defaults.items.tools.brambleSpikesDamage, () -> get().items.tools.brambleSpikesDamage);
+		TUNABLES.register("items.tools.brambleSpikesDamageIntervalTicks", "Bramble Spikes pulse interval (ticks)",
+				defaults.items.tools.brambleSpikesDamageIntervalTicks, () -> get().items.tools.brambleSpikesDamageIntervalTicks);
+		TUNABLES.register("items.tools.brambleSpikesSlowTicks", "Bramble Spikes slowness ticks",
+				defaults.items.tools.brambleSpikesSlowTicks, () -> get().items.tools.brambleSpikesSlowTicks);
+		TUNABLES.register("items.tools.maxActiveBrambles", "Max active Bramble Spikes hazards server-wide",
+				defaults.items.tools.maxActiveBrambles, () -> get().items.tools.maxActiveBrambles);
+		TUNABLES.register("items.tools.sporeFrogRadius", "Spore Frog smoke cloud radius (blocks)",
+				defaults.items.tools.sporeFrogRadius, () -> get().items.tools.sporeFrogRadius);
+		TUNABLES.register("items.tools.sporeFrogDurationSeconds", "Spore Frog smoke cloud duration (s)",
+				defaults.items.tools.sporeFrogDurationSeconds, () -> get().items.tools.sporeFrogDurationSeconds);
+		TUNABLES.register("items.tools.sporeFrogBlindSeconds", "Spore Frog Blindness duration (s)",
+				defaults.items.tools.sporeFrogBlindSeconds, () -> get().items.tools.sporeFrogBlindSeconds);
+		TUNABLES.register("items.tools.sporeFrogNauseaSeconds", "Spore Frog Nausea duration (s)",
+				defaults.items.tools.sporeFrogNauseaSeconds, () -> get().items.tools.sporeFrogNauseaSeconds);
+		TUNABLES.register("items.tools.sporeFrogParticleBudget", "Spore Frog max particles per burst",
+				defaults.items.tools.sporeFrogParticleBudget, () -> get().items.tools.sporeFrogParticleBudget);
+		TUNABLES.register("items.tools.frogBalloonDurability", "Frog Balloon durability",
+				defaults.items.tools.frogBalloonDurability, () -> get().items.tools.frogBalloonDurability);
+		TUNABLES.register("items.tools.frogBalloonUpwardVelocity", "Frog Balloon capped upward launch velocity",
+				defaults.items.tools.frogBalloonUpwardVelocity, () -> get().items.tools.frogBalloonUpwardVelocity);
+		TUNABLES.register("items.tools.frogBalloonSlowFallSeconds", "Frog Balloon Slow Falling glide duration (s)",
+				defaults.items.tools.frogBalloonSlowFallSeconds, () -> get().items.tools.frogBalloonSlowFallSeconds);
+		TUNABLES.register("items.tools.frogBalloonCooldownSeconds", "Frog Balloon cooldown (s)",
+				defaults.items.tools.frogBalloonCooldownSeconds, () -> get().items.tools.frogBalloonCooldownSeconds);
 	}
 
 	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {

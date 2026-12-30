@@ -25,6 +25,7 @@ public final class MageArenaConfig {
 	public Binding binding = new Binding();
 	public World world = new World();
 	public Fusion fusion = new Fusion();
+	public Items items = new Items();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
 	public static final class World {
@@ -894,5 +895,134 @@ public final class MageArenaConfig {
 		m.put("doom", new SpellKeyword("doom", 0.16, 0.6));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
 		return m;
+	}
+
+	/** S11 materials, Spell Essence Fruits, soups, and crafted tools tunables (spec 02.3, 08, 10). */
+	public static final class Items {
+		public Materials materials = new Materials();
+		public Fruits fruits = new Fruits();
+		public Soups soups = new Soups();
+		public Tools tools = new Tools();
+	}
+
+	public static final class Materials {
+		/** Base Mana Dust dropped by Magic Ore (Fortune adds bonus via loot table). */
+		public int magicOreMinDust = 1;
+		public int magicOreMaxDust = 3;
+		/** Mana Dust bonus added to Dungeon Chest vault claims. */
+		public int dungeonChestManaDust = 8;
+		/** Chance (0..1) a vanilla frog drops a Toad (spec 08/10). */
+		public double frogToadDropChance = 0.5;
+		/** Deepslate ore worldgen vein size and attempts per chunk (conservative defaults). */
+		public int magicOreVeinSize = 5;
+		public int magicOreVeinsPerChunk = 3;
+		/** Biome-specific bonus ore attempts per chunk in magical/dark/mountain/swamp biomes. */
+		public int magicOreBiomeBonusVeins = 2;
+		/** Vertical generation range for deepslate Magic Ore. */
+		public int magicOreMinY = -64;
+		public int magicOreMaxY = 0;
+	}
+
+	public static final class Fruits {
+		/** Matching Spell Essence Fruit required to upgrade Level I -> II (spec 02.3: 3). */
+		public int costLevel2 = 3;
+		/** Matching Spell Essence Fruit required to upgrade Level II -> III (spec 02.3: 6). */
+		public int costLevel3 = 6;
+		/** Slow crop growth chance (0..1) per random tick when unfertilized. */
+		public double cropGrowthChance = 0.08;
+		/** Extra growth stages gained when applying Mana Dust fertilizer (1..3). */
+		public int manaDustGrowthSteps = 2;
+		/** Mana Dust consumed per crop fertilization action. */
+		public int manaDustPerFertilize = 1;
+		/** Cooldown ticks after eating a fruit to prevent double-consumption. */
+		public int eatCooldownTicks = 10;
+	}
+
+	public static final class Soups {
+		/** Default soup buff duration in seconds (spec 08: 10-15 min = 600-900 s). */
+		public int durationSeconds = 720;
+		/** Hard stack cap per soup type (spec 08: max 3). */
+		public int maxStacks = 3;
+		/** Log Soup extra max HP per stack (spec 08: +2 hearts = +4 HP). */
+		public double logSoupHealthPerStack = 4.0;
+		/** Rock Soup bonus multiplier added per stack to Fire Ball and Dark Blast (spec 08: +10%). */
+		public double rockSoupDamageBonusPerStack = 0.10;
+		/** Crystal Soup mana regen bonus multiplier per stack (spec 08: +20%). */
+		public double crystalSoupRegenBonusPerStack = 0.20;
+		/** Crystal Soup Speed effect amplifier (0 = Speed I). */
+		public int crystalSoupSpeedAmplifier = 0;
+		/** Mushroom Soup Jump Boost amplifier (0 = Jump Boost I, 1 = Jump Boost II). */
+		public int mushroomSoupJumpAmplifier = 0;
+		/** Frog Soup empty-hand tongue strike range in blocks (spec 08: 8). */
+		public double frogSoupRange = 8.0;
+		/** Frog Soup empty-hand tongue strike cooldown in seconds (spec 08: 15). */
+		public double frogSoupCooldownSeconds = 15.0;
+	}
+
+	public static final class Tools {
+		/** Excalibur stats (strictly below diamond sword 7 dmg / 1561 durability). */
+		public double excaliburAttackDamage = 6.0;
+		public int excaliburDurability = 750;
+		public double excaliburUndeadBonus = 2.0;
+
+		/** Walking Stick movement & melee bonus. */
+		public int walkingStickDurability = 220;
+		public double walkingStickSpeedBonus = 0.08;
+		public double walkingStickAttackDamage = 3.0;
+
+		/** Fungal Walking Stick variant (speed + mild spore knockback/slow). */
+		public int fungalStickDurability = 260;
+		public double fungalStickSpeedBonus = 0.10;
+		public double fungalStickAttackDamage = 3.5;
+		public int fungalStickSlowTicks = 50;
+
+		/** Boinger bounce/knockback tool. */
+		public int boingerDurability = 180;
+		public double boingerKnockback = 1.65;
+		public double boingerUpwardBoost = 0.55;
+		public double boingerCooldownSeconds = 1.5;
+
+		/** Ray of Shrink (reversible Attributes.SCALE effect). */
+		public int rayOfShrinkDurability = 120;
+		public double rayOfShrinkRange = 14.0;
+		public double rayOfShrinkScale = 0.5;
+		public int rayOfShrinkDurationSeconds = 12;
+		public double rayOfShrinkCooldownSeconds = 8.0;
+
+		/** Levitator (range-capped temporary levitation beam). */
+		public int levitatorDurability = 120;
+		public double levitatorRange = 14.0;
+		public int levitatorDurationSeconds = 5;
+		public int levitatorAmplifier = 0;
+		public double levitatorCooldownSeconds = 7.0;
+
+		/** Throwing Stone (projectile intercept / shield blocking eligible Magic Missiles). */
+		public double throwingStoneRange = 16.0;
+		public double throwingStoneSpeed = 1.4;
+		public double throwingStoneInterceptRadius = 1.75;
+		public double throwingStoneDamage = 3.0;
+		public int throwingStoneLifetimeTicks = 40;
+		public double throwingStoneCooldownSeconds = 1.0;
+
+		/** Bramble Spikes deployable hazard (~2 min = 120 s). */
+		public int brambleSpikesDurationSeconds = 120;
+		public double brambleSpikesRadius = 2.0;
+		public double brambleSpikesDamage = 2.0;
+		public int brambleSpikesDamageIntervalTicks = 20;
+		public int brambleSpikesSlowTicks = 30;
+		public int maxActiveBrambles = 24;
+
+		/** Spore Frog smoke bomb. */
+		public double sporeFrogRadius = 4.5;
+		public int sporeFrogDurationSeconds = 6;
+		public int sporeFrogBlindSeconds = 4;
+		public int sporeFrogNauseaSeconds = 5;
+		public int sporeFrogParticleBudget = 40;
+
+		/** Frog Balloon (safe capped upward float / glide; no infinite flight). */
+		public int frogBalloonDurability = 100;
+		public double frogBalloonUpwardVelocity = 0.65;
+		public int frogBalloonSlowFallSeconds = 10;
+		public double frogBalloonCooldownSeconds = 6.0;
 	}
 }

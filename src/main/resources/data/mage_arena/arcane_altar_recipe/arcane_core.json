@@ -1,0 +1,21 @@
+{
+  "type": "mage_arena:arcane_altar",
+  "ingredients": [
+    {
+      "id": "mage_arena:magic_ore",
+      "count": 4
+    },
+    {
+      "id": "mage_arena:mana_dust",
+      "count": 8
+    },
+    {
+      "id": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mage_arena:arcane_core",
+    "count": 1
+  }
+}

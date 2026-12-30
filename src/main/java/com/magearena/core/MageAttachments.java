@@ -14,11 +14,17 @@ public final class MageAttachments {
 					.persistent(PlayerMageData.CODEC)
 					.copyOnDeath());
 
+	public static final AttachmentType<PlayerSoupData> SOUP_DATA = AttachmentRegistry.create(
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "soup_data"),
+			builder -> builder
+					.initializer(() -> PlayerSoupData.EMPTY)
+					.persistent(PlayerSoupData.CODEC));
+
 	private MageAttachments() {
 	}
 
 	/** Forces class initialization so the attachment is registered before any player loads. */
 	public static void register() {
-		MageArena.LOGGER.debug("Registered attachment {}", PLAYER_DATA);
+		MageArena.LOGGER.debug("Registered attachments {}, {}", PLAYER_DATA, SOUP_DATA);
 	}
 }

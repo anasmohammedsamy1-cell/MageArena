@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cobblestone",
+    "minecraft:red_mushroom"
+  ],
+  "result": {
+    "id": "mage_arena:boinger",
+    "count": 1
+  }
+}

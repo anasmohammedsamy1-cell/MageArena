@@ -362,13 +362,11 @@ public class S04FireBallGameTests {
 				.getResourceAsStream("data/mage_arena/recipe/spell_book.json")) {
 			h.assertTrue(in != null, "spell_book.json recipe must exist on classpath");
 			String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-			h.assertTrue(json.contains("\"minecraft:crafting_shaped\""), "recipe must be crafting_shaped");
-			h.assertTrue(json.contains("\" A \""), "row 1 must be ' A '");
-			h.assertTrue(json.contains("\"PPP\""), "row 2 must be 'PPP'");
-			h.assertTrue(json.contains("\"LLL\""), "row 3 must be 'LLL'");
-			h.assertTrue(json.contains("\"minecraft:amethyst_shard\""), "key A must be amethyst_shard");
-			h.assertTrue(json.contains("\"minecraft:paper\""), "key P must be paper");
-			h.assertTrue(json.contains("\"minecraft:leather\""), "key L must be leather");
+			h.assertTrue(json.contains("\"minecraft:crafting_shapeless\""), "S11 spec 08 recipe must be crafting_shapeless");
+			h.assertTrue(json.contains("\"minecraft:book\""), "recipe must require minecraft:book");
+			h.assertTrue(json.contains("\"minecraft:paper\""), "recipe must require minecraft:paper");
+			h.assertTrue(json.contains("\"mage_arena:mana_dust\""), "recipe must require mage_arena:mana_dust");
+			h.assertTrue(!json.contains("\"minecraft:amethyst_shard\""), "S11 recipe must no longer use amethyst_shard");
 			h.assertTrue(json.contains("\"mage_arena:spell_book\""), "result must be mage_arena:spell_book");
 		} catch (java.io.IOException e) {
 			h.fail("failed reading spell_book.json: " + e.getMessage());

@@ -261,6 +261,21 @@ public final class ConfigValidator {
 		if (c.spells.rock == null) {
 			c.spells.rock = new MageArenaConfig.Rock();
 		}
+		if (c.items == null) {
+			c.items = new MageArenaConfig.Items();
+		}
+		if (c.items.materials == null) {
+			c.items.materials = new MageArenaConfig.Materials();
+		}
+		if (c.items.fruits == null) {
+			c.items.fruits = new MageArenaConfig.Fruits();
+		}
+		if (c.items.soups == null) {
+			c.items.soups = new MageArenaConfig.Soups();
+		}
+		if (c.items.tools == null) {
+			c.items.tools = new MageArenaConfig.Tools();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -684,6 +699,83 @@ public final class ConfigValidator {
 		w.flagRiseTicks = clampInt("world.flagRiseTicks", w.flagRiseTicks, 10, 400, warnings);
 		w.dungeonDetectRadius = clampDouble("world.dungeonDetectRadius", w.dungeonDetectRadius, 8.0, 128.0, warnings);
 		w.bossDefaultHpMultiplier = clampDouble("world.bossDefaultHpMultiplier", w.bossDefaultHpMultiplier, 0.25, 4.0, warnings);
+
+		MageArenaConfig.Materials mat = c.items.materials;
+		mat.magicOreMinDust = clampInt("items.materials.magicOreMinDust", mat.magicOreMinDust, 1, 8, warnings);
+		mat.magicOreMaxDust = clampInt("items.materials.magicOreMaxDust", mat.magicOreMaxDust, mat.magicOreMinDust, 16, warnings);
+		mat.dungeonChestManaDust = clampInt("items.materials.dungeonChestManaDust", mat.dungeonChestManaDust, 0, 64, warnings);
+		mat.frogToadDropChance = clampDouble("items.materials.frogToadDropChance", mat.frogToadDropChance, 0.0, 1.0, warnings);
+		mat.magicOreVeinSize = clampInt("items.materials.magicOreVeinSize", mat.magicOreVeinSize, 1, 16, warnings);
+		mat.magicOreVeinsPerChunk = clampInt("items.materials.magicOreVeinsPerChunk", mat.magicOreVeinsPerChunk, 0, 16, warnings);
+		mat.magicOreBiomeBonusVeins = clampInt("items.materials.magicOreBiomeBonusVeins", mat.magicOreBiomeBonusVeins, 0, 16, warnings);
+		mat.magicOreMinY = clampInt("items.materials.magicOreMinY", mat.magicOreMinY, -64, 64, warnings);
+		mat.magicOreMaxY = clampInt("items.materials.magicOreMaxY", mat.magicOreMaxY, mat.magicOreMinY + 1, 128, warnings);
+
+		MageArenaConfig.Fruits frt = c.items.fruits;
+		frt.costLevel2 = clampInt("items.fruits.costLevel2", frt.costLevel2, 1, 32, warnings);
+		frt.costLevel3 = clampInt("items.fruits.costLevel3", frt.costLevel3, frt.costLevel2, 64, warnings);
+		frt.cropGrowthChance = clampDouble("items.fruits.cropGrowthChance", frt.cropGrowthChance, 0.005, 0.5, warnings);
+		frt.manaDustGrowthSteps = clampInt("items.fruits.manaDustGrowthSteps", frt.manaDustGrowthSteps, 1, 3, warnings);
+		frt.manaDustPerFertilize = clampInt("items.fruits.manaDustPerFertilize", frt.manaDustPerFertilize, 1, 8, warnings);
+		frt.eatCooldownTicks = clampInt("items.fruits.eatCooldownTicks", frt.eatCooldownTicks, 0, 60, warnings);
+
+		MageArenaConfig.Soups sp = c.items.soups;
+		sp.durationSeconds = clampInt("items.soups.durationSeconds", sp.durationSeconds, 600, 900, warnings);
+		sp.maxStacks = clampInt("items.soups.maxStacks", sp.maxStacks, 1, 3, warnings);
+		sp.logSoupHealthPerStack = clampDouble("items.soups.logSoupHealthPerStack", sp.logSoupHealthPerStack, 1.0, 10.0, warnings);
+		sp.rockSoupDamageBonusPerStack = clampDouble("items.soups.rockSoupDamageBonusPerStack", sp.rockSoupDamageBonusPerStack, 0.0, 0.5, warnings);
+		sp.crystalSoupRegenBonusPerStack = clampDouble("items.soups.crystalSoupRegenBonusPerStack", sp.crystalSoupRegenBonusPerStack, 0.0, 1.0, warnings);
+		sp.crystalSoupSpeedAmplifier = clampInt("items.soups.crystalSoupSpeedAmplifier", sp.crystalSoupSpeedAmplifier, 0, 2, warnings);
+		sp.mushroomSoupJumpAmplifier = clampInt("items.soups.mushroomSoupJumpAmplifier", sp.mushroomSoupJumpAmplifier, 0, 3, warnings);
+		sp.frogSoupRange = clampDouble("items.soups.frogSoupRange", sp.frogSoupRange, 2.0, 16.0, warnings);
+		sp.frogSoupCooldownSeconds = clampDouble("items.soups.frogSoupCooldownSeconds", sp.frogSoupCooldownSeconds, 1.0, 120.0, warnings);
+
+		MageArenaConfig.Tools tl = c.items.tools;
+		tl.excaliburAttackDamage = clampDouble("items.tools.excaliburAttackDamage", tl.excaliburAttackDamage, 1.0, 6.5, warnings);
+		tl.excaliburDurability = clampInt("items.tools.excaliburDurability", tl.excaliburDurability, 100, 1500, warnings);
+		tl.excaliburUndeadBonus = clampDouble("items.tools.excaliburUndeadBonus", tl.excaliburUndeadBonus, 0.0, 5.0, warnings);
+		tl.walkingStickDurability = clampInt("items.tools.walkingStickDurability", tl.walkingStickDurability, 32, 1000, warnings);
+		tl.walkingStickSpeedBonus = clampDouble("items.tools.walkingStickSpeedBonus", tl.walkingStickSpeedBonus, 0.0, 0.3, warnings);
+		tl.walkingStickAttackDamage = clampDouble("items.tools.walkingStickAttackDamage", tl.walkingStickAttackDamage, 1.0, 6.0, warnings);
+		tl.fungalStickDurability = clampInt("items.tools.fungalStickDurability", tl.fungalStickDurability, 32, 1000, warnings);
+		tl.fungalStickSpeedBonus = clampDouble("items.tools.fungalStickSpeedBonus", tl.fungalStickSpeedBonus, 0.0, 0.35, warnings);
+		tl.fungalStickAttackDamage = clampDouble("items.tools.fungalStickAttackDamage", tl.fungalStickAttackDamage, 1.0, 6.0, warnings);
+		tl.fungalStickSlowTicks = clampInt("items.tools.fungalStickSlowTicks", tl.fungalStickSlowTicks, 0, 200, warnings);
+		tl.boingerDurability = clampInt("items.tools.boingerDurability", tl.boingerDurability, 32, 800, warnings);
+		tl.boingerKnockback = clampDouble("items.tools.boingerKnockback", tl.boingerKnockback, 0.2, 3.0, warnings);
+		tl.boingerUpwardBoost = clampDouble("items.tools.boingerUpwardBoost", tl.boingerUpwardBoost, 0.0, 1.2, warnings);
+		tl.boingerCooldownSeconds = clampDouble("items.tools.boingerCooldownSeconds", tl.boingerCooldownSeconds, 0.2, 30.0, warnings);
+		tl.rayOfShrinkDurability = clampInt("items.tools.rayOfShrinkDurability", tl.rayOfShrinkDurability, 16, 600, warnings);
+		tl.rayOfShrinkRange = clampDouble("items.tools.rayOfShrinkRange", tl.rayOfShrinkRange, 3.0, 24.0, warnings);
+		tl.rayOfShrinkScale = clampDouble("items.tools.rayOfShrinkScale", tl.rayOfShrinkScale, 0.25, 0.9, warnings);
+		tl.rayOfShrinkDurationSeconds = clampInt("items.tools.rayOfShrinkDurationSeconds", tl.rayOfShrinkDurationSeconds, 1, 60, warnings);
+		tl.rayOfShrinkCooldownSeconds = clampDouble("items.tools.rayOfShrinkCooldownSeconds", tl.rayOfShrinkCooldownSeconds, 0.5, 60.0, warnings);
+		tl.levitatorDurability = clampInt("items.tools.levitatorDurability", tl.levitatorDurability, 16, 600, warnings);
+		tl.levitatorRange = clampDouble("items.tools.levitatorRange", tl.levitatorRange, 3.0, 24.0, warnings);
+		tl.levitatorDurationSeconds = clampInt("items.tools.levitatorDurationSeconds", tl.levitatorDurationSeconds, 1, 15, warnings);
+		tl.levitatorAmplifier = clampInt("items.tools.levitatorAmplifier", tl.levitatorAmplifier, 0, 2, warnings);
+		tl.levitatorCooldownSeconds = clampDouble("items.tools.levitatorCooldownSeconds", tl.levitatorCooldownSeconds, 0.5, 60.0, warnings);
+		tl.throwingStoneRange = clampDouble("items.tools.throwingStoneRange", tl.throwingStoneRange, 4.0, 32.0, warnings);
+		tl.throwingStoneSpeed = clampDouble("items.tools.throwingStoneSpeed", tl.throwingStoneSpeed, 0.4, 3.0, warnings);
+		tl.throwingStoneInterceptRadius = clampDouble("items.tools.throwingStoneInterceptRadius", tl.throwingStoneInterceptRadius, 0.5, 4.0, warnings);
+		tl.throwingStoneDamage = clampDouble("items.tools.throwingStoneDamage", tl.throwingStoneDamage, 0.0, 6.0, warnings);
+		tl.throwingStoneLifetimeTicks = clampInt("items.tools.throwingStoneLifetimeTicks", tl.throwingStoneLifetimeTicks, 10, 120, warnings);
+		tl.throwingStoneCooldownSeconds = clampDouble("items.tools.throwingStoneCooldownSeconds", tl.throwingStoneCooldownSeconds, 0.2, 15.0, warnings);
+		tl.brambleSpikesDurationSeconds = clampInt("items.tools.brambleSpikesDurationSeconds", tl.brambleSpikesDurationSeconds, 10, 300, warnings);
+		tl.brambleSpikesRadius = clampDouble("items.tools.brambleSpikesRadius", tl.brambleSpikesRadius, 0.75, 5.0, warnings);
+		tl.brambleSpikesDamage = clampDouble("items.tools.brambleSpikesDamage", tl.brambleSpikesDamage, 0.5, 6.0, warnings);
+		tl.brambleSpikesDamageIntervalTicks = clampInt("items.tools.brambleSpikesDamageIntervalTicks", tl.brambleSpikesDamageIntervalTicks, 5, 100, warnings);
+		tl.brambleSpikesSlowTicks = clampInt("items.tools.brambleSpikesSlowTicks", tl.brambleSpikesSlowTicks, 0, 120, warnings);
+		tl.maxActiveBrambles = clampInt("items.tools.maxActiveBrambles", tl.maxActiveBrambles, 1, 128, warnings);
+		tl.sporeFrogRadius = clampDouble("items.tools.sporeFrogRadius", tl.sporeFrogRadius, 1.5, 10.0, warnings);
+		tl.sporeFrogDurationSeconds = clampInt("items.tools.sporeFrogDurationSeconds", tl.sporeFrogDurationSeconds, 1, 20, warnings);
+		tl.sporeFrogBlindSeconds = clampInt("items.tools.sporeFrogBlindSeconds", tl.sporeFrogBlindSeconds, 0, 15, warnings);
+		tl.sporeFrogNauseaSeconds = clampInt("items.tools.sporeFrogNauseaSeconds", tl.sporeFrogNauseaSeconds, 0, 15, warnings);
+		tl.sporeFrogParticleBudget = clampInt("items.tools.sporeFrogParticleBudget", tl.sporeFrogParticleBudget, 8, 120, warnings);
+		tl.frogBalloonDurability = clampInt("items.tools.frogBalloonDurability", tl.frogBalloonDurability, 16, 500, warnings);
+		tl.frogBalloonUpwardVelocity = clampDouble("items.tools.frogBalloonUpwardVelocity", tl.frogBalloonUpwardVelocity, 0.2, 1.1, warnings);
+		tl.frogBalloonSlowFallSeconds = clampInt("items.tools.frogBalloonSlowFallSeconds", tl.frogBalloonSlowFallSeconds, 1, 30, warnings);
+		tl.frogBalloonCooldownSeconds = clampDouble("items.tools.frogBalloonCooldownSeconds", tl.frogBalloonCooldownSeconds, 1.0, 60.0, warnings);
 		return warnings;
 	}
 

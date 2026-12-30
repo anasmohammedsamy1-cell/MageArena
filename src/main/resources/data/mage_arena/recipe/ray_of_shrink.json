@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:red_mushroom",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "mage_arena:ray_of_shrink",
+    "count": 1
+  }
+}
