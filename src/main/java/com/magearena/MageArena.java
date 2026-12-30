@@ -269,9 +269,14 @@ public final class MageArena implements ModInitializer {
 				float chance = (float) Math.max(0.0, Math.min(1.0,
 						ConfigManager.get().items.materials.frogToadDropChance));
 				if (chance > 0.0F) {
+					// MC 26.3 split loot number providers: the old
+					// providers.number.ConstantValue is gone; rolls are int providers
+					// (providers.number.ints) passed as Holder<ContextIntProvider>.
+					// ContextIntProviders.exactly(1) is that holder (vanilla uses it too).
+					// LootPool.Builder.when(raw condition) is unchanged in 26.4.1.
 					net.minecraft.world.level.storage.loot.LootPool.Builder pool =
 							net.minecraft.world.level.storage.loot.LootPool.lootPool()
-									.setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+									.setRolls(net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.exactly(1))
 									.when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(chance))
 									.add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(
 											com.magearena.items.S11Items.TOAD));

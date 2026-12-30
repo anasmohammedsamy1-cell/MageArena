@@ -150,6 +150,10 @@ jobs:
             fi
 
             # Check required resources are present.
+            # REQUIRED JAR ENTRIES - keep in sync with src/main/resources/ in EVERY change that adds,
+            # renames or removes a shipped resource (AGENTS.md hard rule 13; CONTEXT.md build-action rule).
+            # Every file under src/main/resources must appear in this list, plus the generated
+            # assets/mage_arena/voice/variant.properties. S10/S11 catch-up entries are grouped at the end.
             for req in \
               "fabric.mod.json" \
               "mage_arena.mixins.json" \
@@ -246,7 +250,258 @@ jobs:
               "assets/mage_arena/textures/item/torn_page_divine_light.png" \
               "assets/mage_arena/textures/item/torn_page_blink.png" \
               "assets/mage_arena/textures/item/torn_page_doom.png" \
-              "assets/mage_arena/textures/item/torn_page_bubble.png"; do
+              "assets/mage_arena/textures/item/torn_page_bubble.png" \
+              "assets/mage_arena/blockstates/dawnpetal_crop.json" \
+              "assets/mage_arena/blockstates/ember_berry_crop.json" \
+              "assets/mage_arena/blockstates/frostbloom_crop.json" \
+              "assets/mage_arena/blockstates/magic_ore.json" \
+              "assets/mage_arena/blockstates/stonebud_crop.json" \
+              "assets/mage_arena/blockstates/stormleaf_crop.json" \
+              "assets/mage_arena/blockstates/voidcap_crop.json" \
+              "assets/mage_arena/blockstates/wildroot_crop.json" \
+              "assets/mage_arena/items/arcane_core.json" \
+              "assets/mage_arena/items/boinger.json" \
+              "assets/mage_arena/items/bramble_spikes.json" \
+              "assets/mage_arena/items/bubble_ring.json" \
+              "assets/mage_arena/items/bubble_shield.json" \
+              "assets/mage_arena/items/crystal_soup.json" \
+              "assets/mage_arena/items/dawnpetal.json" \
+              "assets/mage_arena/items/ember_berry.json" \
+              "assets/mage_arena/items/empty_soup_bowl.json" \
+              "assets/mage_arena/items/excalibur.json" \
+              "assets/mage_arena/items/excalibur_blade.json" \
+              "assets/mage_arena/items/excalibur_broken_hilt.json" \
+              "assets/mage_arena/items/frog_balloon.json" \
+              "assets/mage_arena/items/frog_soup.json" \
+              "assets/mage_arena/items/frostbloom.json" \
+              "assets/mage_arena/items/fungal_walking_stick.json" \
+              "assets/mage_arena/items/levitator.json" \
+              "assets/mage_arena/items/log_soup.json" \
+              "assets/mage_arena/items/magic_ore.json" \
+              "assets/mage_arena/items/mana_dust.json" \
+              "assets/mage_arena/items/mushroom_soup.json" \
+              "assets/mage_arena/items/ray_of_shrink.json" \
+              "assets/mage_arena/items/rock_soup.json" \
+              "assets/mage_arena/items/spell_book.json" \
+              "assets/mage_arena/items/spell_orb.json" \
+              "assets/mage_arena/items/spore_frog.json" \
+              "assets/mage_arena/items/stonebud.json" \
+              "assets/mage_arena/items/stormleaf.json" \
+              "assets/mage_arena/items/throwing_stone.json" \
+              "assets/mage_arena/items/toad.json" \
+              "assets/mage_arena/items/voidcap.json" \
+              "assets/mage_arena/items/walking_stick.json" \
+              "assets/mage_arena/items/wildroot.json" \
+              "assets/mage_arena/lang/ar_eg.json" \
+              "assets/mage_arena/models/block/dawnpetal_crop_stage0.json" \
+              "assets/mage_arena/models/block/dawnpetal_crop_stage1.json" \
+              "assets/mage_arena/models/block/dawnpetal_crop_stage2.json" \
+              "assets/mage_arena/models/block/dawnpetal_crop_stage3.json" \
+              "assets/mage_arena/models/block/ember_berry_crop_stage0.json" \
+              "assets/mage_arena/models/block/ember_berry_crop_stage1.json" \
+              "assets/mage_arena/models/block/ember_berry_crop_stage2.json" \
+              "assets/mage_arena/models/block/ember_berry_crop_stage3.json" \
+              "assets/mage_arena/models/block/frostbloom_crop_stage0.json" \
+              "assets/mage_arena/models/block/frostbloom_crop_stage1.json" \
+              "assets/mage_arena/models/block/frostbloom_crop_stage2.json" \
+              "assets/mage_arena/models/block/frostbloom_crop_stage3.json" \
+              "assets/mage_arena/models/block/magic_ore.json" \
+              "assets/mage_arena/models/block/stonebud_crop_stage0.json" \
+              "assets/mage_arena/models/block/stonebud_crop_stage1.json" \
+              "assets/mage_arena/models/block/stonebud_crop_stage2.json" \
+              "assets/mage_arena/models/block/stonebud_crop_stage3.json" \
+              "assets/mage_arena/models/block/stormleaf_crop_stage0.json" \
+              "assets/mage_arena/models/block/stormleaf_crop_stage1.json" \
+              "assets/mage_arena/models/block/stormleaf_crop_stage2.json" \
+              "assets/mage_arena/models/block/stormleaf_crop_stage3.json" \
+              "assets/mage_arena/models/block/voidcap_crop_stage0.json" \
+              "assets/mage_arena/models/block/voidcap_crop_stage1.json" \
+              "assets/mage_arena/models/block/voidcap_crop_stage2.json" \
+              "assets/mage_arena/models/block/voidcap_crop_stage3.json" \
+              "assets/mage_arena/models/block/wildroot_crop_stage0.json" \
+              "assets/mage_arena/models/block/wildroot_crop_stage1.json" \
+              "assets/mage_arena/models/block/wildroot_crop_stage2.json" \
+              "assets/mage_arena/models/block/wildroot_crop_stage3.json" \
+              "assets/mage_arena/models/item/arcane_core.json" \
+              "assets/mage_arena/models/item/boinger.json" \
+              "assets/mage_arena/models/item/bramble_spikes.json" \
+              "assets/mage_arena/models/item/bubble_ring.json" \
+              "assets/mage_arena/models/item/bubble_shield.json" \
+              "assets/mage_arena/models/item/crystal_soup.json" \
+              "assets/mage_arena/models/item/dawnpetal.json" \
+              "assets/mage_arena/models/item/ember_berry.json" \
+              "assets/mage_arena/models/item/empty_soup_bowl.json" \
+              "assets/mage_arena/models/item/excalibur.json" \
+              "assets/mage_arena/models/item/excalibur_blade.json" \
+              "assets/mage_arena/models/item/excalibur_broken_hilt.json" \
+              "assets/mage_arena/models/item/frog_balloon.json" \
+              "assets/mage_arena/models/item/frog_soup.json" \
+              "assets/mage_arena/models/item/frostbloom.json" \
+              "assets/mage_arena/models/item/fungal_walking_stick.json" \
+              "assets/mage_arena/models/item/levitator.json" \
+              "assets/mage_arena/models/item/log_soup.json" \
+              "assets/mage_arena/models/item/magic_ore.json" \
+              "assets/mage_arena/models/item/mana_dust.json" \
+              "assets/mage_arena/models/item/mushroom_soup.json" \
+              "assets/mage_arena/models/item/ray_of_shrink.json" \
+              "assets/mage_arena/models/item/rock_soup.json" \
+              "assets/mage_arena/models/item/spell_book.json" \
+              "assets/mage_arena/models/item/spell_orb.json" \
+              "assets/mage_arena/models/item/spore_frog.json" \
+              "assets/mage_arena/models/item/stonebud.json" \
+              "assets/mage_arena/models/item/stormleaf.json" \
+              "assets/mage_arena/models/item/throwing_stone.json" \
+              "assets/mage_arena/models/item/toad.json" \
+              "assets/mage_arena/models/item/voidcap.json" \
+              "assets/mage_arena/models/item/walking_stick.json" \
+              "assets/mage_arena/models/item/wildroot.json" \
+              "assets/mage_arena/particles/ember.json" \
+              "assets/mage_arena/particles/frost.json" \
+              "assets/mage_arena/particles/glow.json" \
+              "assets/mage_arena/particles/hit_puff.json" \
+              "assets/mage_arena/particles/magic_missile_trail.json" \
+              "assets/mage_arena/particles/paper_fleck.json" \
+              "assets/mage_arena/particles/ring.json" \
+              "assets/mage_arena/particles/smoke.json" \
+              "assets/mage_arena/particles/spark.json" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage0.png" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage1.png" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage2.png" \
+              "assets/mage_arena/textures/block/dawnpetal_crop_stage3.png" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage0.png" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage1.png" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage2.png" \
+              "assets/mage_arena/textures/block/ember_berry_crop_stage3.png" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage0.png" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage1.png" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage2.png" \
+              "assets/mage_arena/textures/block/frostbloom_crop_stage3.png" \
+              "assets/mage_arena/textures/block/magic_ore.png" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage0.png" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage1.png" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage2.png" \
+              "assets/mage_arena/textures/block/stonebud_crop_stage3.png" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage0.png" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage1.png" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage2.png" \
+              "assets/mage_arena/textures/block/stormleaf_crop_stage3.png" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage0.png" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage1.png" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage2.png" \
+              "assets/mage_arena/textures/block/voidcap_crop_stage3.png" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage0.png" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage1.png" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage2.png" \
+              "assets/mage_arena/textures/block/wildroot_crop_stage3.png" \
+              "assets/mage_arena/textures/gui/mic_heard.png" \
+              "assets/mage_arena/textures/gui/mic_hearing.png" \
+              "assets/mage_arena/textures/gui/mic_muted.png" \
+              "assets/mage_arena/textures/gui/mic_off.png" \
+              "assets/mage_arena/textures/gui/mic_unavailable.png" \
+              "assets/mage_arena/textures/item/arcane_core.png" \
+              "assets/mage_arena/textures/item/boinger.png" \
+              "assets/mage_arena/textures/item/bramble_spikes.png" \
+              "assets/mage_arena/textures/item/bubble_ring.png" \
+              "assets/mage_arena/textures/item/bubble_ring.png.mcmeta" \
+              "assets/mage_arena/textures/item/bubble_shield.png" \
+              "assets/mage_arena/textures/item/bubble_shield.png.mcmeta" \
+              "assets/mage_arena/textures/item/crystal_soup.png" \
+              "assets/mage_arena/textures/item/dawnpetal.png" \
+              "assets/mage_arena/textures/item/ember_berry.png" \
+              "assets/mage_arena/textures/item/empty_soup_bowl.png" \
+              "assets/mage_arena/textures/item/excalibur.png" \
+              "assets/mage_arena/textures/item/excalibur_blade.png" \
+              "assets/mage_arena/textures/item/excalibur_broken_hilt.png" \
+              "assets/mage_arena/textures/item/frog_balloon.png" \
+              "assets/mage_arena/textures/item/frog_soup.png" \
+              "assets/mage_arena/textures/item/frostbloom.png" \
+              "assets/mage_arena/textures/item/fungal_walking_stick.png" \
+              "assets/mage_arena/textures/item/levitator.png" \
+              "assets/mage_arena/textures/item/log_soup.png" \
+              "assets/mage_arena/textures/item/mana_dust.png" \
+              "assets/mage_arena/textures/item/mushroom_soup.png" \
+              "assets/mage_arena/textures/item/ray_of_shrink.png" \
+              "assets/mage_arena/textures/item/rock_soup.png" \
+              "assets/mage_arena/textures/item/spell_orb.png" \
+              "assets/mage_arena/textures/item/spore_frog.png" \
+              "assets/mage_arena/textures/item/stonebud.png" \
+              "assets/mage_arena/textures/item/stormleaf.png" \
+              "assets/mage_arena/textures/item/throwing_stone.png" \
+              "assets/mage_arena/textures/item/toad.png" \
+              "assets/mage_arena/textures/item/voidcap.png" \
+              "assets/mage_arena/textures/item/walking_stick.png" \
+              "assets/mage_arena/textures/item/wildroot.png" \
+              "assets/mage_arena/textures/particle/ember_1.png" \
+              "assets/mage_arena/textures/particle/ember_2.png" \
+              "assets/mage_arena/textures/particle/ember_3.png" \
+              "assets/mage_arena/textures/particle/fire_ball_core_1.png" \
+              "assets/mage_arena/textures/particle/fire_ball_core_2.png" \
+              "assets/mage_arena/textures/particle/fire_ball_core_3.png" \
+              "assets/mage_arena/textures/particle/frost_1.png" \
+              "assets/mage_arena/textures/particle/glow_1.png" \
+              "assets/mage_arena/textures/particle/hit_puff_1.png" \
+              "assets/mage_arena/textures/particle/hit_puff_2.png" \
+              "assets/mage_arena/textures/particle/hit_puff_3.png" \
+              "assets/mage_arena/textures/particle/magic_missile_1.png" \
+              "assets/mage_arena/textures/particle/magic_missile_2.png" \
+              "assets/mage_arena/textures/particle/magic_missile_3.png" \
+              "assets/mage_arena/textures/particle/magic_missile_trail_0.png" \
+              "assets/mage_arena/textures/particle/magic_missile_trail_1.png" \
+              "assets/mage_arena/textures/particle/magic_missile_trail_2.png" \
+              "assets/mage_arena/textures/particle/magic_missile_trail_3.png" \
+              "assets/mage_arena/textures/particle/paper_fleck_1.png" \
+              "assets/mage_arena/textures/particle/ring_1.png" \
+              "assets/mage_arena/textures/particle/ring_2.png" \
+              "assets/mage_arena/textures/particle/ring_3.png" \
+              "assets/mage_arena/textures/particle/smoke_1.png" \
+              "assets/mage_arena/textures/particle/smoke_2.png" \
+              "assets/mage_arena/textures/particle/smoke_3.png" \
+              "assets/mage_arena/textures/particle/spark_1.png" \
+              "assets/mage_arena/textures/particle/spark_2.png" \
+              "assets/mage_arena/textures/particle/spark_3.png" \
+              "assets/mage_arena/voice/models/empty-keywords.txt" \
+              "data/mage_arena/arcane_altar_recipe/arcane_core.json" \
+              "data/mage_arena/damage_type/magic_dark.json" \
+              "data/mage_arena/damage_type/magic_fire.json" \
+              "data/mage_arena/damage_type/magic_frost.json" \
+              "data/mage_arena/damage_type/magic_light.json" \
+              "data/mage_arena/damage_type/magic_lightning.json" \
+              "data/mage_arena/loot_table/blocks/dawnpetal_crop.json" \
+              "data/mage_arena/loot_table/blocks/ember_berry_crop.json" \
+              "data/mage_arena/loot_table/blocks/frostbloom_crop.json" \
+              "data/mage_arena/loot_table/blocks/magic_ore.json" \
+              "data/mage_arena/loot_table/blocks/stonebud_crop.json" \
+              "data/mage_arena/loot_table/blocks/stormleaf_crop.json" \
+              "data/mage_arena/loot_table/blocks/voidcap_crop.json" \
+              "data/mage_arena/loot_table/blocks/wildroot_crop.json" \
+              "data/mage_arena/recipe/boinger.json" \
+              "data/mage_arena/recipe/boinger_brown.json" \
+              "data/mage_arena/recipe/bramble_spikes.json" \
+              "data/mage_arena/recipe/crystal_soup.json" \
+              "data/mage_arena/recipe/empty_soup_bowl.json" \
+              "data/mage_arena/recipe/excalibur.json" \
+              "data/mage_arena/recipe/frog_balloon.json" \
+              "data/mage_arena/recipe/frog_soup.json" \
+              "data/mage_arena/recipe/fungal_walking_stick.json" \
+              "data/mage_arena/recipe/fungal_walking_stick_brown.json" \
+              "data/mage_arena/recipe/levitator.json" \
+              "data/mage_arena/recipe/log_soup.json" \
+              "data/mage_arena/recipe/mushroom_soup.json" \
+              "data/mage_arena/recipe/mushroom_soup_brown.json" \
+              "data/mage_arena/recipe/ray_of_shrink.json" \
+              "data/mage_arena/recipe/ray_of_shrink_brown.json" \
+              "data/mage_arena/recipe/rock_soup.json" \
+              "data/mage_arena/recipe/spore_frog.json" \
+              "data/mage_arena/recipe/spore_frog_brown.json" \
+              "data/mage_arena/recipe/throwing_stone.json" \
+              "data/mage_arena/recipe/walking_stick.json" \
+              "data/mage_arena/tags/worldgen/biome/has_magic_ore_bonus.json" \
+              "data/mage_arena/worldgen/feature/magic_ore.json" \
+              "data/mage_arena/worldgen/placed_feature/magic_ore.json" \
+              "data/mage_arena/worldgen/placed_feature/magic_ore_biome_bonus.json" \
+              "data/minecraft/tags/block/mineable/pickaxe.json" \
+              "data/minecraft/tags/block/needs_iron_tool.json" \
+              "data/minecraft/tags/damage_type/is_fire.json"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -274,6 +529,8 @@ jobs:
           cp docs/checklists/S07.md delivery-out/S07-checklist.md 2>/dev/null || true
           cp docs/checklists/S08.md delivery-out/S08-checklist.md 2>/dev/null || true
           cp docs/checklists/S09.md delivery-out/S09-checklist.md 2>/dev/null || true
+          cp docs/checklists/S10.md delivery-out/S10-checklist.md 2>/dev/null || true
+          cp docs/checklists/S11.md delivery-out/S11-checklist.md 2>/dev/null || true
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -428,6 +685,21 @@ jobs:
             # Escape for the annotation format and clamp to one line.
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
+          # Diagnostics must never fail this step: turn off -e/pipefail effects.
+          # NOTE: GitHub caps workflow-command annotations at 10 per step, so this
+          # step spends its budget on: 1 diag line + the first 9 registry-report
+          # lines. Per-test failure lines live in the next step.
+          set +e
+          TOTAL=$(wc -l < "$LOG" | tr -d ' ')
+          FIRST=$(grep -in 'Failed to load registries' "$LOG" | head -n 1 | cut -d: -f1)
+          REG=$(grep -in 'Errors in registry' "$LOG" | head -n 1 | cut -d: -f1)
+          echo "::error title=${{ matrix.batch.name }} diag::logLines=$TOTAL firstFailedToLoadRegistries=$FIRST errorsInRegistryLine=$REG failedToLoadFile=$(grep -c 'Failed to load file' "$LOG") dataResult=$(grep -c 'DataResult' "$LOG")"
+          if [ -n "$REG" ]; then
+            REGEND=$((REG + 58))
+            sed -n "${REG},${REGEND}p" "$LOG" | grep -viE 'deprecat' | grep -vE 'INFO|^\s*at ' | head -n 9 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} registry-report::$(annotate "$line")"
+            done
+          fi
           # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
           grep -inE 'failed at |Failed to run|required tests failed|error:|symbol:|location:|Caused by:' "$LOG" \
             | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do

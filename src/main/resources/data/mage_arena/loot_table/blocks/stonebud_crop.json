@@ -7,22 +7,20 @@
         {
           "type": "minecraft:item",
           "name": "mage_arena:stonebud",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
               "count": 2,
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "mage_arena:stonebud_crop",
-                  "properties": {
-                    "age": "3"
-                  }
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "mage_arena:stonebud_crop",
+                "state": {
+                  "age": "3"
                 }
-              ]
+              }
             },
             {
-              "function": "minecraft:explosion_decay"
+              "type": "minecraft:explosion_decay"
             }
           ]
         }
