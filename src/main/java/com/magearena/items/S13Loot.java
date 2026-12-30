@@ -49,10 +49,13 @@ public final class S13Loot {
 
 	public static void register() {
 		LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
+			Identifier table = key.identifier();
+			if (FLAG_COMPASS_TABLES.contains(table) || NETHER_COMPASS_TABLES.contains(table)) {
+				System.err.println("S13 loot diagnostic: " + key + " source=" + source);
+			}
 			if (!source.isBuiltin()) {
 				return;
 			}
-			Identifier table = key.identifier();
 			if (FLAG_COMPASS_TABLES.contains(table)) {
 				double chance = ConfigManager.get().items.compasses.flagCompassChestChance;
 				if (chance > 0.0) {
