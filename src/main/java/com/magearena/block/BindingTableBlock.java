@@ -80,7 +80,7 @@ public class BindingTableBlock extends Block {
 						Component.translatable("mage_arena.binding.need_dust", spellName));
 				case INSUFFICIENT_ARCANE_CORE -> player.sendSystemMessage(
 						Component.translatable("mage_arena.binding.need_core", spellName));
-				case NOT_PAGE_SPELL, PAGE_TYPE_MISMATCH, INVALID_SPELL -> player.sendSystemMessage(
+				case NOT_A_PAGE_SPELL, WRONG_PAGE_TYPE, INVALID_SPELL -> player.sendSystemMessage(
 						Component.translatable("mage_arena.binding.invalid_page"));
 				case CONCURRENT_TRANSACTION -> player.sendSystemMessage(
 						Component.translatable("mage_arena.binding.busy"));

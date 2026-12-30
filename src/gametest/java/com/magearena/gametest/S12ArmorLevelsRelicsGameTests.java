@@ -166,7 +166,7 @@ public class S12ArmorLevelsRelicsGameTests {
 		BlockPos pos = h.absolutePos(new BlockPos(2, 2, 2));
 		ServerPlayer p = survivalPlayer(h, 2.5, 3.5);
 
-		p.getInventory().add(TornPages.stackOf("thunderbolt", 9));
+		p.getInventory().add(new ItemStack(TornPages.forSpell("thunderbolt").orElseThrow(), 9));
 		p.getInventory().add(new ItemStack(S11Items.MANA_DUST, 32));
 		p.getInventory().add(new ItemStack(S11Items.ARCANE_CORE, 1));
 
