@@ -31,9 +31,9 @@ public final class MageCatalogueButton {
 			if (!(screen instanceof InventoryScreen)) {
 				return;
 			}
-			List<AbstractWidget> buttons = Screens.getButtons(screen);
+			List<AbstractWidget> widgets = Screens.getWidgets(screen);
 			Component label = Component.translatable(BUTTON_KEY);
-			for (AbstractWidget widget : buttons) {
+			for (AbstractWidget widget : widgets) {
 				if (widget instanceof Button && widget.getMessage().equals(label)) {
 					return;
 				}
@@ -44,7 +44,7 @@ public final class MageCatalogueButton {
 			if (y < 2) {
 				y = 2;
 			}
-			buttons.add(Button.builder(label, button ->
+			widgets.add(Button.builder(label, button ->
 							client.setScreenAndShow(new MageCatalogueScreen(screen)))
 					.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
 					.build());
