@@ -686,35 +686,17 @@ jobs:
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
           # Diagnostics must never fail this step: turn off -e/pipefail effects.
+          # NOTE: GitHub caps workflow-command annotations at 10 per step, so this
+          # step spends its budget on: 1 diag line + the first 9 registry-report
+          # lines. Per-test failure lines live in the next step.
           set +e
-          # 0) Registry/datapack load failures: first emit per-phrase counts (so a
-          # zero is visible), then each phrase's own lines. Vanilla's brief-info
-          # report uses "Errors in registry ... Failed to load file ...: <codec>".
           TOTAL=$(wc -l < "$LOG" | tr -d ' ')
           FIRST=$(grep -in 'Failed to load registries' "$LOG" | head -n 1 | cut -d: -f1)
-          echo "::error title=${{ matrix.batch.name }} diag::logLines=$TOTAL firstFailedToLoadRegistries=$FIRST errorsInRegistry=$(grep -c 'Errors in registry' "$LOG") failedToLoadFile=$(grep -c 'Failed to load file' "$LOG") dataResult=$(grep -c 'DataResult' "$LOG") jsonParse=$(grep -ci 'JsonParse' "$LOG") unknown=$(grep -ci 'unknown' "$LOG") codec=$(grep -ci 'codec' "$LOG")"
-          emit() {
-            # $1 = title suffix, $2 = grep pattern, $3 = max lines
-            grep -inE "$2" "$LOG" | grep -viE 'deprecat' | head -n "$3" | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} $1::$(annotate "$line")"
-            done
-          }
-          emit load-file 'Failed to load file' 15
-          emit registry-errors 'Errors in registry' 8
-          emit codec-error 'DataResult|JsonParse|Parsing error|Failed to parse|Cannot parse|not a valid|__unknown_type|No key' 15
-          emit json-error 'ERROR.*\.json|error.*\.json' 8
-          if [ -n "$FIRST" ]; then
-            AFTER=$((FIRST + 30))
-            sed -n "${FIRST},${AFTER}p" "$LOG" | grep -vE 'deprecat|^\s*at |INFO' | head -n 12 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} after-throw::$(annotate "$line")"
-            done
-          fi
-          # The brief-info report itself: from "Errors in registry ..." (line ~208 in
-          # the 2026-12-30 runs) through the throw. Dump it verbatim (minus INFO noise).
           REG=$(grep -in 'Errors in registry' "$LOG" | head -n 1 | cut -d: -f1)
+          echo "::error title=${{ matrix.batch.name }} diag::logLines=$TOTAL firstFailedToLoadRegistries=$FIRST errorsInRegistryLine=$REG failedToLoadFile=$(grep -c 'Failed to load file' "$LOG") dataResult=$(grep -c 'DataResult' "$LOG")"
           if [ -n "$REG" ]; then
             REGEND=$((REG + 58))
-            sed -n "${REG},${REGEND}p" "$LOG" | grep -viE 'deprecat' | grep -vE '^\s*at ' | head -n 40 | while IFS= read -r line; do
+            sed -n "${REG},${REGEND}p" "$LOG" | grep -viE 'deprecat' | grep -vE 'INFO|^\s*at ' | head -n 9 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} registry-report::$(annotate "$line")"
             done
           fi
