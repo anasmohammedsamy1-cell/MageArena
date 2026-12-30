@@ -36,7 +36,7 @@ public final class SoupAuraClient {
 
 	private static final Map<Integer, int[]> STACKS = new HashMap<>();
 	private static final Map<Integer, Integer> MISSING_TICKS = new HashMap<>();
-	private static final Map<Integer, Float> PREV_FALL = new HashMap<>();
+	private static final Map<Integer, Double> PREV_FALL = new HashMap<>();
 	private static int tickCounter;
 	private static int lastSelfMana = -1;
 
@@ -99,8 +99,8 @@ public final class SoupAuraClient {
 				boolean lodSkip = !self && distSq > LOD_DIST_SQ;
 
 				// Mushroom Soup landing accent: burst when a fall ends on the ground.
-				float fall = entity.fallDistance;
-				float prevFall = PREV_FALL.getOrDefault(entityId, 0.0F);
+				double fall = entity.fallDistance;
+				double prevFall = PREV_FALL.getOrDefault(entityId, 0.0);
 				if (!reduceMotion && !lodSkip && arr[SoupVisualPayload.KIND_MUSHROOM] > 0
 						&& prevFall > 0.5F && entity.onGround() && fall < 0.1F) {
 					landingBurst(mc, entity, arr[SoupVisualPayload.KIND_MUSHROOM]);
