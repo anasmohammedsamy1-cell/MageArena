@@ -38,6 +38,9 @@ public class S11ItemsToolsGameTests {
 	@SuppressWarnings("removal")
 	private static ServerPlayer playerWith(GameTestHelper h, Map<String, Integer> spells) {
 		ServerPlayer p = h.makeMockServerPlayerInLevel();
+		// Mock players default to creative (instabuild), which suppresses item consumption;
+		// these tests assert survival consumption semantics.
+		p.getAbilities().instabuild = false;
 		p.setAttached(MageAttachments.PLAYER_DATA,
 				new PlayerMageData(0, spells, 0, Map.of(), 0, List.of(), Map.of(), ""));
 		p.setPos(h.absoluteVec(new Vec3(3.5, 2.0, 3.5)));

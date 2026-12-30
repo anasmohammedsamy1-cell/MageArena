@@ -460,6 +460,47 @@ jobs:
               "assets/mage_arena/textures/particle/spark_2.png" \
               "assets/mage_arena/textures/particle/spark_3.png" \
               "assets/mage_arena/voice/models/empty-keywords.txt" \
+			  "assets/mage_arena/textures/item/fire_ball_orb_violet.png" \
+			  "assets/mage_arena/textures/item/fire_ball_orb_violet.png.mcmeta" \
+			  "assets/mage_arena/textures/item/fire_ball_core_violet.png" \
+			  "assets/mage_arena/textures/item/fire_ball_core_violet.png.mcmeta" \
+			  "assets/mage_arena/textures/item/fire_ball_ring_violet.png" \
+			  "assets/mage_arena/textures/item/fire_ball_ring_violet.png.mcmeta" \
+			  "assets/mage_arena/textures/item/ember_berry.png.mcmeta" \
+			  "assets/mage_arena/textures/block/ember_berry_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/ember_berry_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/ember_berry_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/ember_berry_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/frostbloom.png.mcmeta" \
+			  "assets/mage_arena/textures/block/frostbloom_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/frostbloom_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/frostbloom_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/frostbloom_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/voidcap.png.mcmeta" \
+			  "assets/mage_arena/textures/block/voidcap_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/voidcap_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/voidcap_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/voidcap_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/stormleaf.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stormleaf_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stormleaf_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stormleaf_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stormleaf_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/dawnpetal.png.mcmeta" \
+			  "assets/mage_arena/textures/block/dawnpetal_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/dawnpetal_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/dawnpetal_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/dawnpetal_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/stonebud.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stonebud_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stonebud_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stonebud_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/stonebud_crop_stage3.png.mcmeta" \
+			  "assets/mage_arena/textures/item/wildroot.png.mcmeta" \
+			  "assets/mage_arena/textures/block/wildroot_crop_stage0.png.mcmeta" \
+			  "assets/mage_arena/textures/block/wildroot_crop_stage1.png.mcmeta" \
+			  "assets/mage_arena/textures/block/wildroot_crop_stage2.png.mcmeta" \
+			  "assets/mage_arena/textures/block/wildroot_crop_stage3.png.mcmeta" \
               "data/mage_arena/arcane_altar_recipe/arcane_core.json" \
               "data/mage_arena/damage_type/magic_dark.json" \
               "data/mage_arena/damage_type/magic_fire.json" \

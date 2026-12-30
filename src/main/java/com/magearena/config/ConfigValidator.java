@@ -718,6 +718,7 @@ public final class ConfigValidator {
 		frt.manaDustGrowthSteps = clampInt("items.fruits.manaDustGrowthSteps", frt.manaDustGrowthSteps, 1, 3, warnings);
 		frt.manaDustPerFertilize = clampInt("items.fruits.manaDustPerFertilize", frt.manaDustPerFertilize, 1, 8, warnings);
 		frt.eatCooldownTicks = clampInt("items.fruits.eatCooldownTicks", frt.eatCooldownTicks, 0, 60, warnings);
+		frt.eatConsumeSeconds = (float) clampDouble("items.fruits.eatConsumeSeconds", frt.eatConsumeSeconds, 0.2, 5.0, warnings);
 
 		MageArenaConfig.Soups sp = c.items.soups;
 		sp.durationSeconds = clampInt("items.soups.durationSeconds", sp.durationSeconds, 600, 900, warnings);

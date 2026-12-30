@@ -936,6 +936,8 @@ public final class MageArenaConfig {
 		public int manaDustPerFertilize = 1;
 		/** Cooldown ticks after eating a fruit to prevent double-consumption. */
 		public int eatCooldownTicks = 10;
+		/** Seconds the eat animation runs before a fruit upgrade applies (vanilla food = 1.6). */
+		public float eatConsumeSeconds = 1.6F;
 	}
 
 	public static final class Soups {
