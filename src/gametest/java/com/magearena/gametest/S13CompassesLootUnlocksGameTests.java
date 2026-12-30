@@ -109,6 +109,15 @@ public class S13CompassesLootUnlocksGameTests {
 		h.assertTrue(tracker(netherCompass).target().orElseThrow().dimension() == Level.NETHER
 				&& tracker(netherCompass).target().orElseThrow().pos().equals(new BlockPos(fourth.x(), fourth.y(), fourth.z())),
 				"The Nether compass must target Flag 4 in the Nether");
+
+		FlagProgress.grantFlag(player, 4);
+		FlagProgress.grantFlag(player, 5);
+		CompassItems.refresh(flagCompass, player);
+		CompassItems.refresh(netherCompass, player);
+		h.assertTrue(tracker(flagCompass).target().isEmpty(),
+				"The Flag Compass must spin with the all-captured hint after Flag 5");
+		h.assertTrue(tracker(netherCompass).target().isEmpty(),
+				"The Nether compass must spin after Flag 4 is captured");
 		h.succeed();
 	}
 
@@ -130,8 +139,8 @@ public class S13CompassesLootUnlocksGameTests {
 					"Flag " + flag + " must contain one guaranteed Mana Dust plus the configured bonus; expected "
 							+ expectedDust + ", got " + manaDust);
 		int flagCompasses = rewards.stream().mapToInt(stack -> count(stack, CompassItems.FLAG_COMPASS)).sum();
-			h.assertTrue(flagCompasses == (flag < 5 ? 1 : 0),
-					"Flag " + flag + " has incorrect next-flag compass count: " + flagCompasses);
+			h.assertTrue(flagCompasses == 1,
+					"Every flag chest must contain one Flag Compass; Flag " + flag + " got " + flagCompasses);
 			int netherCompasses = rewards.stream().mapToInt(stack -> count(stack, CompassItems.NETHER_FLAG_COMPASS)).sum();
 			h.assertTrue(netherCompasses == (flag == 3 ? 1 : 0),
 					"Only Flag 3 must guarantee the Nether Flag Compass");
@@ -146,10 +155,10 @@ public class S13CompassesLootUnlocksGameTests {
 						.filter(expectedOrb::equals).findFirst().orElse("");
 				h.assertTrue(actual.equals(expectedOrb),
 							"Flag " + flag + " must contain its specified Spell Orb");
-				for (ItemStack stack : rewards) {
-					if (stack.getItem() == CompassItems.FLAG_COMPASS || stack.getItem() == CompassItems.NETHER_FLAG_COMPASS) {
-						h.assertTrue(!tracker(stack).tracked(), "Generated compasses must be non-lodestone trackers");
-					}
+			}
+			for (ItemStack stack : rewards) {
+				if (stack.getItem() == CompassItems.FLAG_COMPASS || stack.getItem() == CompassItems.NETHER_FLAG_COMPASS) {
+					h.assertTrue(!tracker(stack).tracked(), "Generated compasses must be non-lodestone trackers");
 				}
 			}
 		}

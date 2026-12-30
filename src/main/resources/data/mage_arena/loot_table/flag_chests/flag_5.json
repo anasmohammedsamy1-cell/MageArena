@@ -5,6 +5,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "mage_arena:flag_compass"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "mage_arena:mana_dust",
           "modifier": {
             "type": "minecraft:set_count",
