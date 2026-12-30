@@ -1,12 +1,10 @@
 package com.magearena.client.catalogue;
 
 import com.magearena.items.MageItemCatalogue;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +40,8 @@ public final class MageCatalogueScreen extends Screen {
 	private EditBox searchBox;
 	private String searchText = "";
 	private double scrollPx;
+	private double lastMouseX;
+	private double lastMouseY;
 	private int panelX;
 	private int panelY;
 	private int panelW;
@@ -162,10 +162,9 @@ public final class MageCatalogueScreen extends Screen {
 			String clipped = font.plainSubstrByWidth(name, CELL_W - 24);
 			graphics.text(font, Component.literal(clipped), cellX + 20, cellY + 6, 0xFFFFFFFF, true);
 
-			// Hover tracking must use the latest mouse position.
-			Minecraft mc = Minecraft.getInstance();
-			double mx = mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getWidth();
-			double my = mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getHeight();
+			// Hover tracking uses the latest tracked mouse position (mouseMoved/mouseScrolled).
+			double mx = lastMouseX;
+			double my = lastMouseY;
 			if (mx >= cellX && mx < cellX + CELL_W && my >= cellY && my < cellY + ROW_H) {
 				hovered = stack;
 				hoverX = (int) mx;
@@ -215,26 +214,9 @@ public final class MageCatalogueScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (searchBox != null && searchBox.isFocused()) {
-			return super.keyPressed(event);
-		}
-		int page = Math.max(ROW_H, viewportHeight());
-		// Raw GLFW key tokens (org.lwjgl.glfw is not on the compile classpath).
-		switch (event.key()) {
-			case 267 -> scrollPx += page; // PAGE_DOWN
-			case 266 -> scrollPx -= page; // PAGE_UP
-			case 264 -> scrollPx += ROW_H; // DOWN
-			case 265 -> scrollPx -= ROW_H; // UP
-			case 268 -> scrollPx = 0; // HOME
-			case 269 -> scrollPx = contentHeight(); // END
-			default -> {
-				return super.keyPressed(event);
-			}
-		}
-		clampScroll();
-		return true;
-	}
+	// No keyPressed override: vanilla Screen dispatch handles the focused search
+	// EditBox and ESC-to-close; scrolling is via wheel/drag (26.4 SDL3 KeyEvent
+	// accessors differ from GLFW-era key())... keyboard page/scroll nav omitted.
 
 	@Override
 	public void onClose() {

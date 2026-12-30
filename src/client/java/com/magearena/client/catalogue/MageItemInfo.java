@@ -3,7 +3,6 @@ package com.magearena.client.catalogue;
 import com.magearena.config.ConfigManager;
 import com.magearena.items.MageItemCatalogue;
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -115,14 +114,8 @@ public final class MageItemInfo {
 		return shiftDown();
 	}
 
-	/** Shift held state via raw window key polling (Screen.hasShiftDown is gone in 26.4). */
+	/** Shift held state (Screen.hasShiftDown moved to Minecraft.hasShiftDown in 26.3+). */
 	private static boolean shiftDown() {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc == null || mc.getWindow() == null) {
-			return false;
-		}
-		long handle = mc.getWindow().handle();
-		return InputConstants.isKeyDown(handle, InputConstants.KEY_LSHIFT)
-				|| InputConstants.isKeyDown(handle, InputConstants.KEY_RSHIFT);
+		return Minecraft.hasShiftDown();
 	}
 }
