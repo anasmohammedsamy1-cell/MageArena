@@ -696,7 +696,8 @@ jobs:
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
-          cp outputs/deliveries/S04/INSTALL.md delivery-out/INSTALL.md 2>/dev/null || true
+          test -f outputs/deliveries/S13/INSTALL.md
+          cp outputs/deliveries/S13/INSTALL.md delivery-out/INSTALL.md
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
@@ -708,7 +709,8 @@ jobs:
           cp docs/checklists/S11.md delivery-out/S11-checklist.md 2>/dev/null || true
           cp docs/checklists/S11-FEEDBACK-FIX.md delivery-out/S11-FEEDBACK-FIX-checklist.md 2>/dev/null || true
           cp docs/checklists/S12.md delivery-out/S12-checklist.md 2>/dev/null || true
-          cp docs/checklists/S13.md delivery-out/S13-checklist.md 2>/dev/null || true
+          test -f outputs/deliveries/S13/S13-checklist.md
+          cp outputs/deliveries/S13/S13-checklist.md delivery-out/S13-checklist.md
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -755,11 +757,11 @@ jobs:
           path: delivery-out/*-arm-extra.jar
           if-no-files-found: warn
 
-      - name: Upload full S04 delivery bundle (all jars, checksums, docs, sheets)
+      - name: Upload full S13 delivery bundle (all jars, checksums, docs, sheets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S04-delivery-all-variants
+          name: S13-delivery-all-variants
           path: delivery-out/**
           if-no-files-found: warn
 
