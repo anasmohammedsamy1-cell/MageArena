@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -118,21 +119,38 @@ public class S06SpellsGameTests {
 		var level = h.getLevel();
 		boolean prev = level.getGameRules().get(GameRules.MOB_GRIEFING);
 		level.getGameRules().set(GameRules.MOB_GRIEFING, false, level.getServer());
-		try {
-			ServerPlayer p = casterWith(h, FreezeSpell.ID, 3, 1.5, 1.5, 0f);
-			Zombie z1 = spawnMob(h, EntityTypes.ZOMBIE, 5.5, 5.5);
-			Zombie z2 = spawnMob(h, EntityTypes.ZOMBIE, 9.5, 5.5); // ~4 blocks away, inside L3 nova r=6
-			int pendingBefore = TempBlocks.pendingCount(level.getServer());
-			FreezeManager.castAt(level, p, z1.position().add(0, 0.5, 0), 3, z1, new CastBudget(500));
-			h.assertTrue(FreezeManager.isFrozen(z1) && FreezeManager.isFrozen(z2),
-					"Level III frost nova must freeze both targets inside r=6");
-			h.assertTrue(TempBlocks.pendingCount(level.getServer()) == pendingBefore,
-					"mobGriefing=false must prevent Freeze from placing ice or ground frost blocks");
-		} finally {
-			level.getGameRules().set(GameRules.MOB_GRIEFING, prev, level.getServer());
-			FreezeManager.clear(level.getServer());
-		}
-		h.succeed();
+		ServerPlayer p = casterWith(h, FreezeSpell.ID, 3, 1.5, 1.5, 0f);
+		Zombie z1 = spawnMob(h, EntityTypes.ZOMBIE, 5.5, 5.5);
+		Zombie z2 = spawnMob(h, EntityTypes.ZOMBIE, 9.5, 5.5); // ~4 blocks away, inside L3 nova r=6
+		int pendingBefore = TempBlocks.pendingCount(level.getServer());
+		Vec3 impact = z1.position().add(0, 0.5, 0);
+		// Same tick-0 entity-visibility race as the documented zombie flake: a freshly spawned
+		// mob may not yet be returned by getEntitiesOfClass. Wait until the nova's own area
+		// query sees both zombies, then cast inside the same succeedWhen tick (observed green
+		// on rerun of 52688436265 with identical code; this makes the pass deterministic).
+		boolean[] castDone = { false };
+		h.succeedWhen(() -> {
+			Vec3 c1 = z1.position().add(0, z1.getBbHeight() * 0.5, 0);
+			Vec3 c2 = z2.position().add(0, z2.getBbHeight() * 0.5, 0);
+			AABB box = AABB.ofSize(impact, 13, 13, 13);
+			boolean bothVisible = level.getEntitiesOfClass(LivingEntity.class, box).stream()
+					.anyMatch(e -> e == z1) && level.getEntitiesOfClass(LivingEntity.class, box).stream()
+					.anyMatch(e -> e == z2)
+					&& c1.distanceToSqr(impact) <= 36.25 && c2.distanceToSqr(impact) <= 36.25;
+			if (!bothVisible) {
+				throw new AssertionError("waiting for nova targets to be queryable");
+			}
+			if (!castDone[0]) {
+				castDone[0] = true;
+				FreezeManager.castAt(level, p, impact, 3, z1, new CastBudget(500));
+				h.assertTrue(FreezeManager.isFrozen(z1) && FreezeManager.isFrozen(z2),
+						"Level III frost nova must freeze both targets inside r=6");
+				h.assertTrue(TempBlocks.pendingCount(level.getServer()) == pendingBefore,
+						"mobGriefing=false must prevent Freeze from placing ice or ground frost blocks");
+				level.getGameRules().set(GameRules.MOB_GRIEFING, prev, level.getServer());
+				FreezeManager.clear(level.getServer());
+			}
+		});
 	}
 
 	@GameTest(structure = EMPTY)
