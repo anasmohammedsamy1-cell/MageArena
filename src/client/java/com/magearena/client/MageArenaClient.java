@@ -27,12 +27,20 @@ public final class MageArenaClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(ManaSyncPayload.TYPE,
-				(payload, context) -> ClientMana.set(payload.mana(), payload.max()));
+				(payload, context) -> {
+					ClientMana.set(payload.mana(), payload.max());
+					context.client().execute(() -> com.magearena.client.fx.SoupAuraClient.onManaSync(payload.mana()));
+				});
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.BookCastPayload.TYPE,
+				(payload, context) -> context.client().execute(() -> {
+					com.magearena.client.book.BookCastState.onCast(
+							payload.casterEntityId(), payload.spellId(), payload.level(),
+							payload.fizzle(), payload.cooldownTicks());
+					com.magearena.client.fx.SoupAuraClient.onBookCast(payload.casterEntityId());
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.SoupVisualPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
-						com.magearena.client.book.BookCastState.onCast(
-								payload.casterEntityId(), payload.spellId(), payload.level(),
-								payload.fizzle(), payload.cooldownTicks())));
+						com.magearena.client.fx.SoupAuraClient.handle(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(com.magearena.net.FxEventPayload.TYPE,
 				(payload, context) -> context.client().execute(() ->
 						com.magearena.client.fx.ClientFxEngine.handle(payload)));
@@ -76,6 +84,7 @@ public final class MageArenaClient implements ClientModInitializer {
 			com.magearena.client.polymorph.ClientPolymorphState.clear();
 			com.magearena.client.polymorph.PolymorphSheepRenderer.resetCache();
 			com.magearena.client.fx.FxPreviewController.stop();
+			com.magearena.client.fx.SoupAuraClient.clearAll();
 			com.magearena.client.fx.ScreenShakeService.reset(client.player);
 			VoiceController.get().onDisconnect();
 		});

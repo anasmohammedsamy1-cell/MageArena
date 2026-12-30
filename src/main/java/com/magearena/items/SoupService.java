@@ -180,7 +180,7 @@ public final class SoupService {
 			FROG_SOUP_COOLDOWN_UNTIL_TICK.put(player.getUUID(), now + cdTicks);
 			Vec3 bookPos = player.getEyePosition();
 			Vec3 hitPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-			com.magearena.net.FxSync.sendTongueBeam(level, 1, bookPos, hitPos);
+			FxSync.sendTongueBeam(level, 1, bookPos, hitPos, true, FxEventPayload.FLAG_FROG_SOUP);
 			level.playSound(null, player.blockPosition(), unwrap(SoundEvents.FROG_TONGUE), SoundSource.PLAYERS, 0.85F, 1.0F);
 		}
 		return pulled;

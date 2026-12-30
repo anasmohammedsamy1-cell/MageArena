@@ -429,13 +429,19 @@ public final class ClientFxEngine {
 				// S04 Fire Ball impact: Level III delivers a full TNT-style meteor explosion (emitter, shockwave rings,
 				// rising mushroom plume, lava droplets, and heavy explosion shake).
 				boolean meteor = tier.level() >= 3;
-				DustParticleOptions whiteCore = new DustParticleOptions(0xFFF6C2,
+				// Rock Soup tier recolors the impact rings violet (tier 3 fully, tier 2 partially);
+				// scales, counts, and shake behavior are unchanged.
+				int cWhite = rockTier >= 3 ? 0xF2D6FF : 0xFFF6C2;
+				int cGold = rockTier >= 3 ? 0x9B30FF : rockTier == 2 ? 0xC77DFF : 0xFFB000;
+				int cOrange = rockTier >= 3 ? 0x7C1DFF : rockTier == 2 ? 0x9B30FF : 0xFF5E00;
+				int cRed = rockTier >= 3 ? 0x4C0E99 : rockTier == 2 ? 0x6D28D9 : 0xC81D00;
+				DustParticleOptions whiteCore = new DustParticleOptions(cWhite,
 						meteor ? 3.0F : particleScale(0.36 * tier.glowScale()));
-				DustParticleOptions goldRing = new DustParticleOptions(0xFFB000,
+				DustParticleOptions goldRing = new DustParticleOptions(cGold,
 						meteor ? 2.8F : particleScale(0.40 * tier.glowScale()));
-				DustParticleOptions orangeRing = new DustParticleOptions(0xFF5E00,
+				DustParticleOptions orangeRing = new DustParticleOptions(cOrange,
 						meteor ? 3.2F : particleScale(0.44 * tier.glowScale()));
-				DustParticleOptions redCore = new DustParticleOptions(0xC81D00,
+				DustParticleOptions redCore = new DustParticleOptions(cRed,
 						meteor ? 3.6F : particleScale(0.48 * tier.glowScale()));
 
 				if (meteor) {
@@ -1068,6 +1074,11 @@ public final class ClientFxEngine {
 					Vec3 dbEnd = pos.add(dbDir.scale(dbLen));
 					level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION, dbEnd.x, dbEnd.y, dbEnd.z, 0.0, 0.0, 0.0);
 					int dbImpCount = reduceMotion ? 6 : 16 + tier.level() * 6;
+					if (rockTier >= 3) {
+						dbImpCount = (int) Math.ceil(dbImpCount * 1.5);
+					} else if (rockTier == 2) {
+						dbImpCount = (int) Math.ceil(dbImpCount * 1.25);
+					}
 					for (int i = 0; i < dbImpCount; i++) {
 						ParticleOptions ip = switch (i % 4) {
 							case 0 -> ParticleTypes.SOUL_FIRE_FLAME;
@@ -1733,6 +1744,9 @@ public final class ClientFxEngine {
 	}
 
 	private static SoundEvent unwrap(Holder<SoundEvent> holder) {
+		return holder.value();
+	}
+}
 		return holder.value();
 	}
 }

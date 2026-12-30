@@ -343,5 +343,11 @@
   "gui.mage_arena.catalogue.search_hint": "Search...",
   "gui.mage_arena.catalogue.browse_only": "Browse only — items here cannot be taken.",
   "gui.mage_arena.catalogue.no_results": "No items match your search.",
-  "gui.mage_arena.catalogue.craftable_hint": "Craftable — press E, open the Recipe Book and search."
+  "gui.mage_arena.catalogue.craftable_hint": "Craftable — press E, open the Recipe Book and search.",
+  "item.mage_arena.fire_ball_orb": "Fire Ball Orb (visual)",
+  "item.mage_arena.fire_ball_ring": "Fire Ball Ring (visual)",
+  "item.mage_arena.fire_ball_orb_violet": "Fire Ball Orb — Violet (visual)",
+  "item.mage_arena.fire_ball_ring_violet": "Fire Ball Ring — Violet (visual)",
+  "item.mage_arena.bubble_shield": "Bubble Shield (visual)",
+  "item.mage_arena.bubble_ring": "Bubble Ring (visual)"
 }

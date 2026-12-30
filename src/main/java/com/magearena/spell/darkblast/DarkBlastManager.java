@@ -52,14 +52,20 @@ public final class DarkBlastManager {
 		final int spellLevel;
 		final Vec3 start;
 		final Vec3 end;
+		final int rockFlags;
 		int ticksUntilFire;
 
 		AfterglowBeam(ResourceKey<Level> dimension, int spellLevel, Vec3 start, Vec3 end, int ticksUntilFire) {
+			this(dimension, spellLevel, start, end, ticksUntilFire, 0);
+		}
+
+		AfterglowBeam(ResourceKey<Level> dimension, int spellLevel, Vec3 start, Vec3 end, int ticksUntilFire, int rockFlags) {
 			this.dimension = dimension;
 			this.spellLevel = spellLevel;
 			this.start = start;
 			this.end = end;
 			this.ticksUntilFire = ticksUntilFire;
+			this.rockFlags = rockFlags;
 		}
 	}
 

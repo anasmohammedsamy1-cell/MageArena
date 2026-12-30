@@ -113,11 +113,11 @@ public final class FireBallVisualClient {
 		}
 	}
 
-	private static void spawnCore(Level level, Vec3 pos, Vec3 vel, int spellLevel, int ageTicks,
+	private static void spawnCore(Level level, Vec3 pos, Vec3 vel, int spellLevel, int rockTier, int ageTicks,
 			double scaleMul, boolean reduceMotion) {
 		int lvl = Math.max(1, Math.min(3, spellLevel));
 		if (lvl >= 3) {
-			spawnWalkingMeteor(level, pos, vel, ageTicks, scaleMul, reduceMotion);
+			spawnWalkingMeteor(level, pos, vel, rockTier, ageTicks, scaleMul, reduceMotion);
 			return;
 		}
 		// Keep the center clear so the sculpted 3D Fire Ball ItemDisplay model reads cleanly.
@@ -145,7 +145,7 @@ public final class FireBallVisualClient {
 		}
 	}
 
-	private static void spawnWalkingMeteor(Level level, Vec3 pos, Vec3 vel, int ageTicks,
+	private static void spawnWalkingMeteor(Level level, Vec3 pos, Vec3 vel, int rockTier, int ageTicks,
 			double scaleMul, boolean reduceMotion) {
 		double s = Math.max(0.5, Math.min(2.6, scaleMul));
 		Vec3 fwd = vel.lengthSqr() > 1e-6 ? vel.normalize() : new Vec3(0.0, 0.0, 1.0);
@@ -161,7 +161,7 @@ public final class FireBallVisualClient {
 		if (!reduceMotion) {
 			double rOuter = 1.65 * s;
 			for (double[] off : FxEmitters.ring(rOuter, 10, fwd.x, fwd.y, fwd.z, phase)) {
-				level.addParticle(ParticleTypes.FLAME, pos.x + off[0], pos.y + off[1], pos.z + off[2],
+				level.addParticle(meteorFlame, pos.x + off[0], pos.y + off[1], pos.z + off[2],
 						off[0] * 0.035 - fwd.x * 0.08, off[1] * 0.035 + 0.02, off[2] * 0.035 - fwd.z * 0.08);
 			}
 			double rSpark = 1.35 * s;
@@ -185,14 +185,14 @@ public final class FireBallVisualClient {
 			double ox = Math.cos(theta) * radXY * r;
 			double oy = zDir * r;
 			double oz = Math.sin(theta) * radXY * r;
-			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
+			level.addParticle(meteorFlame, pos.x + ox, pos.y + oy, pos.z + oz,
 					-fwd.x * 0.14 + jitter(level, 0.05),
 					0.035 + jitter(level, 0.04),
 					-fwd.z * 0.14 + jitter(level, 0.05));
 		}
 		int lavaDrops = reduceMotion ? 1 : 4;
 		for (int i = 0; i < lavaDrops; i++) {
-			level.addParticle(ParticleTypes.LAVA,
+			level.addParticle((rockTier >= 3 ? orangeEmber : ParticleTypes.LAVA),
 					pos.x + jitter(level, 0.95 * s),
 					pos.y + jitter(level, 0.95 * s),
 					pos.z + jitter(level, 0.95 * s),
@@ -218,7 +218,7 @@ public final class FireBallVisualClient {
 					tail.z + jitter(level, jitterAmt),
 					jitter(level, 0.02), 0.045, jitter(level, 0.02));
 			if (!reduceMotion) {
-				level.addParticle(t == 2 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.FLAME,
+				level.addParticle(t == 2 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : meteorFlame,
 						tail.x + jitter(level, jitterAmt),
 						tail.y + jitter(level, jitterAmt * 0.7),
 						tail.z + jitter(level, jitterAmt),

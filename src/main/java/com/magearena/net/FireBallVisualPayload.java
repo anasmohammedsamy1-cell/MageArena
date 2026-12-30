@@ -41,6 +41,7 @@ public record FireBallVisualPayload(
 			buf -> new FireBallVisualPayload(
 					ByteBufCodecs.VAR_INT.decode(buf),
 					ByteBufCodecs.VAR_INT.decode(buf),
+					ByteBufCodecs.VAR_INT.decode(buf),
 					buf.readDouble(),
 					buf.readDouble(),
 					buf.readDouble(),
