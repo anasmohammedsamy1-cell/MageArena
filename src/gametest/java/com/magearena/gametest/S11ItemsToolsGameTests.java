@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
@@ -41,6 +42,11 @@ public class S11ItemsToolsGameTests {
 		p.setAttached(MageAttachments.PLAYER_DATA,
 				new PlayerMageData(0, spells, 0, Map.of(), 0, List.of(), Map.of(), ""));
 		p.setPos(h.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		// makeMockServerPlayerInLevel() starts in creative mode. These tests exercise
+		// survival consumption rules, so explicitly use survival without changing the
+		// creative gameplay behavior of Spell Orb or Fruit Item.
+		p.setGameMode(GameType.SURVIVAL);
+		p.getAbilities().instabuild = false;
 		return p;
 	}
 
