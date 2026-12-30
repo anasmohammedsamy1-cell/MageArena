@@ -843,6 +843,12 @@ public final class ConfigManager {
 				defaults.world.dungeonResetMinutes, () -> get().world.dungeonResetMinutes);
 		TUNABLES.register("world.maxBlocksPerPlacementTick", "Max blocks placed per tick by the placement scheduler",
 				defaults.world.maxBlocksPerPlacementTick, () -> get().world.maxBlocksPerPlacementTick);
+		TUNABLES.register("world.placementTimeBudgetMillis", "Elapsed-time budget for placement work per tick (ms)",
+				defaults.world.placementTimeBudgetMillis, () -> get().world.placementTimeBudgetMillis);
+		TUNABLES.register("world.naturalPlanMaxOperationsPerTick", "Max foundation steps per natural-plan tick",
+				defaults.world.naturalPlanMaxOperationsPerTick, () -> get().world.naturalPlanMaxOperationsPerTick);
+		TUNABLES.register("world.naturalPlanTimeBudgetMillis", "Elapsed-time budget for natural-plan foundation work (ms)",
+				defaults.world.naturalPlanTimeBudgetMillis, () -> get().world.naturalPlanTimeBudgetMillis);
 		TUNABLES.register("world.flagRiseTicks", "Duration of Flag Altar rising animation (ticks)",
 				defaults.world.flagRiseTicks, () -> get().world.flagRiseTicks);
 		TUNABLES.register("world.dungeonDetectRadius", "Radius around dungeon center for player presence checks (blocks)",

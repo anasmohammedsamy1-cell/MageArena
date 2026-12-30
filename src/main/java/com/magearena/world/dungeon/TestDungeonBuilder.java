@@ -15,10 +15,14 @@ import com.magearena.world.build.RoomPiece;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.LongConsumer;
 
 /**
@@ -28,6 +32,16 @@ import java.util.function.LongConsumer;
  */
 public final class TestDungeonBuilder {
 	public record BuildResult(BuildBuffer buffer, DungeonState state, long buildMathMs) {
+	}
+
+	/** Terrain-only inputs kept separate from the deterministic geometry plan. */
+	public record FoundationSpec(int minX, int minZ, int maxX, int maxZ, int floorY, int maxDrop,
+			Palette<BlockState> foundation) {
+	}
+
+	/** Immutable geometry result produced without accessing a ServerLevel. */
+	public record GeometryPlan(BuildBuffer buffer, DungeonState state, FoundationSpec foundation,
+			long buildMathMs) {
 	}
 
 	/** Per-flag placeholder visual palette so each generated site looks distinct until S16–S21 replace it. */
@@ -47,6 +61,62 @@ public final class TestDungeonBuilder {
 	private static final int MAX_FOUNDATION_DROP = 16;
 
 	private TestDungeonBuilder() {
+	}
+
+	private static final ConcurrentMap<String, PendingNatural> PENDING_NATURAL = new ConcurrentHashMap<>();
+
+	private static final class PendingNatural {
+		final String jobName;
+		final ServerLevel level;
+		final BlockPos origin;
+		final int flagIndex;
+		final long seed;
+		final int resolvedY;
+		final String dimensionId;
+		final long gameTime;
+		final int detectRadius;
+		final LongConsumer onComplete;
+		final CompletableFuture<GeometryPlan> geometry;
+		GeometryPlan plan;
+		ProceduralBuilder foundationBuilder;
+		ProceduralBuilder.FoundationCursor foundationCursor;
+		long foundationStartNs;
+		long foundationMs;
+
+		PendingNatural(String jobName, ServerLevel level, BlockPos origin, int flagIndex, long seed,
+				int resolvedY, LongConsumer onComplete) {
+			this.jobName = jobName;
+			this.level = level;
+			this.origin = origin.immutable();
+			this.flagIndex = flagIndex;
+			this.seed = seed;
+			this.resolvedY = resolvedY;
+			this.dimensionId = level.dimension().identifier().toString();
+			this.gameTime = level.getGameTime();
+			this.detectRadius = (int) Math.round(ConfigManager.get().world.dungeonDetectRadius);
+			this.onComplete = onComplete;
+			this.geometry = CompletableFuture.supplyAsync(() -> planGeometry(
+					dimensionId, gameTime, this.origin, flagIndex, seed, detectRadius), Util.backgroundExecutor());
+		}
+	}
+
+	/** Clears transient asynchronous planning state on server stop; durable placement queues are separate. */
+	public static void clearTransient() {
+		for (PendingNatural pending : PENDING_NATURAL.values()) {
+			pending.geometry.cancel(true);
+		}
+		PENDING_NATURAL.clear();
+	}
+
+	public static int pendingNaturalCount() {
+		return PENDING_NATURAL.size();
+	}
+
+	public static void cancelNatural(String jobName) {
+		PendingNatural pending = PENDING_NATURAL.remove(jobName);
+		if (pending != null) {
+			pending.geometry.cancel(true);
+		}
 	}
 
 	public static BlockPos footprintMin(BlockPos origin) {
@@ -204,6 +274,20 @@ public final class TestDungeonBuilder {
 	/** Plans the entire 3-chamber test dungeon into a {@link BuildBuffer} and prepares its initial {@link DungeonState}. */
 	public static BuildResult plan(ServerLevel level, BlockPos origin, int flagIndex, long seed) {
 		long startNs = System.nanoTime();
+		GeometryPlan geometry = planGeometry(
+				level.dimension().identifier().toString(), level.getGameTime(), origin, flagIndex, seed,
+				(int) Math.round(ConfigManager.get().world.dungeonDetectRadius));
+		FoundationSpec f = geometry.foundation();
+		new ProceduralBuilder(geometry.buffer(), seed).adaptTerrainFoundation(level, f.minX(), f.minZ(),
+				f.maxX(), f.maxZ(), f.floorY(), f.maxDrop(), f.foundation());
+		long ms = (System.nanoTime() - startNs) / 1_000_000L;
+		return new BuildResult(geometry.buffer(), geometry.state(), ms);
+	}
+
+	/** Pure deterministic geometry; no level, chunk, config, or world-data access is allowed here. */
+	private static GeometryPlan planGeometry(String dimensionId, long gameTime, BlockPos origin,
+			int flagIndex, long seed, int configuredDetectRadius) {
+		long startNs = System.nanoTime();
 		BuildBuffer buffer = new BuildBuffer();
 		ProceduralBuilder b = new ProceduralBuilder(buffer, seed);
 		PaletteSet pal = paletteForFlag(flagIndex);
@@ -271,9 +355,10 @@ public final class TestDungeonBuilder {
 			}
 		}
 
-		// Adapt foundation under the footprint (up to 16 blocks down over uneven terrain or Nether ledges).
+		// Terrain reads are deliberately excluded from the pure geometry plan.
 		int endZ = sanctum.end().getZ();
-		b.adaptTerrainFoundation(level, origin.getX() - FOOTPRINT_HALF_X, courtyardStart.getZ(),
+		FoundationSpec foundation = new FoundationSpec(
+				origin.getX() - FOOTPRINT_HALF_X, courtyardStart.getZ(),
 				origin.getX() + FOOTPRINT_HALF_X, endZ, origin.getY(), MAX_FOUNDATION_DROP,
 				pal.foundation());
 
@@ -284,20 +369,20 @@ public final class TestDungeonBuilder {
 		);
 		DungeonState.LayoutPositions positions = new DungeonState.LayoutPositions(
 				gateCenter, mirrorPos, bossSpawnPos, altarPos, chestPos, exitGateCenter);
-		int detectRadius = (int) Math.round(ConfigManager.get().world.dungeonDetectRadius);
+		int detectRadius = Math.max(16, configuredDetectRadius);
 		DungeonState state = new DungeonState(
 				flagIndex,
-				level.dimension().identifier().toString(),
+				dimensionId,
 				origin.immutable(),
 				Math.max(16, detectRadius),
 				false, false, false, false, false, false, 0,
-				level.getGameTime(),
+				gameTime,
 				"",
 				chambers,
 				positions);
 
 		long ms = (System.nanoTime() - startNs) / 1_000_000L;
-		return new BuildResult(buffer, state, ms);
+		return new GeometryPlan(buffer, state, foundation, ms);
 	}
 
 	/** Schedules chunk-safe placement for dev {@code /mage place test_dungeon} and replaces flag state. */
@@ -313,17 +398,91 @@ public final class TestDungeonBuilder {
 				});
 	}
 
-	/** Schedules idempotent chunk-safe placement at a natural flag site without clobbering a cleared dungeon. */
+	/** Starts deterministic geometry off-thread, then stages foundation and durable placement on-server. */
 	public static int scheduleNatural(String jobName, ServerLevel level, BlockPos origin, int flagIndex, long seed,
 			LongConsumer onCompleteTotalMs) {
-		BuildResult result = plan(level, origin, flagIndex, seed);
-		MageArenaWorldData.get(level.getServer()).putNaturalDungeon(result.state());
-		return PlacementScheduler.enqueueIfAbsent(jobName, level, result.buffer(),
-				placeMs -> {
-					if (onCompleteTotalMs != null) {
-						onCompleteTotalMs.accept(result.buildMathMs() + placeMs);
-					}
-				});
+		if (PENDING_NATURAL.containsKey(jobName) || PlacementScheduler.hasJob(jobName)) {
+			return 0;
+		}
+		PendingNatural pending = new PendingNatural(jobName, level, origin, flagIndex, seed,
+				origin.getY(), onCompleteTotalMs);
+		PENDING_NATURAL.put(jobName, pending);
+		// The real operation count is known only after foundation staging. FlagSiteGenerator treats
+		// this positive start acknowledgement as an active job, not as a completed placement.
+		return 1;
+	}
+
+	/** Advances natural plans with independent operation and elapsed-time budgets. Server thread only. */
+	public static void tick(net.minecraft.server.MinecraftServer server) {
+		if (!server.isSameThread()) {
+			return;
+		}
+		long tickStartNs = System.nanoTime();
+		var config = ConfigManager.get().world;
+		long deadlineNs = tickStartNs + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
+				Math.max(1, config.naturalPlanTimeBudgetMillis));
+		int operationsLeft = Math.max(1, config.naturalPlanMaxOperationsPerTick);
+		boolean processed = false;
+		for (PendingNatural pending : PENDING_NATURAL.values()) {
+			if (pending.level.getServer() != server) {
+				continue;
+			}
+			if (operationsLeft <= 0 || (processed && System.nanoTime() >= deadlineNs)) {
+				break;
+			}
+			processed = true;
+			if (pending.plan == null) {
+				if (!pending.geometry.isDone()) {
+					continue;
+				}
+				try {
+					pending.plan = pending.geometry.get();
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					failNatural(pending, ex);
+					continue;
+				} catch (java.util.concurrent.ExecutionException ex) {
+					failNatural(pending, ex.getCause() == null ? ex : ex.getCause());
+					continue;
+				}
+				FoundationSpec f = pending.plan.foundation();
+				pending.foundationBuilder = new ProceduralBuilder(pending.plan.buffer(), pending.seed);
+				pending.foundationCursor = new ProceduralBuilder.FoundationCursor(
+						f.minX(), f.minZ(), f.maxX(), f.maxZ(), f.floorY(), f.maxDrop(), pending.level.getMinY() + 1);
+				pending.foundationStartNs = System.nanoTime();
+			}
+
+			FoundationSpec f = pending.plan.foundation();
+			int steps = pending.foundationBuilder.adaptTerrainFoundation(pending.level,
+					pending.foundationCursor, f.foundation(), operationsLeft, deadlineNs);
+			operationsLeft -= steps;
+			if (pending.foundationCursor.isFinished()) {
+				pending.foundationMs = (System.nanoTime() - pending.foundationStartNs) / 1_000_000L;
+				PENDING_NATURAL.remove(pending.jobName, pending);
+				long buildMs = pending.plan.buildMathMs() + pending.foundationMs;
+				BuildResult result = new BuildResult(pending.plan.buffer(), pending.plan.state(), buildMs);
+				MageArenaWorldData.get(server).putNaturalDungeon(result.state());
+				PlacementScheduler.enqueueNatural(pending.jobName, pending.level, pending.origin,
+						pending.flagIndex, result.buffer(), placeMs -> {
+							if (pending.onComplete != null) {
+								pending.onComplete.accept(buildMs + placeMs);
+							}
+						});
+			} else if (operationsLeft <= 0 || System.nanoTime() >= deadlineNs) {
+				break;
+			}
+		}
+	}
+
+	private static void failNatural(PendingNatural pending, Throwable error) {
+		if (!PENDING_NATURAL.remove(pending.jobName, pending)) {
+			return;
+		}
+		com.magearena.MageArena.LOGGER.error("Natural planning failed for flag site #{}", pending.flagIndex, error);
+		if (pending.onComplete != null) {
+			// Negative elapsed time is an internal failure signal; it is never reported as a build duration.
+			pending.onComplete.accept(-1L);
+		}
 	}
 
 	/** Immediately stamps a natural flag-site dungeon into already-loaded chunks (never clobbers cleared state). */

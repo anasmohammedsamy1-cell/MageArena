@@ -292,6 +292,38 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
+	@GameTest(structure = EMPTY, maxTicks = 30)
+	public void diagnosticNaturalFlagOneChunkLoad(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		FlagSite original = data.findFlagSite(1).orElseThrow();
+		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
+		String dimId = level.dimension().identifier().toString();
+		FlagSite testSite = new FlagSite(1, "hollow_titan_oak", dimId,
+				origin.getX(), origin.getY(), origin.getZ(), "minecraft:forest", false, false, false,
+				FlagSite.STATE_UNPLACED, "");
+		data.updateFlagSite(testSite);
+		com.magearena.world.dungeon.FlagSiteGenerator.clearTransient();
+		com.magearena.world.build.PlacementScheduler.clear();
+		long startNs = System.nanoTime();
+		boolean first = com.magearena.world.dungeon.FlagSiteGenerator.onChunkLoad(level,
+				origin.getX() >> 4, origin.getZ() >> 4);
+		boolean second = com.magearena.world.dungeon.FlagSiteGenerator.onChunkLoad(level,
+				origin.getX() >> 4, origin.getZ() >> 4);
+		com.magearena.MageArena.LOGGER.info("FLAG1-DIAG callback-test first={} second={} activeJobs={} schedulerJobs={} elapsedMs={}",
+				first, second, com.magearena.world.dungeon.FlagSiteGenerator.isJobActive(1),
+				com.magearena.world.build.PlacementScheduler.activeJobCount(),
+				(System.nanoTime() - startNs) / 1_000_000L);
+		h.runAfterDelay(4, () -> {
+			com.magearena.world.build.PlacementScheduler.clear();
+			com.magearena.world.dungeon.FlagSiteGenerator.clearTransient();
+			data.updateFlagSite(original);
+			h.succeed();
+		});
+	}
+
 	@GameTest(structure = EMPTY, maxTicks = 40)
 	public void perFlagPalettesAndStructureIdsAreDistinct(GameTestHelper h) {
 		java.util.Set<String> themes = new java.util.HashSet<>();

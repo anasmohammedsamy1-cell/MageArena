@@ -705,6 +705,9 @@ public final class ConfigValidator {
 		w.biomeSearchStep = clampInt("world.biomeSearchStep", w.biomeSearchStep, 8, 256, warnings);
 		w.dungeonResetMinutes = clampInt("world.dungeonResetMinutes", w.dungeonResetMinutes, 1, 240, warnings);
 		w.maxBlocksPerPlacementTick = clampInt("world.maxBlocksPerPlacementTick", w.maxBlocksPerPlacementTick, 16, 4_096, warnings);
+		w.placementTimeBudgetMillis = clampInt("world.placementTimeBudgetMillis", w.placementTimeBudgetMillis, 1, 50, warnings);
+		w.naturalPlanMaxOperationsPerTick = clampInt("world.naturalPlanMaxOperationsPerTick", w.naturalPlanMaxOperationsPerTick, 16, 4_096, warnings);
+		w.naturalPlanTimeBudgetMillis = clampInt("world.naturalPlanTimeBudgetMillis", w.naturalPlanTimeBudgetMillis, 1, 50, warnings);
 		w.flagRiseTicks = clampInt("world.flagRiseTicks", w.flagRiseTicks, 10, 400, warnings);
 		w.dungeonDetectRadius = clampDouble("world.dungeonDetectRadius", w.dungeonDetectRadius, 8.0, 128.0, warnings);
 		w.bossDefaultHpMultiplier = clampDouble("world.bossDefaultHpMultiplier", w.bossDefaultHpMultiplier, 0.25, 4.0, warnings);

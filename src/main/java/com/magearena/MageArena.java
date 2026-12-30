@@ -50,6 +50,7 @@ import com.magearena.block.MageBlocks;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.dungeon.DungeonEngine;
 import com.magearena.world.dungeon.FlagSiteGenerator;
+import com.magearena.world.dungeon.TestDungeonBuilder;
 import com.magearena.world.flag.FlagChainService;
 import com.magearena.net.OpenBookTuningPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -197,6 +198,7 @@ public final class MageArena implements ModInitializer {
 			PolymorphManager.restoreEntity(server, newEntity);
 		});
 
+		ServerTickEvents.START_SERVER_TICK.register(FlagSiteGenerator::onServerTickStart);
 		ServerTickEvents.END_SERVER_TICK.register(MageArena::onServerTick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ManaSync.send(handler.getPlayer());
@@ -229,7 +231,10 @@ public final class MageArena implements ModInitializer {
 						chunk.getPos().getMinBlockZ() >> 4));
 		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
 				ProjectileDynamicLight.onChunkUnload(world, chunk.getPos()));
-		ServerLifecycleEvents.SERVER_STARTED.register(FlagChainService::ensureInitialized);
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			FlagChainService.ensureInitialized(server);
+			FlagSiteGenerator.resumePersisted(server);
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			BookDynamicLight.clearAll(server);
 			ProjectileDynamicLight.clearAll(server);
@@ -328,6 +333,7 @@ public final class MageArena implements ModInitializer {
 		com.magearena.items.ToolManager.tick(server);
 		com.magearena.armor.ArcaneRankService.tick(server);
 		com.magearena.relic.RelicService.tick(server);
+		TestDungeonBuilder.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {
