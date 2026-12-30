@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -190,7 +191,7 @@ public final class MageCatalogueScreen extends Screen {
 		}
 
 		if (hovered != null) {
-			Component tip = Component.empty().copy();
+			MutableComponent tip = Component.empty().copy();
 			boolean firstTipLine = true;
 			for (Component tipLine : MageItemInfo.catalogueTooltip(hovered)) {
 				if (!firstTipLine) {
