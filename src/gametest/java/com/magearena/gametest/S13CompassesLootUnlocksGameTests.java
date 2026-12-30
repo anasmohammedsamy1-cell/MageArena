@@ -119,8 +119,8 @@ public class S13CompassesLootUnlocksGameTests {
 		String[] orbSpells = {"freeze", "sticky_tongue", "worm_hole", "dragons_breath", ""};
 		for (int flag = 1; flag <= 5; flag++) {
 			List<ItemStack> rewards = FlagChestLoot.generate(player, flag, 9000L + flag);
-			boolean hasRelic = rewards.stream().anyMatch(stack -> stack.getItem() == RelicItems.itemFor(
-					RelicType.byId(relicIds[flag - 1]).orElseThrow()));
+			RelicType expectedRelic = RelicType.byId(relicIds[flag - 1]).orElseThrow();
+			boolean hasRelic = rewards.stream().anyMatch(stack -> stack.getItem() == RelicItems.itemFor(expectedRelic));
 			h.assertTrue(hasRelic, "Flag " + flag + " must contain its relic");
 			h.assertTrue(rewards.stream().anyMatch(stack -> stack.getItem() == MageBlocks.MAGIC_ORE_ITEM),
 					"Flag " + flag + " must contain Magic Ore");
@@ -141,9 +141,10 @@ public class S13CompassesLootUnlocksGameTests {
 			h.assertTrue(ordinaryPages >= 1 && ordinaryPages <= 2,
 					"Flag " + flag + " must contain 1-2 ordinary Torn Pages, got " + ordinaryPages);
 			if (flag <= 4) {
+				String expectedOrb = orbSpells[flag - 1];
 				String actual = rewards.stream().map(SpellOrbItem::spellIdOf).flatMap(java.util.Optional::stream)
-						.filter(orbSpells[flag - 1]::equals).findFirst().orElse("");
-				h.assertTrue(actual.equals(orbSpells[flag - 1]),
+						.filter(expectedOrb::equals).findFirst().orElse("");
+				h.assertTrue(actual.equals(expectedOrb),
 							"Flag " + flag + " must contain its specified Spell Orb");
 				for (ItemStack stack : rewards) {
 					if (stack.getItem() == CompassItems.FLAG_COMPASS || stack.getItem() == CompassItems.NETHER_FLAG_COMPASS) {
