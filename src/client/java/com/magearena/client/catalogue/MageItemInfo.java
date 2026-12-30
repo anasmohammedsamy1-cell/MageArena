@@ -1,5 +1,6 @@
 package com.magearena.client.catalogue;
 
+import com.magearena.config.ConfigManager;
 import com.magearena.items.MageItemCatalogue;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;

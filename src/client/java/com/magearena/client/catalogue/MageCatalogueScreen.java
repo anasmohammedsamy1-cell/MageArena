@@ -1,6 +1,7 @@
 package com.magearena.client.catalogue;
 
 import com.magearena.items.MageItemCatalogue;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
