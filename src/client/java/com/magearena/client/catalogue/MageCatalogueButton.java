@@ -2,52 +2,52 @@ package com.magearena.client.catalogue;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
+
+import java.util.List;
 
 /**
- * Injects the "Mage Items" button into the survival inventory screen using Fabric's
- * supported {@link ScreenEvents#AFTER_INIT} hook (no mixin): the official idiom adds the
- * widget via {@link Screens#getWidgets(Screen)}, which renders and activates buttons.
+ * Adds a duplicate-safe native Minecraft "Mage Items" button to the Survival inventory screen
+ * ({@link InventoryScreen}) that opens the browse-only {@link MageCatalogueScreen}.
  *
- * <p>Duplicate-safe: screens re-init on resize/return, so the widget list is scanned for
- * an existing catalogue button (matched by translation key) before adding another.
+ * <p>Anchored cleanly below the standard 176x166 inventory frame so it never overlaps the armor
+ * slots, crafting grid, hotbar, or Recipe Book side panel.
  */
 public final class MageCatalogueButton {
-	public static final String BUTTON_KEY = "gui.mage_arena.catalogue.button";
+	public static final String BUTTON_KEY = "mage_arena.catalogue.open_button";
+	private static final int BUTTON_WIDTH = 86;
+	private static final int BUTTON_HEIGHT = 18;
+	private static final int INVENTORY_HALF_HEIGHT = 83;
+	private static final int VERTICAL_GAP = 4;
 
 	private MageCatalogueButton() {
 	}
 
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-			// Survival inventory only (exact class; creative inventory is a different screen).
-			if (screen.getClass() != InventoryScreen.class) {
+			if (!(screen instanceof InventoryScreen)) {
 				return;
 			}
-			install(client, screen, scaledWidth);
-		});
-	}
-
-	private static void install(Minecraft client, Screen screen, int scaledWidth) {
-		for (AbstractWidget widget : Screens.getWidgets(screen)) {
-			if (widget instanceof Button button
-					&& button.getMessage().getContents() instanceof TranslatableContents contents
-					&& BUTTON_KEY.equals(contents.getKey())) {
-				return; // already installed on this screen instance
+			List<AbstractWidget> buttons = Screens.getButtons(screen);
+			Component label = Component.translatable(BUTTON_KEY);
+			for (AbstractWidget widget : buttons) {
+				if (widget instanceof Button && widget.getMessage().equals(label)) {
+					return;
+				}
 			}
-		}
-		int buttonW = 104;
-		int x = Math.max(8, scaledWidth / 2 - 92 - buttonW - 6);
-		Button button = Button.builder(Component.translatable(BUTTON_KEY), b ->
-				client.setScreenAndShow(new MageCatalogueScreen(screen)))
-				.bounds(x, 8, buttonW, 20)
-				.build();
-		Screens.getWidgets(screen).add(button);
+			int x = (scaledWidth - BUTTON_WIDTH) / 2;
+			int y = Math.min(scaledHeight - BUTTON_HEIGHT - 2,
+					scaledHeight / 2 + INVENTORY_HALF_HEIGHT + VERTICAL_GAP);
+			if (y < 2) {
+				y = 2;
+			}
+			buttons.add(Button.builder(label, button ->
+							client.setScreenAndShow(new MageCatalogueScreen(screen)))
+					.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+					.build());
+		});
 	}
 }
