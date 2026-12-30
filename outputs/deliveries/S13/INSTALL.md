@@ -28,7 +28,7 @@ Use the jars attached to the current PR's GitHub Actions **Build, verify, and pa
 5. Follow `S13-checklist.md`, starting with the compass give commands. Use `/mage give flag_compass` and `/mage give nether_flag_compass` for the first checks.
 
 ## Reporting problems
-Attach `logs/latest.log` and any file from `crash-reports/`, and include the checklist item that failed. If you use a custom config, also include `config/mage_arena.json` so the compass rates and trade cost can be checked.
+Attach `logs/latest.log` and any file from `crash-reports/`, and include the checklist item that failed. If you use a custom config, also include `config/mage_arena.json` so the compass rates can be checked.
 
 ## Not runtime-tested
 The current CI run compiles the common/client code, runs JUnit and the GameTest batches, and packages the variant jars. A real client survival playthrough is still required for:

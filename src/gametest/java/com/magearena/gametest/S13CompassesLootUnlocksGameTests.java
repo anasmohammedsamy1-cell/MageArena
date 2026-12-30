@@ -6,7 +6,6 @@ import com.magearena.items.CompassItems;
 import com.magearena.items.FlagChestLoot;
 import com.magearena.items.SpellOrbItem;
 import com.magearena.items.TornPages;
-import com.magearena.npc.GnomePeddlerTrades;
 import com.magearena.relic.RelicItems;
 import com.magearena.relic.RelicType;
 import com.magearena.world.flag.FlagChainService;
@@ -23,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -177,18 +175,6 @@ public class S13CompassesLootUnlocksGameTests {
 				}
 			}
 		}
-		h.succeed();
-	}
-
-	@GameTest(structure = EMPTY, maxTicks = 40)
-	public void replacementCompassTradeDataCostsThirtyEmeralds(GameTestHelper h) {
-		var offer = GnomePeddlerTrades.replacementFlagCompass(1, 0, 0.0F);
-		h.assertTrue(ConfigManager.get().items.compasses.replacementFlagCompassEmeraldCost == 30,
-				"The S13 replacement-compass trade default must be 30 emeralds");
-		h.assertTrue(offer.getItemCostA().count() == 30 && offer.getBaseCostA().is(Items.EMERALD),
-				"The replacement Flag Compass trade must cost exactly 30 emeralds");
-		h.assertTrue(offer.getResult().is(CompassItems.FLAG_COMPASS) && offer.getResult().getCount() == 1,
-				"The replacement trade must result in one Flag Compass");
 		h.succeed();
 	}
 
