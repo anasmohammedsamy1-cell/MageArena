@@ -112,6 +112,10 @@ public final class TestDungeonBuilder {
 		return PENDING_NATURAL.size();
 	}
 
+	public static boolean isPendingNatural(String jobName) {
+		return PENDING_NATURAL.containsKey(jobName);
+	}
+
 	public static void cancelNatural(String jobName) {
 		PendingNatural pending = PENDING_NATURAL.remove(jobName);
 		if (pending != null) {
@@ -461,7 +465,7 @@ public final class TestDungeonBuilder {
 				PENDING_NATURAL.remove(pending.jobName, pending);
 				long buildMs = pending.plan.buildMathMs() + pending.foundationMs;
 				BuildResult result = new BuildResult(pending.plan.buffer(), pending.plan.state(), buildMs);
-				MageArenaWorldData.get(server).putNaturalDungeon(result.state());
+				MageArenaWorldData.get(server).putNaturalDungeonIfAbsent(result.state());
 				PlacementScheduler.enqueueNatural(pending.jobName, pending.level, pending.origin,
 						pending.flagIndex, result.buffer(), placeMs -> {
 							if (pending.onComplete != null) {

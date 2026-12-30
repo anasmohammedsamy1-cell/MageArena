@@ -268,6 +268,17 @@ public final class MageArenaWorldData extends SavedData {
 		setDirty();
 	}
 
+	/** Registers a natural dungeon without replacing any existing instance, including partial progress. */
+	public void putNaturalDungeonIfAbsent(DungeonState state) {
+		for (DungeonState existing : dungeons) {
+			if (existing.flagIndex() == state.flagIndex() && existing.origin().equals(state.origin())) {
+				return;
+			}
+		}
+		dungeons.add(state);
+		setDirty();
+	}
+
 	/** Replaces any existing dungeon with the same flag index (used by dev {@code /mage place test_dungeon}). */
 	public void replaceDungeonForFlag(DungeonState state) {
 		dungeons.removeIf(d -> d.flagIndex() == state.flagIndex());

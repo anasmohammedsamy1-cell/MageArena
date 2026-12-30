@@ -42,6 +42,21 @@ class ConfigValidatorTest {
 	}
 
 	@Test
+	void placementBudgetsAreValidated() {
+		MageArenaConfig c = new MageArenaConfig();
+		c.world.maxBlocksPerPlacementTick = 0;
+		c.world.placementTimeBudgetMillis = 0;
+		c.world.naturalPlanMaxOperationsPerTick = 0;
+		c.world.naturalPlanTimeBudgetMillis = 999;
+		List<String> warnings = ConfigValidator.sanitize(c);
+		assertEquals(16, c.world.maxBlocksPerPlacementTick);
+		assertEquals(1, c.world.placementTimeBudgetMillis);
+		assertEquals(16, c.world.naturalPlanMaxOperationsPerTick);
+		assertEquals(50, c.world.naturalPlanTimeBudgetMillis);
+		assertEquals(4, warnings.size(), "Each invalid placement budget should produce one warning");
+	}
+
+	@Test
 	void fireBallAndThirdPersonBookDefaultsMatchS04FixPassV7() {
 		MageArenaConfig c = new MageArenaConfig();
 		assertEquals(0, c.fx.book.bookDefaultsVersion, "fresh config stays 0 so missing file keys trigger migration");

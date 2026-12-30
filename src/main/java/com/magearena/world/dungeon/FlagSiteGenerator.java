@@ -1,6 +1,7 @@
 package com.magearena.world.dungeon;
 
 import com.magearena.MageArena;
+import com.magearena.config.ConfigManager;
 import com.magearena.world.MageArenaWorldData;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.flag.FlagDefinition;
@@ -129,16 +130,12 @@ public final class FlagSiteGenerator {
 		String dimId = level.dimension().identifier().toString();
 		long readyTick = (long) server.getTickCount() + 1L;
 		if (!server.isSameThread()) {
-			ChunkRequestKey key = new ChunkRequestKey(dimId, chunkX, chunkZ);
-			if (!PENDING_CHUNKS.add(key)) {
-				return false;
-			}
-			DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, -1, readyTick));
-			return true;
+			return enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
 		}
 
 		MageArenaWorldData data = MageArenaWorldData.get(server);
 		if (!data.isInitialized()) {
+			enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
 			return false;
 		}
 		boolean queuedAny = false;
@@ -157,10 +154,28 @@ public final class FlagSiteGenerator {
 		return queuedAny;
 	}
 
+	private static boolean enqueueChunkRequest(String dimId, int chunkX, int chunkZ, long readyTick) {
+		ChunkRequestKey key = new ChunkRequestKey(dimId, chunkX, chunkZ);
+		if (!PENDING_CHUNKS.add(key)) {
+			return false;
+		}
+		DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, -1, readyTick));
+		return true;
+	}
+
 	/** Drains only requests whose callback tick has passed; all world access happens here. */
 	public static void onServerTickStart(MinecraftServer server) {
+		long startNs = System.nanoTime();
+		var config = ConfigManager.get().world;
+		long deadlineNs = startNs + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
+				Math.max(1, config.naturalPlanTimeBudgetMillis));
+		int maxOperations = Math.max(1, config.naturalPlanMaxOperationsPerTick);
 		int requests = DEFERRED_REQUESTS.size();
+		int processed = 0;
 		for (int i = 0; i < requests; i++) {
+			if (processed > 0 && (processed >= maxOperations || System.nanoTime() >= deadlineNs)) {
+				break;
+			}
 			DeferredRequest request = DEFERRED_REQUESTS.poll();
 			if (request == null) {
 				return;
@@ -169,11 +184,16 @@ public final class FlagSiteGenerator {
 				DEFERRED_REQUESTS.add(request);
 				continue;
 			}
+			if (!MageArenaWorldData.get(server).isInitialized()) {
+				DEFERRED_REQUESTS.add(request);
+				continue;
+			}
 			ServerLevel level = findLevel(server, request.dimensionId());
 			if (level == null) {
 				DEFERRED_REQUESTS.add(request);
 				continue;
 			}
+			processed++;
 			if (request.flagIndex() >= 0) {
 				processFlagRequest(level, request.flagIndex());
 			} else {
@@ -252,8 +272,12 @@ public final class FlagSiteGenerator {
 		int ops = reg.provider().schedule(jobName, level, origin, flagIndex, seed,
 				naturalCompletion(level, flagIndex, reg, resolvedY));
 		if (ops <= 0) {
+			if (PlacementScheduler.hasJob(jobName) || TestDungeonBuilder.isPendingNatural(jobName)) {
+				return true;
+			}
 			ACTIVE_JOBS.remove(flagIndex);
 			PENDING_FLAGS.remove(flagIndex);
+			data.updateFlagSite(placing.withPlacement(FlagSite.STATE_UNPLACED, reg.structureId(), resolvedY));
 			return false;
 		}
 		// ACTIVE_JOBS now deduplicates callbacks while the asynchronous plan/placement is in flight.
@@ -395,6 +419,10 @@ public final class FlagSiteGenerator {
 	 * Overworld uses {@code MOTION_BLOCKING_NO_LEAVES}; Nether searches between y=34..96 for solid ground + headroom.
 	 */
 	public static int resolveSafeOriginY(ServerLevel level, int x, int z, int fallbackY) {
+		// Both heightmap and block-state probes are loaded-only; never request a FULL chunk here.
+		if (!level.isLoaded(new BlockPos(x, fallbackY, z))) {
+			return fallbackY;
+		}
 		boolean isNether = FlagDefinition.NETHER_ID.equals(level.dimension().identifier().toString());
 		if (!isNether) {
 			int minAllowed = level.getMinY() + 16;

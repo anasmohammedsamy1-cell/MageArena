@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
 
 /**
  * Chunk-safe, tick-budgeted block placement scheduler.
@@ -115,7 +116,8 @@ public final class PlacementScheduler {
 			MageArenaWorldData.get(level.getServer()).removePlacementJob(jobName);
 			return 0;
 		}
-		return enqueueInternal(jobName, level, saved.remainingOps(), onCompleteMs, saved, false);
+		List<BlockOp> ordered = BuildBuffer.sortedOps(saved.remainingOps());
+		return enqueueInternal(jobName, level, ordered, onCompleteMs, saved.withRemainingOps(ordered), false);
 	}
 
 	private static int enqueueInternal(String jobName, ServerLevel level, List<BlockOp> ops,
@@ -143,10 +145,15 @@ public final class PlacementScheduler {
 	 * between operations. A single vanilla block write is never split or moved to a worker thread.
 	 */
 	public static void tick(MinecraftServer server) {
+		tick(server, System::nanoTime);
+	}
+
+	/** Clock-injectable form used by deterministic real-level budgeting regressions. */
+	public static void tick(MinecraftServer server, LongSupplier nanoClock) {
 		if (!server.isSameThread()) {
 			return;
 		}
-		long tickStartNs = System.nanoTime();
+		long tickStartNs = nanoClock.getAsLong();
 		var worldConfig = ConfigManager.get().world;
 		long timeBudgetNanos = TimeUnit.MILLISECONDS.toNanos(Math.max(1, worldConfig.placementTimeBudgetMillis));
 		int operationsLeft = Math.max(1, worldConfig.maxBlocksPerPlacementTick);
@@ -161,7 +168,7 @@ public final class PlacementScheduler {
 			}
 			Iterator<Map.Entry<String, Job>> it = JOBS.entrySet().iterator();
 			while (it.hasNext() && operationsLeft > 0) {
-				if (inspectedTotal > 0 && System.nanoTime() - tickStartNs >= timeBudgetNanos) {
+				if (inspectedTotal > 0 && nanoClock.getAsLong() - tickStartNs >= timeBudgetNanos) {
 					break;
 				}
 				Job job = it.next().getValue();
@@ -169,13 +176,16 @@ public final class PlacementScheduler {
 					continue;
 				}
 				if (retryDeferred && !job.deferred.isEmpty()) {
-					job.queue.addAll(job.deferred);
+					List<BlockOp> combined = new ArrayList<>(job.queue);
+					combined.addAll(job.deferred);
+					job.queue.clear();
+					job.queue.addAll(BuildBuffer.sortedOps(combined));
 					job.deferred.clear();
 				}
 				int inspected = 0;
 				int maxInspect = Math.min(job.queue.size(), Math.max(1, operationsLeft));
 				while (!job.queue.isEmpty() && inspected < maxInspect && operationsLeft > 0) {
-					if (inspectedTotal > 0 && System.nanoTime() - tickStartNs >= timeBudgetNanos) {
+					if (inspectedTotal > 0 && nanoClock.getAsLong() - tickStartNs >= timeBudgetNanos) {
 						break;
 					}
 					BlockOp op = job.queue.pollFirst();
@@ -190,6 +200,7 @@ public final class PlacementScheduler {
 				}
 				List<BlockOp> remaining = new ArrayList<>(job.queue);
 				remaining.addAll(job.deferred);
+				remaining = BuildBuffer.sortedOps(remaining);
 				if (remaining.isEmpty()) {
 					it.remove();
 					completions.add(new Completion(job, (System.nanoTime() - job.startNs) / 1_000_000L));

@@ -126,11 +126,11 @@ public final class ProceduralBuilder {
 				return;
 			}
 			dy = 1;
-			z++;
-			if (z > maxZ) {
-				z = minZ;
-				x++;
-				if (x > maxX) {
+			x++;
+			if (x > maxX) {
+				x = minX;
+				z++;
+				if (z > maxZ) {
 					finished = true;
 				}
 			}
