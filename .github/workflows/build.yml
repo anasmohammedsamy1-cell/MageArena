@@ -709,6 +709,15 @@ jobs:
               [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} after-throw::$(annotate "$line")"
             done
           fi
+          # The brief-info report itself: from "Errors in registry ..." (line ~208 in
+          # the 2026-12-30 runs) through the throw. Dump it verbatim (minus INFO noise).
+          REG=$(grep -in 'Errors in registry' "$LOG" | head -n 1 | cut -d: -f1)
+          if [ -n "$REG" ]; then
+            REGEND=$((REG + 58))
+            sed -n "${REG},${REGEND}p" "$LOG" | grep -viE 'deprecat' | grep -vE '^\s*at ' | head -n 40 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} registry-report::$(annotate "$line")"
+            done
+          fi
           # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
           grep -inE 'failed at |Failed to run|required tests failed|error:|symbol:|location:|Caused by:' "$LOG" \
             | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
