@@ -194,7 +194,7 @@ public final class MageCatalogueScreen extends Screen {
 			boolean firstTipLine = true;
 			for (Component tipLine : MageItemInfo.catalogueTooltip(hovered)) {
 				if (!firstTipLine) {
-					tip.append("\n");
+					tip.append(Component.literal("\n"));
 				}
 				firstTipLine = false;
 				tip.append(tipLine);
