@@ -8,6 +8,8 @@ import com.magearena.core.LocalizedMessages;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.PlayerMageData;
 import com.magearena.items.FireBallVisualItems;
+import com.magearena.items.SoupRules;
+import com.magearena.items.SoupService;
 import com.magearena.mixin.DisplayInvoker;
 import com.magearena.mixin.ItemDisplayInvoker;
 import com.magearena.net.FxSync;

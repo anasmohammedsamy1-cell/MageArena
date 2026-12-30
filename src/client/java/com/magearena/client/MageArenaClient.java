@@ -94,6 +94,7 @@ public final class MageArenaClient implements ClientModInitializer {
 				com.magearena.client.fx.FxPreviewController.tick(client);
 			}
 			com.magearena.client.fx.FireBallVisualClient.tick(client);
+			com.magearena.client.fx.SoupAuraClient.tick(client);
 			if (client.level != null && client.player != null) {
 				long now = System.nanoTime();
 				if (!com.magearena.items.SpellBook.held(client.player)) {
