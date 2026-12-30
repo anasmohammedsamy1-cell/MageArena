@@ -685,6 +685,22 @@ jobs:
             # Escape for the annotation format and clamp to one line.
             printf '%s' "$1" | tr '\t' ' ' | tr -d '\r' | sed 's/%/%25/g' | cut -c1-900
           }
+          # 0) Registry/datapack load failures: dump the context around the first
+          # "Failed to load registries" (the specific codec/JSON errors sit just
+          # before the Caused-by chain) plus any ERROR/parse lines, so the exact
+          # offending file/type is visible in the run annotations.
+          FIRST=$(grep -in 'Failed to load registries' "$LOG" | head -n 1 | cut -d: -f1 || true)
+          if [ -n "$FIRST" ]; then
+            START=$((FIRST > 80 ? FIRST - 80 : 1))
+            END=$((FIRST + 20))
+            sed -n "${START},${END}p" "$LOG" | grep -viE 'deprecat' | tail -n 45 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} registry-load::$(annotate "$line")"
+            done
+          fi
+          grep -inE 'Failed to (load|parse)|Couldn.t load|Could not load|Parsing error|JsonParse|Unknown.*(type|registry)|no such (element|field)|ERROR.*(registry|loot|recipe|worldgen|tag)|\\[.*ERROR\\]' "$LOG" \
+            | grep -viE 'deprecat' | tail -n 25 | while IFS= read -r line; do
+                [ -n "$line" ] && echo "::error title=${{ matrix.batch.name }} load-error::$(annotate "$line")"
+              done
           # 1) The per-test failure lines (last 9) — they carry the assertion message, 2) one summary line.
           grep -inE 'failed at |Failed to run|required tests failed|error:|symbol:|location:|Caused by:' "$LOG" \
             | grep -viE 'deprecat' | tail -n 9 | while IFS= read -r line; do
