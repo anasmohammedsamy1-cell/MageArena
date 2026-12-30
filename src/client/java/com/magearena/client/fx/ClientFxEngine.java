@@ -1772,6 +1772,3 @@ public final class ClientFxEngine {
 		return holder.value();
 	}
 }
-		return holder.value();
-	}
-}
