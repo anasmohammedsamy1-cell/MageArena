@@ -7,6 +7,7 @@ import com.magearena.spell.SpellRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -300,7 +301,8 @@ public final class ToolManager {
 						missilePos.x, missilePos.y, missilePos.z, s.interceptRadius)) {
 					level.sendParticles(ParticleTypes.CRIT, missilePos.x, missilePos.y, missilePos.z,
 							6, 0.15, 0.15, 0.15, 0.05);
-					level.playSound(null, BlockPos.containing(missilePos), unwrap(SoundEvents.STONE_HIT),
+					level.playSound(null, BlockPos.containing(missilePos),
+							vanillaSound("block.stone.hit", unwrap(SoundEvents.AMETHYST_BLOCK_CHIME)),
 							SoundSource.PLAYERS, 0.9F, 1.3F);
 					it.remove();
 					return true;
@@ -639,6 +641,24 @@ public final class ToolManager {
 		if (player != null && target != null) {
 			player.sendSystemMessage(Component.translatable("mage_arena.tool.boss_immune", target.getDisplayName()));
 		}
+	}
+
+	/**
+	 * Resolves a vanilla sound by registry id ("block.stone.hit").
+	 * <p>
+	 * MC 26.4 removed {@code SoundType} and the generated {@code SoundEvents}
+	 * block-sound constants derived from it (so {@code SoundEvents.STONE_HIT}
+	 * no longer exists); block sounds are now data-driven block sound sets
+	 * ({@code data/minecraft/block_sound_set/stone.json} references
+	 * {@code minecraft:block.stone.hit}). Look the id up in the registry
+	 * instead of naming a constant — same pattern as
+	 * {@code ClientFxEngine.optionalSound}. The fallback plays if the id is
+	 * ever absent.
+	 */
+	private static SoundEvent vanillaSound(String vanillaPath, SoundEvent fallback) {
+		return BuiltInRegistries.SOUND_EVENT
+				.getOptional(Identifier.fromNamespaceAndPath("minecraft", vanillaPath))
+				.orElse(fallback);
 	}
 
 	private static SoundEvent unwrap(SoundEvent event) {

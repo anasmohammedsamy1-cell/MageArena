@@ -29,11 +29,16 @@ Fabric mod **"Mage Arena"** for **Minecraft 26.4**. Adds the game *Mage Arena* a
 10. **No new dependency** (beyond Fabric API) without writing a proposal in `CONTEXT.md` and stopping on that part.
 11. **Performance and robustness are part of "done":** respect particle budgets, cap temporary blocks, no per-tick world scans, survive world reload and server restart.
 12. **Accessibility:** `reduceMotion` config disables screen shake and strong flashes.
+13. **Update the build action with EVERY change (human instruction, 2026-12-30).** `.github/workflows/build.yml` is part of the deliverable, not optional CI trivia. Whenever you update the project, update the build action in the same change and prove it green:
+    - Anything `build.yml` enumerates must be kept in sync in the same commit(s): the **required jar entries** list (every new/renamed shipped resource — item/block defs, models, textures, lang, recipes, loot tables, tags, worldgen files), the **spell keyword checks** (new spell/phrase → `keywords.tsv` rows), the **recording-test report steps** (test class names), **variant platform expectations**, and the **delivery/checklist copies**. A new resource file that is not added to the required-entries list is unfinished work.
+    - **Verify the build, every time:** run `./gradlew build` and the tests locally if a JDK 25 is available. If it is not (sandbox limits), push and **watch the GitHub Actions run of `build.yml` until it is green** before you declare anything done. If it is red, fix the code and/or `build.yml`, push again, and repeat until green. Never finish on a red build, and never hand back "CI will tell" as verification.
+    - If a change needs a *new* kind of CI check, add that check to `build.yml` instead of only checking by hand locally.
 
 ## Definition of Done (every session)
 The human does NOT build or run the source. Every session ends with a ready-to-play compiled jar.
 - Feature works in-game (not just compiles) at every level/variant the session lists.
 - Tunables registered, translations added, tests added, build green (`./gradlew build`).
+- **Build action updated and green:** `.github/workflows/build.yml` edited in the same change for everything this change touched (required jar entries for new resources, keyword/spell checks, test-report steps, variant expectations, checklist copies), and the GitHub Actions run for the pushed commit is green. If the run is red, the session is not done — fix and re-push until it passes (hard rule 13).
 - **Release jar delivered:** the remapped jar from `build/libs/` (not `-dev`, not `-sources`), copied to `/home/user/outputs/deliveries/<session-id>/` as `mage_arena-<modversion>+mc26.4.1.jar` (for example `mage_arena-0.1.0-dev+mc26.4.1.jar`).
 - **`INSTALL.md`** in the same folder: required Minecraft version, Fabric Loader version, Fabric API version, Java requirement, where to put the jar (`mods` folder), that old Mage Arena jars must be removed, and how to report problems (attach `logs/latest.log` and any file in `crash-reports/`).
 - **Jar verified itself:** list its contents (fabric.mod.json, mixin configs and refmaps if any, assets, lang files, data), confirm there are no dev-only or test classes (no `gametest`, no JUnit), confirm the version in fabric.mod.json, and print its SHA-256.
