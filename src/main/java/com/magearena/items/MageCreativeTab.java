@@ -39,6 +39,6 @@ public final class MageCreativeTab {
 					}
 				})
 				.build();
-		Registry.register(Registries.CREATIVE_MODE_TAB, TAB_ID, TAB);
+		Registry.register(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB, TAB_ID, TAB);
 	}
 }

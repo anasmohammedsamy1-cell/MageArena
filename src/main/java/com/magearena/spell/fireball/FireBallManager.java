@@ -195,7 +195,7 @@ public final class FireBallManager {
 		}
 		if (hitEntity != null) {
 			endProjectile(server, fb);
-			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier);
+			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
 			return false;
 		}
 
@@ -207,7 +207,7 @@ public final class FireBallManager {
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
 			endProjectile(server, fb);
-			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier);
+			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier, fb.rockTier);
 			return false;
 		}
 
@@ -342,6 +342,11 @@ public final class FireBallManager {
 	 */
 	public static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
 			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier) {
+		detonate(level, caster, pos, rawSpellLevel, directHit, blockBudgetOverride, areaMultiplier, 1);
+	}
+
+	private static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier, int rockTier) {
 		long startNanos = System.nanoTime();
 		MageArenaConfig rootCfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
@@ -457,7 +462,8 @@ public final class FireBallManager {
 			explosionShakeSent = true;
 		}
 		// 5. Broadcast S03c orange/red impact VFX + deep whoosh/crackle sound + shake (skipped if an explosion already shook).
-		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent);
+		FxSync.sendFireBallImpact(level, FireBallSpell.ID, spellLevel, pos, spellLevel >= 2 && !explosionShakeSent,
+				com.magearena.net.FxEventPayload.rockTierFlags(rockTier));
 		long elapsed = System.nanoTime() - startNanos;
 		lastDetonationNanos = elapsed;
 		MageArena.LOGGER.debug("Fire Ball L{} detonation took {} us (radius={}, mobGriefing={})",

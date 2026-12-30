@@ -23,6 +23,7 @@ public final class FxSync {
 		PayloadTypeRegistry.clientboundPlay().register(ExplosionShakePayload.TYPE, ExplosionShakePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FireBallVisualPayload.TYPE, FireBallVisualPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PolymorphSyncPayload.TYPE, PolymorphSyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SoupVisualPayload.TYPE, SoupVisualPayload.CODEC);
 	}
 
 	public static void sendCastBook(ServerPlayer caster, String spellId, int level, Vec3 bookPos, Vec3 dir, boolean helix) {
@@ -62,7 +63,11 @@ public final class FxSync {
 	}
 
 	public static void sendFireBallImpact(ServerLevel world, String spellId, int level, Vec3 pos, boolean withShake) {
-		int flags = FxEventPayload.FLAG_WITH_SOUND | (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+		sendFireBallImpact(world, spellId, level, pos, withShake, 0);
+	}
+
+	public static void sendFireBallImpact(ServerLevel world, String spellId, int level, Vec3 pos, boolean withShake, int extraFlags) {
+		int flags = FxEventPayload.FLAG_WITH_SOUND | (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0) | extraFlags;
 		broadcastAround(world, pos, new FxEventPayload(
 				FxKind.FIREBALL_IMPACT.id(), spellId, level,
 				pos.x, pos.y, pos.z,
@@ -194,9 +199,15 @@ public final class FxSync {
 
 	public static void sendDarkBlastBeamPulse(ServerLevel world, int level, Vec3 start, Vec3 end,
 			boolean withSound, boolean withShake) {
+		sendDarkBlastBeamPulse(world, level, start, end, withSound, withShake, 0);
+	}
+
+	public static void sendDarkBlastBeamPulse(ServerLevel world, int level, Vec3 start, Vec3 end,
+			boolean withSound, boolean withShake, int extraFlags) {
 		Vec3 delta = end.subtract(start);
 		int flags = (withSound ? FxEventPayload.FLAG_WITH_SOUND : 0)
-				| (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0);
+				| (withShake ? FxEventPayload.FLAG_WITH_SHAKE : 0)
+				| extraFlags;
 		broadcastAround(world, start, new FxEventPayload(
 				FxKind.DARK_BLAST_BEAM.id(), "dark_blast", level,
 				start.x, start.y, start.z, delta.x, delta.y, delta.z, -1, flags));

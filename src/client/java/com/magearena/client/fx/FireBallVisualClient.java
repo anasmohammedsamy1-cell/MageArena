@@ -33,16 +33,27 @@ public final class FireBallVisualClient {
 
 	private static final class Visual {
 		int spellLevel;
+		int rockTier = 1;
 		Vec3 pos;
 		Vec3 vel;
 		int staleTicks;
 		int ageTicks;
 
 		Visual(int spellLevel, Vec3 pos, Vec3 vel) {
+			this(spellLevel, 1, pos, vel);
+		}
+
+		Visual(int spellLevel, int rockTier, Vec3 pos, Vec3 vel) {
 			this.spellLevel = spellLevel;
+			this.rockTier = Math.max(1, Math.min(3, rockTier));
 			this.pos = pos;
 			this.vel = vel;
 		}
+	}
+
+	/** Violet ember colours for Rock Soup tier 3 (tier 2 blends halfway, tier 1 = vanilla fire). */
+	private static int emberColor(int rockTier, int baseRgb, int tier2Rgb, int tier3Rgb) {
+		return rockTier >= 3 ? tier3Rgb : rockTier == 2 ? tier2Rgb : baseRgb;
 	}
 
 	private static final Map<Integer, Visual> ACTIVE = new HashMap<>();
@@ -59,9 +70,10 @@ public final class FireBallVisualClient {
 		Vec3 pos = new Vec3(payload.x(), payload.y(), payload.z());
 		Vec3 vel = new Vec3(payload.vx(), payload.vy(), payload.vz());
 		if (v == null) {
-			ACTIVE.put(payload.id(), new Visual(payload.spellLevel(), pos, vel));
+			ACTIVE.put(payload.id(), new Visual(payload.spellLevel(), payload.rockTier(), pos, vel));
 		} else {
 			v.spellLevel = payload.spellLevel();
+			v.rockTier = Math.max(1, Math.min(3, payload.rockTier()));
 			v.pos = pos;
 			v.vel = vel;
 			v.staleTicks = 0;
@@ -109,7 +121,7 @@ public final class FireBallVisualClient {
 			if (v.staleTicks > 1) {
 				v.pos = v.pos.add(v.vel.scale(0.5));
 			}
-			spawnCore(level, v.pos, v.vel, v.spellLevel, v.ageTicks, scaleMul, reduceMotion);
+			spawnCore(level, v.pos, v.vel, v.spellLevel, v.rockTier, v.ageTicks, scaleMul, reduceMotion);
 		}
 	}
 
@@ -124,23 +136,28 @@ public final class FireBallVisualClient {
 		double levelSize = (lvl == 1) ? 0.85 : 1.15;
 		double spread = 0.28 * levelSize * scaleMul;
 		int flames = 3 + lvl * 2;
+		// Rock Soup: tier>=2 swaps flame sprites for violet dust; tier 3 fully violet.
+		net.minecraft.core.particles.ParticleOptions flameParticle = rockTier >= 2
+				? new DustParticleOptions(emberColor(rockTier, ORANGE_RGB, 0xE879F9, 0x9B30FF), clampDust(0.7 * levelSize * scaleMul))
+				: ParticleTypes.FLAME;
 		for (int i = 0; i < flames; i++) {
 			double ox = jitter(level, spread);
 			double oy = jitter(level, spread);
 			double oz = jitter(level, spread);
-			level.addParticle(ParticleTypes.FLAME, pos.x + ox, pos.y + oy, pos.z + oz,
+			level.addParticle(flameParticle, pos.x + ox, pos.y + oy, pos.z + oz,
 					-vel.x * 0.10 + jitter(level, 0.02),
 					0.015 + jitter(level, 0.02),
 					-vel.z * 0.10 + jitter(level, 0.02));
 		}
 		// Thin trailing ember & glow behind the spinning 3D fireball.
 		Vec3 back = pos.subtract(vel.scale(0.5));
-		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(0.85 * levelSize * scaleMul));
+		DustParticleOptions orangeEmber = new DustParticleOptions(
+				emberColor(rockTier, ORANGE_RGB, 0xC77DFF, 0x9B30FF), clampDust(0.85 * levelSize * scaleMul));
 		level.addParticle(orangeEmber, back.x + jitter(level, 0.12), back.y + jitter(level, 0.12),
 				back.z + jitter(level, 0.12), 0.0, 0.01, 0.0);
 		if (lvl >= 2) {
 			level.addParticle(ParticleTypes.SMOKE, back.x, back.y + 0.06, back.z, 0.0, 0.025, 0.0);
-			level.addParticle(ParticleTypes.LAVA, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
+			level.addParticle(rockTier >= 3 ? orangeEmber : ParticleTypes.LAVA, pos.x + jitter(level, spread), pos.y + jitter(level, spread),
 					pos.z + jitter(level, spread), -vel.x * 0.06, 0.03, -vel.z * 0.06);
 		}
 	}
@@ -152,10 +169,18 @@ public final class FireBallVisualClient {
 		double phase = ageTicks * 0.42;
 
 		// Aura particles frame the sculpted 3D molten meteor & octagonal ring instead of hiding them.
-		DustParticleOptions goldSpark = new DustParticleOptions(GOLD_RGB, clampDust(1.15 * s));
-		DustParticleOptions orangeEmber = new DustParticleOptions(ORANGE_RGB, clampDust(1.35 * s));
-		DustParticleOptions redAura = new DustParticleOptions(RED_RGB, clampDust(1.65 * s));
-		DustParticleOptions darkRim = new DustParticleOptions(DARK_EMBER_RGB, clampDust(1.85 * s));
+		// Rock Soup tier 3: fully violet corona; tier 2: violet-shifted rim/outer layers, hot core kept.
+		DustParticleOptions goldSpark = new DustParticleOptions(
+				emberColor(rockTier, GOLD_RGB, GOLD_RGB, 0xC77DFF), clampDust(1.15 * s));
+		DustParticleOptions orangeEmber = new DustParticleOptions(
+				emberColor(rockTier, ORANGE_RGB, 0xC77DFF, 0x9B30FF), clampDust(1.35 * s));
+		DustParticleOptions redAura = new DustParticleOptions(
+				emberColor(rockTier, RED_RGB, 0x9B30FF, 0x7C1DFF), clampDust(1.65 * s));
+		DustParticleOptions darkRim = new DustParticleOptions(
+				emberColor(rockTier, DARK_EMBER_RGB, 0x6D28D9, 0x4C0E99), clampDust(1.85 * s));
+		net.minecraft.core.particles.ParticleOptions meteorFlame = rockTier >= 3
+				? new DustParticleOptions(0xB44DFF, clampDust(1.2 * s))
+				: ParticleTypes.FLAME;
 
 		// 1. Wide outer heat-corona ring hugging outside the 3D octagonal halo.
 		if (!reduceMotion) {

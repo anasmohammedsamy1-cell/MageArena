@@ -115,7 +115,7 @@ public final class DarkBlastManager {
 			if (level == null) {
 				continue;
 			}
-			FxSync.sendDarkBlastBeamPulse(level, b.spellLevel, b.start, b.end, false, false);
+			FxSync.sendDarkBlastBeamPulse(level, b.spellLevel, b.start, b.end, false, false, b.rockFlags);
 			synchronized (DarkBlastManager.class) {
 				beamFxEventCount++;
 			}
@@ -271,11 +271,21 @@ public final class DarkBlastManager {
 			caster.syncVelocity = true;
 		}
 
-		FxSync.sendDarkBlastBeamPulse(world, baseLevel.number(), origin, end, true, true);
+		// Rock Soup tiers 2/3: violet-enhanced beam visuals (visual-only flag; no damage/range/width change).
+		int rockFlags = 0;
+		if (caster != null) {
+			int rockStacks = com.magearena.items.SoupService.stacks(caster, com.magearena.items.SoupRules.ROCK_SOUP);
+			if (rockStacks >= 3) {
+				rockFlags = com.magearena.net.FxEventPayload.FLAG_ROCK_TIER3;
+			} else if (rockStacks == 2) {
+				rockFlags = com.magearena.net.FxEventPayload.FLAG_ROCK_TIER2;
+			}
+		}
+		FxSync.sendDarkBlastBeamPulse(world, baseLevel.number(), origin, end, true, true, rockFlags);
 		synchronized (DarkBlastManager.class) {
 			beamFxEventCount++;
 			for (int delay : AFTERGLOW_DELAYS) {
-				AFTERGLOW.add(new AfterglowBeam(world.dimension(), baseLevel.number(), origin, end, delay));
+				AFTERGLOW.add(new AfterglowBeam(world.dimension(), baseLevel.number(), origin, end, delay, rockFlags));
 			}
 		}
 		return new Result(origin, end, entitiesHit, blocksBroken, stopped);
