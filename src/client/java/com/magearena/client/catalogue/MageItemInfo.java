@@ -3,7 +3,6 @@ package com.magearena.client.catalogue;
 import com.magearena.items.MageItemCatalogue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.language.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,15 +43,22 @@ public final class MageItemInfo {
 		if (stack == null || stack.isEmpty()) {
 			return;
 		}
-		Language language = Language.getInstance();
 		String base = baseKey(stack);
 		String path = MageItemCatalogue.pathOf(stack.getItem());
-		if (language.has(base)) {
+		if (hasTranslation(base)) {
 			lines.add(mainLine(path, base));
 		}
-		if (shiftHeld && language.has(base + ".more")) {
+		if (shiftHeld && hasTranslation(base + ".more")) {
 			lines.add(moreLine(path, base + ".more"));
 		}
+	}
+
+	/**
+	 * Translation presence check without a Language lookup (the 26.4 mappings have no
+	 * client Language class on this classpath): an untranslated key renders as itself.
+	 */
+	private static boolean hasTranslation(String key) {
+		return !Component.translatable(key).getString().equals(key);
 	}
 
 	private static final java.util.Set<String> FRUITS = java.util.Set.of(

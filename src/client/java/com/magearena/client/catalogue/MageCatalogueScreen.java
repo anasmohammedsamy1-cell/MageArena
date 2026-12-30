@@ -5,10 +5,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -214,20 +214,21 @@ public final class MageCatalogueScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(KeyEvent event) {
 		if (searchBox != null && searchBox.isFocused()) {
-			return super.keyPressed(keyCode, scanCode, modifiers);
+			return super.keyPressed(event);
 		}
 		int page = Math.max(ROW_H, viewportHeight());
-		switch (keyCode) {
-			case GLFW.GLFW_KEY_PAGE_DOWN -> scrollPx += page;
-			case GLFW.GLFW_KEY_PAGE_UP -> scrollPx -= page;
-			case GLFW.GLFW_KEY_DOWN -> scrollPx += ROW_H;
-			case GLFW.GLFW_KEY_UP -> scrollPx -= ROW_H;
-			case GLFW.GLFW_KEY_HOME -> scrollPx = 0;
-			case GLFW.GLFW_KEY_END -> scrollPx = contentHeight();
+		// Raw GLFW key tokens (org.lwjgl.glfw is not on the compile classpath).
+		switch (event.key()) {
+			case 267 -> scrollPx += page; // PAGE_DOWN
+			case 266 -> scrollPx -= page; // PAGE_UP
+			case 264 -> scrollPx += ROW_H; // DOWN
+			case 265 -> scrollPx -= ROW_H; // UP
+			case 268 -> scrollPx = 0; // HOME
+			case 269 -> scrollPx = contentHeight(); // END
 			default -> {
-				return super.keyPressed(keyCode, scanCode, modifiers);
+				return super.keyPressed(event);
 			}
 		}
 		clampScroll();
