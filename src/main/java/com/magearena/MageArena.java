@@ -89,10 +89,13 @@ public final class MageArena implements ModInitializer {
 		TornPages.register();
 		com.magearena.armor.ArcaneArmorData.registerComponent();
 		com.magearena.items.S11Items.register();
+		com.magearena.items.CompassItems.register();
+		com.magearena.core.MageArenaTriggers.register();
 		com.magearena.relic.RelicItems.register();
 		com.magearena.net.RelicNetworking.register();
 		com.magearena.items.MageCreativeTab.register();
 		registerS11WorldgenAndLoot();
+		com.magearena.items.S13Loot.register();
 		// Server side: a Spell Book in either hand stops any block from breaking (the rule is also checked on the client).
 		// Hitting or attempting to break a Rock pillar accelerates shattering even while holding a Spell Book.
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
@@ -168,6 +171,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.relic.RelicService.clearPlayerState(oldPlayer, false);
 			com.magearena.relic.RelicService.applyPersistentModifiers(newPlayer);
 			com.magearena.armor.ArcaneRankService.refresh(newPlayer);
+			com.magearena.items.CompassItems.refreshPlayer(newPlayer);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -183,6 +187,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.ToolManager.clearPlayerState(player);
 			com.magearena.relic.RelicService.applyPersistentModifiers(player);
 			com.magearena.armor.ArcaneRankService.refresh(player);
+			com.magearena.items.CompassItems.refreshPlayer(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -199,6 +204,8 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.SoupService.syncPlayerOnJoinOrDimension(handler.getPlayer());
 			com.magearena.armor.ArcaneRankService.refresh(handler.getPlayer());
 			com.magearena.relic.RelicService.applyPersistentModifiers(handler.getPlayer());
+			com.magearena.items.CompassItems.refreshPlayer(handler.getPlayer());
+			com.magearena.core.MageArenaTriggers.reconcile(handler.getPlayer());
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			var player = handler.getPlayer();

@@ -276,6 +276,9 @@ public final class ConfigValidator {
 		if (c.items.tools == null) {
 			c.items.tools = new MageArenaConfig.Tools();
 		}
+		if (c.items.compasses == null) {
+			c.items.compasses = new MageArenaConfig.Compasses();
+		}
 		if (c.armor == null) {
 			c.armor = new MageArenaConfig.Armor();
 		}
@@ -716,6 +719,12 @@ public final class ConfigValidator {
 		mat.magicOreBiomeBonusVeins = clampInt("items.materials.magicOreBiomeBonusVeins", mat.magicOreBiomeBonusVeins, 0, 16, warnings);
 		mat.magicOreMinY = clampInt("items.materials.magicOreMinY", mat.magicOreMinY, -64, 64, warnings);
 		mat.magicOreMaxY = clampInt("items.materials.magicOreMaxY", mat.magicOreMaxY, mat.magicOreMinY + 1, 128, warnings);
+
+		MageArenaConfig.Compasses compasses = c.items.compasses;
+		compasses.flagCompassChestChance = clampDouble("items.compasses.flagCompassChestChance",
+				compasses.flagCompassChestChance, 0.0, 1.0, warnings);
+		compasses.netherFlagCompassChestChance = clampDouble("items.compasses.netherFlagCompassChestChance",
+				compasses.netherFlagCompassChestChance, 0.0, 1.0, warnings);
 
 		MageArenaConfig.Fruits frt = c.items.fruits;
 		frt.costLevel2 = clampInt("items.fruits.costLevel2", frt.costLevel2, 1, 32, warnings);

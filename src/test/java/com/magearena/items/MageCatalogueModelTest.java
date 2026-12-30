@@ -13,7 +13,7 @@ class MageCatalogueModelTest {
 	@Test
 	void masterListIsUniqueAndExcludesInternalVisualItems() {
 		List<MageCatalogueModel.CatalogueEntry> all = MageCatalogueModel.allEntries();
-		assertEquals(50, all.size(), "Expected 50 player-facing Mage Arena catalogue entries");
+		assertEquals(52, all.size(), "Expected 52 player-facing Mage Arena catalogue entries");
 		assertTrue(MageCatalogueModel.hasUniqueIds(all), "Catalogue ids must be unique");
 
 		for (MageCatalogueModel.CatalogueEntry entry : all) {
@@ -36,7 +36,7 @@ class MageCatalogueModelTest {
 		assertEquals(7, grouped.get(MageCatalogueModel.Category.FRUITS).size());
 		assertEquals(5, grouped.get(MageCatalogueModel.Category.SOUPS).size());
 		assertEquals(10, grouped.get(MageCatalogueModel.Category.TOOLS).size());
-		assertEquals(4, grouped.get(MageCatalogueModel.Category.DUNGEON).size());
+		assertEquals(6, grouped.get(MageCatalogueModel.Category.DUNGEON).size());
 
 		List<String> orbSpells = grouped.get(MageCatalogueModel.Category.SPELL_ORBS).stream()
 				.map(MageCatalogueModel.CatalogueEntry::spellId)
@@ -81,7 +81,7 @@ class MageCatalogueModelTest {
 				MageCatalogueModel.allEntries(), 9);
 		assertTrue(rows.get(0) instanceof MageCatalogueModel.GridRow.Header h
 				&& h.category() == MageCatalogueModel.Category.CORE_SPELLS);
-		assertEquals(17, rows.size(), "8 category headers + 9 slot rows for 50 items across 9 columns");
+		assertEquals(17, rows.size(), "8 category headers + 9 slot rows for 52 items across 9 columns");
 
 		assertEquals(0, MageCatalogueModel.maxScrollRow(5, 8));
 		assertEquals(9, MageCatalogueModel.maxScrollRow(17, 8));

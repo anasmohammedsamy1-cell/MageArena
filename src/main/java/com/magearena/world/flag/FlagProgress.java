@@ -40,6 +40,7 @@ public final class FlagProgress {
 			return false;
 		}
 		player.setAttached(MageAttachments.PLAYER_DATA, data.withFlagProgress(key, 1));
+		com.magearena.items.CompassItems.refreshPlayer(player);
 		return true;
 	}
 
@@ -49,6 +50,7 @@ public final class FlagProgress {
 		}
 		PlayerMageData data = player.getAttachedOrCreate(MageAttachments.PLAYER_DATA);
 		player.setAttached(MageAttachments.PLAYER_DATA, data.withoutFlags());
+		com.magearena.items.CompassItems.refreshPlayer(player);
 	}
 
 	public static int countCaptured(ServerPlayer player) {

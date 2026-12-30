@@ -905,13 +905,20 @@ public final class MageArenaConfig {
 		public Fruits fruits = new Fruits();
 		public Soups soups = new Soups();
 		public Tools tools = new Tools();
+		public Compasses compasses = new Compasses();
+	}
+
+	/** S13 chest injection rates; probabilities are fractions in the range 0..1. */
+	public static final class Compasses {
+		public double flagCompassChestChance = 0.08;
+		public double netherFlagCompassChestChance = 0.02;
 	}
 
 	public static final class Materials {
 		/** Base Mana Dust dropped by Magic Ore (Fortune adds bonus via loot table). */
 		public int magicOreMinDust = 1;
 		public int magicOreMaxDust = 3;
-		/** Mana Dust bonus added to Dungeon Chest vault claims. */
+		/** Additional Mana Dust added to Dungeon Chest claims, on top of the flag table's guaranteed dust. */
 		public int dungeonChestManaDust = 8;
 		/** Chance (0..1) a vanilla frog drops a Toad (spec 08/10). */
 		public double frogToadDropChance = 0.5;

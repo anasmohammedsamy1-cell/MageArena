@@ -57,11 +57,20 @@ public final class SpellOrbItem extends Item {
 		}
 		ItemStack stack = new ItemStack(S11Items.SPELL_ORB);
 		stack.set(SPELL_ID_COMPONENT, spellId);
+		decorate(stack);
+		return stack;
+	}
+
+	/** Applies the same display text to datapack-created orbs as to command-created orbs. */
+	public static void decorate(ItemStack stack) {
+		String spellId = spellIdOf(stack).orElse("");
+		if (spellId.isBlank()) {
+			return;
+		}
 		Component spellName = Component.translatable("mage_arena.spell." + spellId + ".name");
 		stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.mage_arena.spell_orb.named", spellName));
 		stack.set(DataComponents.LORE, new ItemLore(List.of(
 				Component.translatable("item.mage_arena.spell_orb.lore", spellName))));
-		return stack;
 	}
 
 	public static Optional<String> spellIdOf(ItemStack stack) {

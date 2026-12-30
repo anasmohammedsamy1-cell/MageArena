@@ -1,0 +1,101 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_divine_light"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_bubble"
+        }
+      ],
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.5
+      }
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "magic_missile"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "freeze"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "sticky_tongue"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "worm_hole"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "dragons_breath"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "pixie_dust"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:spell_orb",
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "mage_arena:spell_orb_spell": "polymorph"
+            }
+          }
+        }
+      ],
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.05
+      }
+    }
+  ]
+}

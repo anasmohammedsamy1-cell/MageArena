@@ -854,7 +854,7 @@ public final class ConfigManager {
 				defaults.items.materials.magicOreMinDust, () -> get().items.materials.magicOreMinDust);
 		TUNABLES.register("items.materials.magicOreMaxDust", "Maximum Mana Dust dropped per Magic Ore",
 				defaults.items.materials.magicOreMaxDust, () -> get().items.materials.magicOreMaxDust);
-		TUNABLES.register("items.materials.dungeonChestManaDust", "Bonus Mana Dust in Dungeon Chest claims",
+		TUNABLES.register("items.materials.dungeonChestManaDust", "Additional Mana Dust in Dungeon Chest claims (on top of the guaranteed dust)",
 				defaults.items.materials.dungeonChestManaDust, () -> get().items.materials.dungeonChestManaDust);
 		TUNABLES.register("items.materials.frogToadDropChance", "Chance a vanilla frog drops a Toad (0..1)",
 				defaults.items.materials.frogToadDropChance, () -> get().items.materials.frogToadDropChance);
@@ -868,6 +868,10 @@ public final class ConfigManager {
 				defaults.items.materials.magicOreMinY, () -> get().items.materials.magicOreMinY);
 		TUNABLES.register("items.materials.magicOreMaxY", "Magic Ore maximum worldgen Y",
 				defaults.items.materials.magicOreMaxY, () -> get().items.materials.magicOreMaxY);
+		TUNABLES.register("items.compasses.flagCompassChestChance", "Chance of a Flag Compass in eligible vanilla chests",
+				defaults.items.compasses.flagCompassChestChance, () -> get().items.compasses.flagCompassChestChance);
+		TUNABLES.register("items.compasses.netherFlagCompassChestChance", "Rare chance of a Nether Flag Compass in Nether chests",
+				defaults.items.compasses.netherFlagCompassChestChance, () -> get().items.compasses.netherFlagCompassChestChance);
 
 		TUNABLES.register("items.fruits.costLevel2", "Matching Spell Essence Fruit for Level I->II",
 				defaults.items.fruits.costLevel2, () -> get().items.fruits.costLevel2);

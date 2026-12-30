@@ -54,6 +54,18 @@ class FlagChainMathTest {
 	}
 
 	@Test
+	void netherCompassAlwaysSelectsFlagFourInTwoNetherLayout() {
+		FlagChainMath.ChainParams params = new FlagChainMath.ChainParams(
+				1500, 2500, 2000, 250, 2, 700, 900, 2048, 32);
+		List<FlagSite> sites = FlagChainMath.generateChain(99L, 0, 64, 0, params, null);
+		Map<String, Integer> beforeFour = Map.of("flag_1", 1, "flag_2", 1);
+		var resolution = FlagChainMath.resolveCompassTarget(
+				sites, beforeFour, FlagDefinition.NETHER_ID, true);
+		assertEquals(FlagChainMath.CompassResolution.Status.TRACKING, resolution.status());
+		assertEquals(4, resolution.flagIndex(), "Flag 3 must not replace the dedicated Flag 4 target");
+	}
+
+	@Test
 	void gateRequiresPreviousFlagProgress() {
 		assertTrue(FlagChainMath.canEnterDungeon(1, Map.of()));
 		assertFalse(FlagChainMath.canEnterDungeon(2, Map.of()));

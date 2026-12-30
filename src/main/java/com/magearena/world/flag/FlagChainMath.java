@@ -163,8 +163,8 @@ public final class FlagChainMath {
 	 * <ul>
 	 *   <li>Normal Flag Compass: points to next uncaptured flag in the current dimension; returns
 	 *       {@link CompassResolution.Status#BEYOND_PORTAL} when the next flag lies in another dimension.</li>
-	 *   <li>Nether Flag Compass ({@code netherCompassOnly=true}): works only in the Nether and points to
-	 *       the next uncaptured Nether flag (Flag 4 by default).</li>
+	 *   <li>Nether Flag Compass ({@code netherCompassOnly=true}): works only in the Nether and always
+	 *       points to Flag 4, including when the optional two-Nether-flag layout also contains Flag 3.</li>
 	 * </ul>
 	 */
 	public static CompassResolution resolveCompassTarget(List<FlagSite> sites,
@@ -178,14 +178,18 @@ public final class FlagChainMath {
 			if (!FlagDefinition.NETHER_ID.equals(playerDimensionId)) {
 				return new CompassResolution(CompassResolution.Status.REQUIRES_NETHER, -1, "", FlagDefinition.NETHER_ID, 0, 0, 0);
 			}
+			// The Nether compass is a dedicated Flag 4 tool, not a generic "next Nether
+			// flag" selector. In a two-Nether-flag layout Flag 3 must not capture its target.
 			for (FlagSite site : sites) {
-				if (FlagDefinition.NETHER_ID.equals(site.dimensionId())
-						&& (flagProgress == null || flagProgress.getOrDefault(FlagDefinition.progressKey(site.index()), 0) <= 0)) {
+				if (site.index() == 4 && FlagDefinition.NETHER_ID.equals(site.dimensionId())) {
+					if (flagProgress != null && flagProgress.getOrDefault(FlagDefinition.progressKey(4), 0) > 0) {
+						return new CompassResolution(CompassResolution.Status.ALL_CAPTURED, -1, "", FlagDefinition.NETHER_ID, 0, 0, 0);
+					}
 					return new CompassResolution(CompassResolution.Status.TRACKING, site.index(), site.id(),
 							site.dimensionId(), site.x(), site.y(), site.z());
 				}
 			}
-			return new CompassResolution(CompassResolution.Status.ALL_CAPTURED, -1, "", FlagDefinition.NETHER_ID, 0, 0, 0);
+			return new CompassResolution(CompassResolution.Status.UNAVAILABLE, -1, "", FlagDefinition.NETHER_ID, 0, 0, 0);
 		}
 
 		int next = nextUncapturedFlag(flagProgress);
