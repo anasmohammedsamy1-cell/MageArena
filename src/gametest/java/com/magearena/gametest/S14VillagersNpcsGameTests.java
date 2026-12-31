@@ -87,8 +87,7 @@ public class S14VillagersNpcsGameTests {
 		level.setBlock(jobPos, jobBlock.defaultBlockState(), 3);
 		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
 		villager.setPos(h.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
-		var professions = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION);
-		var unemployed = professions.getOptional(VillagerProfession.NONE).orElseThrow();
+		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
 		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
 		villager.setPersistenceRequired();
 
@@ -208,8 +207,7 @@ public class S14VillagersNpcsGameTests {
 	public void dailyManaDustRestockDoesNotRefillAndNextDayResets(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
-		var professions = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION);
-		var arcane = professions.getOptional(NpcRegistrations.ARCANE_WIZARD).orElseThrow();
+		var arcane = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(NpcRegistrations.ARCANE_WIZARD);
 		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), arcane, 1));
 		NpcVillagerService.onEntityLoad(villager, level);
 
