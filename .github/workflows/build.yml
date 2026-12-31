@@ -682,6 +682,18 @@ jobs:
               "data/mage_arena/loot_table/blocks/binding_table.json" \
               "data/mage_arena/recipe/arcane_altar.json" \
               "data/mage_arena/recipe/soup_pot.json" \
+              "data/mage_arena/advancement/recipes/misc/arcane_altar.json" \
+              "data/mage_arena/advancement/recipes/misc/soup_pot.json" \
+              "assets/mage_arena/textures/block/soup_pot_pot.png" \
+              "assets/mage_arena/textures/block/soup_pot_wood.png" \
+              "assets/mage_arena/textures/block/soup_pot_soup.png" \
+              "assets/mage_arena/textures/block/soup_pot_soup.png.mcmeta" \
+              "assets/mage_arena/textures/entity/villager/profession/arcane_wizard.png" \
+              "assets/mage_arena/textures/entity/villager/profession/arcane_wizard.png.mcmeta" \
+              "assets/mage_arena/textures/entity/villager/profession/soup_sweetie.png" \
+              "assets/mage_arena/textures/entity/zombie_villager/profession/arcane_wizard.png" \
+              "assets/mage_arena/textures/entity/zombie_villager/profession/arcane_wizard.png.mcmeta" \
+              "assets/mage_arena/textures/entity/zombie_villager/profession/soup_sweetie.png" \
               "data/mage_arena/recipe/binding_table.json" \
               "assets/mage_arena/items/flag_compass.json" \
               "assets/mage_arena/items/nether_flag_compass.json" \
@@ -742,6 +754,12 @@ jobs:
           cp docs/checklists/S14.md delivery-out/S14-checklist.md
           test -f outputs/deliveries/S14/S14-checklist.md
           cp outputs/deliveries/S14/S14-checklist.md delivery-out/S14-checklist.md
+          test -f outputs/deliveries/S14-feedback-fix/INSTALL.md
+          cp outputs/deliveries/S14-feedback-fix/INSTALL.md delivery-out/S14-FEEDBACK-FIX-INSTALL.md
+          test -f docs/checklists/S14-FEEDBACK-FIX.md
+          cp docs/checklists/S14-FEEDBACK-FIX.md delivery-out/S14-FEEDBACK-FIX-checklist.md
+          test -f outputs/deliveries/S14-feedback-fix/S14-FEEDBACK-FIX.md
+          cp outputs/deliveries/S14-feedback-fix/S14-FEEDBACK-FIX.md delivery-out/S14-FEEDBACK-FIX-checklist.md
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true

@@ -61,8 +61,7 @@ public final class NpcVillagerService {
 			ArcaneAltarBlock.tryUpgradeArmor(level, player, villager.blockPosition(), held);
 			return InteractionResult.SUCCESS;
 		}
-		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
+		openShopOnce(level, player, villager);
 		return InteractionResult.SUCCESS;
 	}
 
@@ -73,12 +72,37 @@ public final class NpcVillagerService {
 			SoupCraftingService.tryCraft(level, player, villager.blockPosition(), held);
 			return InteractionResult.SUCCESS;
 		}
-		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
+		openShopOnce(level, player, villager);
 		return InteractionResult.SUCCESS;
 	}
 
+	/**
+	 * Opens the merchant screen exactly once per shop visit. A held right-click
+	 * (or a duplicated interaction packet) must not re-open/replace the screen:
+	 * when this player is already the villager's trading player the existing
+	 * menu stays untouched.
+	 */
+	private static void openShopOnce(ServerLevel level, ServerPlayer player, Villager villager) {
+		if (villager.getTradingPlayer() == player) {
+			return;
+		}
+		ensureShop(villager, level);
+		// Mirror vanilla Villager.startTrading: the trading player must be set
+		// BEFORE opening the screen. MerchantMenu.stillValid delegates to
+		// trader.stillValid(player), which requires getTradingPlayer() == player;
+		// without it the server closes the brand-new container on the next tick
+		// and the client screen flashes open and shut.
+		villager.setTradingPlayer(player);
+		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
+	}
+
 	private static void ensureShop(Villager villager, ServerLevel level) {
+		// Never replace offers while a merchant menu is open. Swapping the
+		// MerchantOffers list under an active MerchantMenu makes the menu's
+		// offer snapshot stale and the client closes the screen immediately.
+		if (villager.getTradingPlayer() != null) {
+			return;
+		}
 		if (isArcaneWizard(villager)) {
 			ensureArcaneOffers(villager, level);
 		} else if (isSoupSweetie(villager)) {
@@ -163,12 +187,39 @@ public final class NpcVillagerService {
 
 	private static void ensureSoupOffers(Villager villager) {
 		MageArenaConfig.Npcs cfg = ConfigManager.get().items.npcs;
+		// Build the shop once. Rebuilding (and calling setOffers) on every
+		// interaction reset per-offer use counters and, when a merchant menu
+		// was open, invalidated that menu so the client closed the screen.
+		if (hasSoupShopBaseline(villager.getOffers(), cfg)) {
+			return;
+		}
 		MerchantOffers offers = new MerchantOffers();
 		for (NpcTradeRules.Soup soup : NpcTradeRules.Soup.values()) {
 			offers.add(offer(SoupCraftingService.soupItem(soup), SoupCraftingService.price(soup, cfg)));
 		}
 		offers.add(offer(S11Items.EMPTY_SOUP_BOWL, cfg.emptySoupBowlEmeralds));
 		villager.setOffers(offers);
+	}
+
+	private static boolean hasSoupShopBaseline(MerchantOffers offers, MageArenaConfig.Npcs cfg) {
+		if (offers == null || offers.size() != NpcTradeRules.Soup.values().length + 1) {
+			return false;
+		}
+		for (NpcTradeRules.Soup soup : NpcTradeRules.Soup.values()) {
+			if (!hasOffer(offers, SoupCraftingService.soupItem(soup), SoupCraftingService.price(soup, cfg))) {
+				return false;
+			}
+		}
+		return hasOffer(offers, S11Items.EMPTY_SOUP_BOWL, cfg.emptySoupBowlEmeralds);
+	}
+
+	private static boolean hasOffer(MerchantOffers offers, Item result, int emeraldPrice) {
+		for (MerchantOffer offer : offers) {
+			if (offer != null && offer.getResult().is(result) && offer.getCostA().count() == emeraldPrice) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static MerchantOffer offer(Item result, int emeraldPrice) {
