@@ -1,101 +1,2193 @@
-=== cp.txt head ===
-
-FAILURE: Build failed with an exception.
-
-* Where:
-Initialization script '/tmp/probe.gradle' line: 6
-
-* What went wrong:
-Execution failed for task ':printProbeClasspath' (registered in initialization script '/tmp/probe.gradle').
-> Could not get unknown property 'sourceSets' for task ':printProbeClasspath' of type org.gradle.api.DefaultTask.
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
-
-BUILD FAILED in 6s
-MAIN_CP=
-CLIENT_CP=
-MCJAR=
-=== LOOM CACHE CANDIDATES ===
-/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.4.1/minecraft-common-deobf-26.4.1.jar
-/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.4.1/minecraft-clientonly-deobf-26.4.1.jar
-/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-client.jar
-/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-common.jar
-/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-client-only.jar
-/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-extracted_server.jar
-/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-server.jar
-/home/runner/work/MageArena/MageArena/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-11758013b2/26.4.1/minecraft-common-11758013b2-26.4.1.jar
-/home/runner/work/MageArena/MageArena/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-clientOnly-11758013b2/26.4.1/minecraft-clientOnly-11758013b2-26.4.1.jar
-FALLBACK MCJAR=
-=== MC JAR VILLAGER/RECIPE/ADVANCEMENT/MERCHANT RESOURCES ===
-java.io.FileNotFoundException:  (No such file or directory)
-	at java.base/java.io.RandomAccessFile.open0(Native Method)
-	at java.base/java.io.RandomAccessFile.open(RandomAccessFile.java:338)
-	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:257)
-	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:211)
-	at java.base/java.util.zip.ZipFile$Source.<init>(ZipFile.java:1539)
-	at java.base/java.util.zip.ZipFile$Source.get(ZipFile.java:1506)
-	at java.base/java.util.zip.ZipFile$CleanableResource.<init>(ZipFile.java:704)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:204)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:150)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:131)
-	at jdk.jartool/sun.tools.jar.Main.list(Main.java:1553)
-	at jdk.jartool/sun.tools.jar.Main.run(Main.java:361)
-	at jdk.jartool/sun.tools.jar.Main.main(Main.java:1731)
+COMMON_JAR=/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.4.1/minecraft-common-deobf-26.4.1.jar
+CLIENT_JAR=/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.4.1/minecraft-clientonly-deobf-26.4.1.jar
+-rw-r--r-- 1 runner runner 13718713 Dec 21 07:09 /home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.4.1/minecraft-clientonly-deobf-26.4.1.jar
+-rw-r--r-- 1 runner runner 25170439 Dec 21 07:09 /home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.4.1/minecraft-common-deobf-26.4.1.jar
+=== CLIENT JAR VILLAGER RESOURCES ===
+assets/minecraft/items/villager_spawn_egg.json
+assets/minecraft/items/zombie_villager_spawn_egg.json
+assets/minecraft/models/item/villager_spawn_egg.json
+assets/minecraft/models/item/zombie_villager_spawn_egg.json
+assets/minecraft/particles/angry_villager.json
+assets/minecraft/particles/happy_villager.json
+assets/minecraft/textures/entity/villager/
+assets/minecraft/textures/entity/villager/baby/
+assets/minecraft/textures/entity/villager/baby/desert.png
+assets/minecraft/textures/entity/villager/baby/jungle.png
+assets/minecraft/textures/entity/villager/baby/plains.png
+assets/minecraft/textures/entity/villager/baby/savanna.png
+assets/minecraft/textures/entity/villager/baby/snow.png
+assets/minecraft/textures/entity/villager/baby/swamp.png
+assets/minecraft/textures/entity/villager/baby/taiga.png
+assets/minecraft/textures/entity/villager/profession/
+assets/minecraft/textures/entity/villager/profession/armorer.png
+assets/minecraft/textures/entity/villager/profession/butcher.png
+assets/minecraft/textures/entity/villager/profession/butcher.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/cartographer.png
+assets/minecraft/textures/entity/villager/profession/cleric.png
+assets/minecraft/textures/entity/villager/profession/farmer.png
+assets/minecraft/textures/entity/villager/profession/farmer.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/fisherman.png
+assets/minecraft/textures/entity/villager/profession/fisherman.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/fletcher.png
+assets/minecraft/textures/entity/villager/profession/fletcher.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/leatherworker.png
+assets/minecraft/textures/entity/villager/profession/librarian.png
+assets/minecraft/textures/entity/villager/profession/librarian.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/mason.png
+assets/minecraft/textures/entity/villager/profession/nitwit.png
+assets/minecraft/textures/entity/villager/profession/shepherd.png
+assets/minecraft/textures/entity/villager/profession/shepherd.png.mcmeta
+assets/minecraft/textures/entity/villager/profession/toolsmith.png
+assets/minecraft/textures/entity/villager/profession/weaponsmith.png
+assets/minecraft/textures/entity/villager/profession_level/
+assets/minecraft/textures/entity/villager/profession_level/diamond.png
+assets/minecraft/textures/entity/villager/profession_level/emerald.png
+assets/minecraft/textures/entity/villager/profession_level/gold.png
+assets/minecraft/textures/entity/villager/profession_level/iron.png
+assets/minecraft/textures/entity/villager/profession_level/stone.png
+assets/minecraft/textures/entity/villager/type/
+assets/minecraft/textures/entity/villager/type/desert.png
+assets/minecraft/textures/entity/villager/type/desert.png.mcmeta
+assets/minecraft/textures/entity/villager/type/jungle.png
+assets/minecraft/textures/entity/villager/type/plains.png
+assets/minecraft/textures/entity/villager/type/savanna.png
+assets/minecraft/textures/entity/villager/type/snow.png
+assets/minecraft/textures/entity/villager/type/snow.png.mcmeta
+assets/minecraft/textures/entity/villager/type/swamp.png
+assets/minecraft/textures/entity/villager/type/taiga.png
+assets/minecraft/textures/entity/villager/villager.png
+assets/minecraft/textures/entity/villager/villager_baby.png
+assets/minecraft/textures/entity/zombie_villager/
+assets/minecraft/textures/entity/zombie_villager/baby/
+assets/minecraft/textures/entity/zombie_villager/baby/desert.png
+assets/minecraft/textures/entity/zombie_villager/baby/jungle.png
+assets/minecraft/textures/entity/zombie_villager/baby/plains.png
+assets/minecraft/textures/entity/zombie_villager/baby/savanna.png
+assets/minecraft/textures/entity/zombie_villager/baby/snow.png
+assets/minecraft/textures/entity/zombie_villager/baby/swamp.png
+assets/minecraft/textures/entity/zombie_villager/baby/taiga.png
+assets/minecraft/textures/entity/zombie_villager/profession/
+assets/minecraft/textures/entity/zombie_villager/profession/armorer.png
+assets/minecraft/textures/entity/zombie_villager/profession/butcher.png
+assets/minecraft/textures/entity/zombie_villager/profession/butcher.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/cartographer.png
+assets/minecraft/textures/entity/zombie_villager/profession/cleric.png
+assets/minecraft/textures/entity/zombie_villager/profession/farmer.png
+assets/minecraft/textures/entity/zombie_villager/profession/farmer.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/fisherman.png
+assets/minecraft/textures/entity/zombie_villager/profession/fisherman.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/fletcher.png
+assets/minecraft/textures/entity/zombie_villager/profession/fletcher.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/leatherworker.png
+assets/minecraft/textures/entity/zombie_villager/profession/librarian.png
+assets/minecraft/textures/entity/zombie_villager/profession/librarian.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/mason.png
+assets/minecraft/textures/entity/zombie_villager/profession/nitwit.png
+assets/minecraft/textures/entity/zombie_villager/profession/shepherd.png
+assets/minecraft/textures/entity/zombie_villager/profession/shepherd.png.mcmeta
+assets/minecraft/textures/entity/zombie_villager/profession/toolsmith.png
+assets/minecraft/textures/entity/zombie_villager/profession/weaponsmith.png
+assets/minecraft/textures/entity/zombie_villager/profession_level/
+assets/minecraft/textures/entity/zombie_villager/profession_level/diamond.png
+assets/minecraft/textures/entity/zombie_villager/profession_level/emerald.png
+assets/minecraft/textures/entity/zombie_villager/profession_level/gold.png
+assets/minecraft/textures/entity/zombie_villager/profession_level/iron.png
+assets/minecraft/textures/entity/zombie_villager/profession_level/stone.png
+assets/minecraft/textures/entity/zombie_villager/type/
+assets/minecraft/textures/entity/zombie_villager/type/desert.png
+assets/minecraft/textures/entity/zombie_villager/type/jungle.png
+assets/minecraft/textures/entity/zombie_villager/type/plains.png
+assets/minecraft/textures/entity/zombie_villager/type/savanna.png
+assets/minecraft/textures/entity/zombie_villager/type/snow.png
+assets/minecraft/textures/entity/zombie_villager/type/swamp.png
+assets/minecraft/textures/entity/zombie_villager/type/taiga.png
+assets/minecraft/textures/entity/zombie_villager/zombie_villager.png
+assets/minecraft/textures/entity/zombie_villager/zombie_villager_baby.png
+assets/minecraft/textures/gui/container/villager.png
+assets/minecraft/textures/gui/sprites/container/villager/
+assets/minecraft/textures/gui/sprites/container/villager/discount_strikethrough.png
+assets/minecraft/textures/gui/sprites/container/villager/experience_bar_background.png
+assets/minecraft/textures/gui/sprites/container/villager/experience_bar_current.png
+assets/minecraft/textures/gui/sprites/container/villager/experience_bar_result.png
+assets/minecraft/textures/gui/sprites/container/villager/out_of_stock.png
+assets/minecraft/textures/gui/sprites/container/villager/scroller.png
+assets/minecraft/textures/gui/sprites/container/villager/scroller_disabled.png
+assets/minecraft/textures/gui/sprites/container/villager/trade_arrow.png
+assets/minecraft/textures/gui/sprites/container/villager/trade_arrow_out_of_stock.png
+assets/minecraft/textures/item/villager_spawn_egg.png
+assets/minecraft/textures/item/zombie_villager_spawn_egg.png
+net/minecraft/client/model/VillagerLikeModel.class
+net/minecraft/client/model/monster/zombie/BabyZombieVillagerModel.class
+net/minecraft/client/model/monster/zombie/ZombieVillagerModel.class
+net/minecraft/client/model/npc/BabyVillagerModel.class
+net/minecraft/client/model/npc/VillagerModel.class
+net/minecraft/client/particle/HeartParticle$AngryVillagerProvider.class
+net/minecraft/client/particle/SuspendedTownParticle$HappyVillagerProvider.class
+net/minecraft/client/renderer/entity/VillagerRenderer.class
+net/minecraft/client/renderer/entity/ZombieVillagerRenderer.class
+net/minecraft/client/renderer/entity/layers/VillagerProfessionLayer.class
+net/minecraft/client/renderer/entity/state/VillagerDataHolderRenderState.class
+net/minecraft/client/renderer/entity/state/VillagerRenderState.class
+net/minecraft/client/renderer/entity/state/ZombieVillagerRenderState.class
+net/minecraft/client/resources/metadata/animation/VillagerMetadataSection$Hat.class
+net/minecraft/client/resources/metadata/animation/VillagerMetadataSection.class
+=== COMMON JAR VILLAGER/PROFESSION/POI RESOURCES ===
+data/minecraft/advancement/adventure/lightning_rod_with_villager_no_fire.json
+data/minecraft/advancement/story/cure_zombie_villager.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/level_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/level_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/level_3.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/level_4.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/armorer/level_5.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/level_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/level_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/level_3.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/level_4.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/tags/villager_trade/librarian/level_5.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/1/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/1/iron_ingot_emerald.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_chainmail_boots_group_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_chainmail_chainmail_group_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_chainmail_helmet_group_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_chainmail_leggings_group_2.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_iron_boots_group_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_iron_chestplate_group_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_iron_helmet_group_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/2/emerald_iron_leggings_group_1.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/3/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/3/emerald_bell.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_and_diamond_boots_diamond_leggings_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_and_diamond_chestplate_diamond_helmet_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_and_diamond_helmet_diamond_boots_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_and_diamond_leggings_diamond_chestplate_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_boots_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_boots_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_chestplate_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_chestplate_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_helmet_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_helmet_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_leggings_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_chainmail_leggings_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_boots_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_boots_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_boots_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_boots_snow.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_chestplate_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_chestplate_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_chestplate_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_helmet_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_helmet_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_helmet_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_helmet_snow.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_leggings_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_leggings_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/4/emerald_enchanted_iron_leggings_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/diamond_block_emerald_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_boots_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_boots_snow.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_chestplate_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_chestplate_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_chestplate_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_helmet_savanna.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_helmet_snow.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_leggings_desert.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_leggings_plains.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_and_diamond_diamond_leggings_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_chainmail_boots_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_chainmail_boots_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_chainmail_helmet_jungle.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/emerald_chainmail_helmet_swamp.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/armorer/5/iron_block_emerald_non_taiga.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_desert_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_jungle_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_plains_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_savanna_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_snow_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_swamp_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/1/emerald_and_book_taiga_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/book_emerald.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_desert_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_jungle_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_plains_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_savanna_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_snow_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_swamp_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/2/emerald_and_book_taiga_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_desert_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_jungle_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_plains_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_savanna_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_snow_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_swamp_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/3/emerald_and_book_taiga_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_desert_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_jungle_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_plains_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_savanna_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_snow_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_swamp_enchanted_book.json
+data/minecraft/datapacks/trade_rebalance/data/minecraft/villager_trade/librarian/5/emerald_and_book_taiga_enchanted_book.json
+data/minecraft/loot_table/entities/villager.json
+data/minecraft/loot_table/entities/zombie_villager.json
+data/minecraft/structure/village/desert/villagers/
+data/minecraft/structure/village/desert/villagers/baby.nbt
+data/minecraft/structure/village/desert/villagers/nitwit.nbt
+data/minecraft/structure/village/desert/villagers/unemployed.nbt
+data/minecraft/structure/village/desert/zombie/villagers/
+data/minecraft/structure/village/desert/zombie/villagers/nitwit.nbt
+data/minecraft/structure/village/desert/zombie/villagers/unemployed.nbt
+data/minecraft/structure/village/plains/villagers/
+data/minecraft/structure/village/plains/villagers/baby.nbt
+data/minecraft/structure/village/plains/villagers/nitwit.nbt
+data/minecraft/structure/village/plains/villagers/unemployed.nbt
+data/minecraft/structure/village/plains/zombie/villagers/
+data/minecraft/structure/village/plains/zombie/villagers/nitwit.nbt
+data/minecraft/structure/village/plains/zombie/villagers/unemployed.nbt
+data/minecraft/structure/village/savanna/villagers/
+data/minecraft/structure/village/savanna/villagers/baby.nbt
+data/minecraft/structure/village/savanna/villagers/nitwit.nbt
+data/minecraft/structure/village/savanna/villagers/unemployed.nbt
+data/minecraft/structure/village/savanna/zombie/villagers/
+data/minecraft/structure/village/savanna/zombie/villagers/nitwit.nbt
+data/minecraft/structure/village/savanna/zombie/villagers/unemployed.nbt
+data/minecraft/structure/village/snowy/villagers/
+data/minecraft/structure/village/snowy/villagers/baby.nbt
+data/minecraft/structure/village/snowy/villagers/nitwit.nbt
+data/minecraft/structure/village/snowy/villagers/unemployed.nbt
+data/minecraft/structure/village/snowy/zombie/villagers/
+data/minecraft/structure/village/snowy/zombie/villagers/nitwit.nbt
+data/minecraft/structure/village/snowy/zombie/villagers/unemployed.nbt
+data/minecraft/structure/village/taiga/villagers/
+data/minecraft/structure/village/taiga/villagers/baby.nbt
+data/minecraft/structure/village/taiga/villagers/nitwit.nbt
+data/minecraft/structure/village/taiga/villagers/unemployed.nbt
+data/minecraft/structure/village/taiga/zombie/villagers/
+data/minecraft/structure/village/taiga/zombie/villagers/nitwit.nbt
+data/minecraft/structure/village/taiga/zombie/villagers/unemployed.nbt
+data/minecraft/tags/block/speeds_up_zombie_villager_curing.json
+data/minecraft/tags/block/villager_babies_can_jump_on_bed.json
+data/minecraft/tags/block/villagers_can_sleep_on_bed.json
+data/minecraft/tags/item/villager_picks_up.json
+data/minecraft/tags/item/villager_plantable_seeds.json
+data/minecraft/tags/point_of_interest_type/
+data/minecraft/tags/point_of_interest_type/acquirable_job_site.json
+data/minecraft/tags/point_of_interest_type/bee_home.json
+data/minecraft/tags/point_of_interest_type/village.json
+data/minecraft/tags/villager_trade/
+data/minecraft/tags/villager_trade/armorer/
+data/minecraft/tags/villager_trade/armorer/level_1.json
+data/minecraft/tags/villager_trade/armorer/level_2.json
+data/minecraft/tags/villager_trade/armorer/level_3.json
+data/minecraft/tags/villager_trade/armorer/level_4.json
+data/minecraft/tags/villager_trade/armorer/level_5.json
+data/minecraft/tags/villager_trade/butcher/
+data/minecraft/tags/villager_trade/butcher/level_1.json
+data/minecraft/tags/villager_trade/butcher/level_2.json
+data/minecraft/tags/villager_trade/butcher/level_3.json
+data/minecraft/tags/villager_trade/butcher/level_4.json
+data/minecraft/tags/villager_trade/butcher/level_5.json
+data/minecraft/tags/villager_trade/cartographer/
+data/minecraft/tags/villager_trade/cartographer/level_1.json
+data/minecraft/tags/villager_trade/cartographer/level_2.json
+data/minecraft/tags/villager_trade/cartographer/level_3.json
+data/minecraft/tags/villager_trade/cartographer/level_4.json
+data/minecraft/tags/villager_trade/cartographer/level_5.json
+data/minecraft/tags/villager_trade/cleric/
+data/minecraft/tags/villager_trade/cleric/level_1.json
+data/minecraft/tags/villager_trade/cleric/level_2.json
+data/minecraft/tags/villager_trade/cleric/level_3.json
+data/minecraft/tags/villager_trade/cleric/level_4.json
+data/minecraft/tags/villager_trade/cleric/level_5.json
+data/minecraft/tags/villager_trade/common_smith/
+data/minecraft/tags/villager_trade/common_smith/level_1.json
+data/minecraft/tags/villager_trade/common_smith/level_2.json
+data/minecraft/tags/villager_trade/common_smith/level_3.json
+data/minecraft/tags/villager_trade/common_smith/level_4.json
+data/minecraft/tags/villager_trade/common_smith/level_5.json
+data/minecraft/tags/villager_trade/farmer/
+data/minecraft/tags/villager_trade/farmer/level_1.json
+data/minecraft/tags/villager_trade/farmer/level_2.json
+data/minecraft/tags/villager_trade/farmer/level_3.json
+data/minecraft/tags/villager_trade/farmer/level_4.json
+data/minecraft/tags/villager_trade/farmer/level_5.json
+data/minecraft/tags/villager_trade/fisherman/
+data/minecraft/tags/villager_trade/fisherman/level_1.json
+data/minecraft/tags/villager_trade/fisherman/level_2.json
+data/minecraft/tags/villager_trade/fisherman/level_3.json
+data/minecraft/tags/villager_trade/fisherman/level_4.json
+data/minecraft/tags/villager_trade/fisherman/level_5.json
+data/minecraft/tags/villager_trade/fletcher/
+data/minecraft/tags/villager_trade/fletcher/level_1.json
+data/minecraft/tags/villager_trade/fletcher/level_2.json
+=== CLIENT JAR ATLAS/ATLAS-DEFINITION RESOURCES ===
+assets/minecraft/atlases/
+assets/minecraft/atlases/banner_patterns.json
+assets/minecraft/atlases/blocks.json
+assets/minecraft/atlases/celestials.json
+assets/minecraft/atlases/chests.json
+assets/minecraft/atlases/decorated_pot.json
+assets/minecraft/atlases/gui.json
+assets/minecraft/atlases/items.json
+assets/minecraft/atlases/map_decorations.json
+assets/minecraft/atlases/paintings.json
+assets/minecraft/atlases/particles.json
+assets/minecraft/atlases/shield_patterns.json
+assets/minecraft/atlases/shulker_boxes.json
+net/minecraft/client/data/AtlasProvider.class
+net/minecraft/client/gui/font/AtlasGlyphProvider$1.class
+net/minecraft/client/gui/font/AtlasGlyphProvider$Instance.class
+net/minecraft/client/gui/font/AtlasGlyphProvider.class
+net/minecraft/client/gui/render/DynamicAtlasAllocator$Slot.class
+net/minecraft/client/gui/render/DynamicAtlasAllocator$SlotState.class
+net/minecraft/client/gui/render/DynamicAtlasAllocator.class
+net/minecraft/client/gui/render/GuiItemAtlas$1.class
+net/minecraft/client/gui/render/GuiItemAtlas$SlotView.class
+net/minecraft/client/gui/render/GuiItemAtlas.class
+net/minecraft/client/renderer/texture/DynamicAtlasTree.class
+net/minecraft/client/renderer/texture/DynamicAtlasTreeSlot.class
+net/minecraft/client/renderer/texture/MissingTextureAtlasSprite.class
+net/minecraft/client/renderer/texture/TextureAtlas.class
+net/minecraft/client/renderer/texture/TextureAtlasSprite.class
+net/minecraft/client/renderer/texture/atlas/
+net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$DiscardableLoader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$Loader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$Output.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource.class
+net/minecraft/client/renderer/texture/atlas/SpriteSourceList$1.class
+net/minecraft/client/renderer/texture/atlas/SpriteSourceList.class
+net/minecraft/client/renderer/texture/atlas/SpriteSources.class
+net/minecraft/client/renderer/texture/atlas/package-info.class
+net/minecraft/client/renderer/texture/atlas/sources/
+net/minecraft/client/renderer/texture/atlas/sources/DirectoryLister.class
+net/minecraft/client/renderer/texture/atlas/sources/LazyLoadedImage.class
+net/minecraft/client/renderer/texture/atlas/sources/PalettedPermutations$PalettedSpriteSupplier.class
+net/minecraft/client/renderer/texture/atlas/sources/PalettedPermutations.class
+net/minecraft/client/renderer/texture/atlas/sources/SingleFile.class
+net/minecraft/client/renderer/texture/atlas/sources/SourceFilter.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher$Region.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher$RegionInstance.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher.class
+net/minecraft/client/renderer/texture/atlas/sources/package-info.class
+net/minecraft/client/resources/model/sprite/AtlasManager$AtlasConfig.class
+net/minecraft/client/resources/model/sprite/AtlasManager$AtlasEntry.class
+net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitch.class
+net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitchResults.class
+net/minecraft/client/resources/model/sprite/AtlasManager.class
+net/minecraft/client/resources/palette/PalettedTextureManager$AtlasTexture.class
+=== MC JAR MERCHANT/RECIPE/ADVANCEMENT RESOURCES ===
+assets/minecraft/textures/gui/advancements/
+assets/minecraft/textures/gui/advancements/backgrounds/
+assets/minecraft/textures/gui/advancements/backgrounds/adventure.png
+assets/minecraft/textures/gui/advancements/backgrounds/end.png
+assets/minecraft/textures/gui/advancements/backgrounds/husbandry.png
+assets/minecraft/textures/gui/advancements/backgrounds/nether.png
+assets/minecraft/textures/gui/advancements/backgrounds/stone.png
+assets/minecraft/textures/gui/advancements/window.png
+assets/minecraft/textures/gui/recipe_book.png
+assets/minecraft/textures/gui/sprites/advancements/
+assets/minecraft/textures/gui/sprites/advancements/box_obtained.png
+assets/minecraft/textures/gui/sprites/advancements/box_obtained.png.mcmeta
+assets/minecraft/textures/gui/sprites/advancements/box_unobtained.png
+assets/minecraft/textures/gui/sprites/advancements/box_unobtained.png.mcmeta
+assets/minecraft/textures/gui/sprites/advancements/challenge_frame_obtained.png
+assets/minecraft/textures/gui/sprites/advancements/challenge_frame_unobtained.png
+assets/minecraft/textures/gui/sprites/advancements/goal_frame_obtained.png
+assets/minecraft/textures/gui/sprites/advancements/goal_frame_unobtained.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_left.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_left_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_middle.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_middle_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_right.png
+assets/minecraft/textures/gui/sprites/advancements/tab_above_right_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_left.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_left_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_middle.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_middle_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_right.png
+assets/minecraft/textures/gui/sprites/advancements/tab_below_right_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_bottom.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_bottom_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_middle.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_middle_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_top.png
+assets/minecraft/textures/gui/sprites/advancements/tab_left_top_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_bottom.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_bottom_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_middle.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_middle_selected.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_top.png
+assets/minecraft/textures/gui/sprites/advancements/tab_right_top_selected.png
+assets/minecraft/textures/gui/sprites/advancements/task_frame_obtained.png
+assets/minecraft/textures/gui/sprites/advancements/task_frame_unobtained.png
+assets/minecraft/textures/gui/sprites/advancements/title_box.png
+assets/minecraft/textures/gui/sprites/advancements/title_box.png.mcmeta
+assets/minecraft/textures/gui/sprites/container/stonecutter/recipe.png
+assets/minecraft/textures/gui/sprites/container/stonecutter/recipe_highlighted.png
+assets/minecraft/textures/gui/sprites/container/stonecutter/recipe_selected.png
+assets/minecraft/textures/gui/sprites/recipe_book/
+assets/minecraft/textures/gui/sprites/recipe_book/button.png
+assets/minecraft/textures/gui/sprites/recipe_book/button_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/crafting_overlay.png
+assets/minecraft/textures/gui/sprites/recipe_book/crafting_overlay_disabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/crafting_overlay_disabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/crafting_overlay_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/filter_disabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/filter_disabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/filter_enabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/filter_enabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_filter_disabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_filter_disabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_filter_enabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_filter_enabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_overlay.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_overlay_disabled.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_overlay_disabled_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/furnace_overlay_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/overlay_recipe.png
+assets/minecraft/textures/gui/sprites/recipe_book/overlay_recipe.png.mcmeta
+assets/minecraft/textures/gui/sprites/recipe_book/page_backward.png
+assets/minecraft/textures/gui/sprites/recipe_book/page_backward_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/page_forward.png
+assets/minecraft/textures/gui/sprites/recipe_book/page_forward_highlighted.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_craftable.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_highlight_back.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_highlight_front.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_many_craftable.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_many_uncraftable.png
+assets/minecraft/textures/gui/sprites/recipe_book/slot_uncraftable.png
+assets/minecraft/textures/gui/sprites/recipe_book/tab.png
+assets/minecraft/textures/gui/sprites/recipe_book/tab_selected.png
+assets/minecraft/textures/gui/sprites/toast/advancement.png
+assets/minecraft/textures/gui/sprites/toast/recipe.png
+assets/minecraft/textures/gui/sprites/toast/recipe_book.png
+data/minecraft/advancement/
+data/minecraft/advancement/adventure/
+data/minecraft/advancement/adventure/adventuring_time.json
+data/minecraft/advancement/adventure/arbalistic.json
+data/minecraft/advancement/adventure/avoid_vibration.json
+data/minecraft/advancement/adventure/blowback.json
+data/minecraft/advancement/adventure/brush_armadillo.json
+data/minecraft/advancement/adventure/bullseye.json
+data/minecraft/advancement/adventure/craft_decorated_pot_using_only_sherds.json
+data/minecraft/advancement/adventure/crafters_crafting_crafters.json
+data/minecraft/advancement/adventure/fall_from_world_height.json
+data/minecraft/advancement/adventure/heart_transplanter.json
+data/minecraft/advancement/adventure/hero_of_the_village.json
+data/minecraft/advancement/adventure/honey_block_slide.json
+data/minecraft/advancement/adventure/kill_a_mob.json
+data/minecraft/advancement/adventure/kill_all_mobs.json
+data/minecraft/advancement/adventure/kill_mob_near_sculk_catalyst.json
+data/minecraft/advancement/adventure/lighten_up.json
+data/minecraft/advancement/adventure/lightning_rod_with_villager_no_fire.json
+data/minecraft/advancement/adventure/minecraft_trials_edition.json
+data/minecraft/advancement/adventure/ol_betsy.json
+data/minecraft/advancement/adventure/overoverkill.json
+data/minecraft/advancement/adventure/play_jukebox_in_meadows.json
+data/minecraft/advancement/adventure/read_power_of_chiseled_bookshelf.json
+data/minecraft/advancement/adventure/revaulting.json
+data/minecraft/advancement/adventure/root.json
+data/minecraft/advancement/adventure/salvage_sherd.json
+data/minecraft/advancement/adventure/shoot_arrow.json
+data/minecraft/advancement/adventure/sleep_in_bed.json
+data/minecraft/advancement/adventure/sniper_duel.json
+data/minecraft/advancement/adventure/spear_many_mobs.json
+data/minecraft/advancement/adventure/spyglass_at_dragon.json
+data/minecraft/advancement/adventure/spyglass_at_ghast.json
+data/minecraft/advancement/adventure/spyglass_at_parrot.json
+data/minecraft/advancement/adventure/summon_iron_golem.json
+data/minecraft/advancement/adventure/throw_trident.json
+data/minecraft/advancement/adventure/totem_of_undying.json
+data/minecraft/advancement/adventure/trade.json
+data/minecraft/advancement/adventure/trade_at_world_height.json
+data/minecraft/advancement/adventure/trim_with_all_exclusive_armor_patterns.json
+data/minecraft/advancement/adventure/trim_with_any_armor_pattern.json
+data/minecraft/advancement/adventure/two_birds_one_arrow.json
+data/minecraft/advancement/adventure/under_lock_and_key.json
+data/minecraft/advancement/adventure/use_lodestone.json
+data/minecraft/advancement/adventure/very_very_frightening.json
+data/minecraft/advancement/adventure/voluntary_exile.json
+data/minecraft/advancement/adventure/walk_on_powder_snow_with_leather_boots.json
+data/minecraft/advancement/adventure/what_goes_around_comes_around.json
+data/minecraft/advancement/adventure/who_needs_rockets.json
+data/minecraft/advancement/adventure/whos_the_pillager_now.json
+data/minecraft/advancement/end/
+data/minecraft/advancement/end/dragon_breath.json
+data/minecraft/advancement/end/dragon_egg.json
+data/minecraft/advancement/end/elytra.json
+data/minecraft/advancement/end/enter_end_gateway.json
+data/minecraft/advancement/end/find_end_city.json
+data/minecraft/advancement/end/kill_dragon.json
+data/minecraft/advancement/end/levitate.json
+data/minecraft/advancement/end/respawn_dragon.json
+data/minecraft/advancement/end/root.json
+data/minecraft/advancement/husbandry/
+data/minecraft/advancement/husbandry/allay_deliver_cake_to_note_block.json
+data/minecraft/advancement/husbandry/allay_deliver_item_to_player.json
+data/minecraft/advancement/husbandry/axolotl_in_a_bucket.json
+data/minecraft/advancement/husbandry/balanced_diet.json
+data/minecraft/advancement/husbandry/bred_all_animals.json
+data/minecraft/advancement/husbandry/breed_an_animal.json
+data/minecraft/advancement/husbandry/complete_catalogue.json
+data/minecraft/advancement/husbandry/feed_snifflet.json
+data/minecraft/advancement/husbandry/fishy_business.json
+data/minecraft/advancement/husbandry/froglights.json
+data/minecraft/advancement/husbandry/kill_axolotl_target.json
+data/minecraft/advancement/husbandry/leash_all_frog_variants.json
+data/minecraft/advancement/husbandry/make_a_sign_glow.json
+data/minecraft/advancement/husbandry/obtain_netherite_hoe.json
+data/minecraft/advancement/husbandry/obtain_sniffer_egg.json
+data/minecraft/advancement/husbandry/place_dried_ghast_in_water.json
+data/minecraft/advancement/husbandry/plant_any_sniffer_seed.json
+data/minecraft/advancement/husbandry/plant_seed.json
+data/minecraft/advancement/husbandry/remove_wolf_armor.json
+data/minecraft/advancement/husbandry/repair_wolf_armor.json
+data/minecraft/advancement/husbandry/ride_a_boat_with_a_goat.json
+data/minecraft/advancement/husbandry/root.json
+data/minecraft/advancement/husbandry/safely_harvest_honey.json
+data/minecraft/advancement/husbandry/silk_touch_nest.json
+data/minecraft/advancement/husbandry/tactical_fishing.json
+data/minecraft/advancement/husbandry/tadpole_in_a_bucket.json
+data/minecraft/advancement/husbandry/tame_an_animal.json
+data/minecraft/advancement/husbandry/uh_oh.json
+data/minecraft/advancement/husbandry/wax_off.json
+data/minecraft/advancement/husbandry/wax_on.json
+data/minecraft/advancement/husbandry/whole_pack.json
+data/minecraft/advancement/nether/
+data/minecraft/advancement/nether/all_effects.json
+data/minecraft/advancement/nether/all_potions.json
+data/minecraft/advancement/nether/brew_potion.json
+data/minecraft/advancement/nether/charge_respawn_anchor.json
+data/minecraft/advancement/nether/create_beacon.json
+data/minecraft/advancement/nether/create_full_beacon.json
+data/minecraft/advancement/nether/distract_piglin.json
+data/minecraft/advancement/nether/explore_nether.json
+data/minecraft/advancement/nether/fast_travel.json
+data/minecraft/advancement/nether/find_bastion.json
+data/minecraft/advancement/nether/find_fortress.json
+data/minecraft/advancement/nether/get_wither_skull.json
+data/minecraft/advancement/nether/loot_bastion.json
+data/minecraft/advancement/nether/netherite_armor.json
+data/minecraft/advancement/nether/obtain_ancient_debris.json
+data/minecraft/advancement/nether/obtain_blaze_rod.json
+data/minecraft/advancement/nether/obtain_crying_obsidian.json
+data/minecraft/advancement/nether/return_to_sender.json
+data/minecraft/advancement/nether/ride_strider.json
+data/minecraft/advancement/nether/ride_strider_in_overworld_lava.json
+data/minecraft/advancement/nether/root.json
+data/minecraft/advancement/nether/summon_wither.json
+data/minecraft/advancement/nether/uneasy_alliance.json
+data/minecraft/advancement/recipes/
+data/minecraft/advancement/recipes/brewing/
+data/minecraft/advancement/recipes/brewing/blaze_powder.json
+data/minecraft/advancement/recipes/brewing/brewing_stand.json
+data/minecraft/advancement/recipes/brewing/cauldron.json
+data/minecraft/advancement/recipes/brewing/fermented_spider_eye.json
+data/minecraft/advancement/recipes/brewing/glass_bottle.json
+data/minecraft/advancement/recipes/brewing/glistering_melon_slice.json
+data/minecraft/advancement/recipes/brewing/golden_carrot.json
+data/minecraft/advancement/recipes/brewing/magma_cream.json
+data/minecraft/advancement/recipes/building_blocks/
+data/minecraft/advancement/recipes/building_blocks/acacia_planks.json
+data/minecraft/advancement/recipes/building_blocks/acacia_slab.json
+data/minecraft/advancement/recipes/building_blocks/acacia_stairs.json
+data/minecraft/advancement/recipes/building_blocks/acacia_wood.json
+data/minecraft/advancement/recipes/building_blocks/amethyst_block.json
+data/minecraft/advancement/recipes/building_blocks/andesite.json
+data/minecraft/advancement/recipes/building_blocks/andesite_slab.json
+data/minecraft/advancement/recipes/building_blocks/andesite_slab_from_andesite_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/andesite_stairs.json
+data/minecraft/advancement/recipes/building_blocks/andesite_stairs_from_andesite_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_block.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_mosaic_slab.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_mosaic_stairs.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_planks.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_slab.json
+data/minecraft/advancement/recipes/building_blocks/bamboo_stairs.json
+data/minecraft/advancement/recipes/building_blocks/birch_planks.json
+data/minecraft/advancement/recipes/building_blocks/birch_slab.json
+data/minecraft/advancement/recipes/building_blocks/birch_stairs.json
+data/minecraft/advancement/recipes/building_blocks/birch_wood.json
+data/minecraft/advancement/recipes/building_blocks/black_concrete_powder.json
+data/minecraft/advancement/recipes/building_blocks/black_concrete_slab.json
+data/minecraft/advancement/recipes/building_blocks/black_concrete_slab_from_black_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/black_concrete_stairs.json
+data/minecraft/advancement/recipes/building_blocks/black_concrete_stairs_from_black_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/black_stained_glass.json
+data/minecraft/advancement/recipes/building_blocks/black_terracotta.json
+data/minecraft/advancement/recipes/building_blocks/black_wool_slab.json
+data/minecraft/advancement/recipes/building_blocks/black_wool_stairs.json
+data/minecraft/advancement/recipes/building_blocks/blackstone_slab.json
+data/minecraft/advancement/recipes/building_blocks/blackstone_slab_from_blackstone_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/blackstone_stairs.json
+data/minecraft/advancement/recipes/building_blocks/blackstone_stairs_from_blackstone_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/blue_concrete_powder.json
+data/minecraft/advancement/recipes/building_blocks/blue_concrete_slab.json
+data/minecraft/advancement/recipes/building_blocks/blue_concrete_slab_from_blue_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/blue_concrete_stairs.json
+data/minecraft/advancement/recipes/building_blocks/blue_concrete_stairs_from_blue_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/blue_ice.json
+data/minecraft/advancement/recipes/building_blocks/blue_stained_glass.json
+data/minecraft/advancement/recipes/building_blocks/blue_terracotta.json
+data/minecraft/advancement/recipes/building_blocks/blue_wool_slab.json
+data/minecraft/advancement/recipes/building_blocks/blue_wool_stairs.json
+data/minecraft/advancement/recipes/building_blocks/bone_block.json
+data/minecraft/advancement/recipes/building_blocks/bookshelf.json
+data/minecraft/advancement/recipes/building_blocks/brick_slab.json
+data/minecraft/advancement/recipes/building_blocks/brick_slab_from_bricks_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/brick_stairs.json
+data/minecraft/advancement/recipes/building_blocks/brick_stairs_from_bricks_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/bricks.json
+data/minecraft/advancement/recipes/building_blocks/brown_concrete_powder.json
+data/minecraft/advancement/recipes/building_blocks/brown_concrete_slab.json
+data/minecraft/advancement/recipes/building_blocks/brown_concrete_slab_from_brown_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/brown_concrete_stairs.json
+data/minecraft/advancement/recipes/building_blocks/brown_concrete_stairs_from_brown_concrete_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/brown_stained_glass.json
+data/minecraft/advancement/recipes/building_blocks/brown_terracotta.json
+data/minecraft/advancement/recipes/building_blocks/brown_wool_slab.json
+data/minecraft/advancement/recipes/building_blocks/brown_wool_stairs.json
+data/minecraft/advancement/recipes/building_blocks/calcite_pillar.json
+data/minecraft/advancement/recipes/building_blocks/calcite_pillar_from_calcite_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/calcite_slab.json
+data/minecraft/advancement/recipes/building_blocks/calcite_slab_from_calcite_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/calcite_stairs.json
+data/minecraft/advancement/recipes/building_blocks/calcite_stairs_from_calcite_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/cherry_planks.json
+data/minecraft/advancement/recipes/building_blocks/cherry_slab.json
+data/minecraft/advancement/recipes/building_blocks/cherry_stairs.json
+data/minecraft/advancement/recipes/building_blocks/cherry_wood.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_bookshelf.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_cinnabar.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_cinnabar_from_cinnabar_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_copper.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_copper_from_copper_block_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_copper_from_cut_copper_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_deepslate.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_deepslate_from_cobbled_deepslate_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_deepslate_from_deepslate_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_nether_bricks.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_nether_bricks_from_nether_bricks_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_packed_ice.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_packed_ice_from_packed_ice_bricks_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_packed_ice_from_packed_ice_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_polished_blackstone.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_polished_blackstone_from_blackstone_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_polished_blackstone_from_polished_blackstone_stonecutting.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_quartz_block.json
+data/minecraft/advancement/recipes/building_blocks/chiseled_quartz_block_from_quartz_block_stonecutting.json
+sort: write failed: 'standard output': Broken pipe
 === CLIENT CLASSES SEARCH ===
-java.io.FileNotFoundException:  (No such file or directory)
-	at java.base/java.io.RandomAccessFile.open0(Native Method)
-	at java.base/java.io.RandomAccessFile.open(RandomAccessFile.java:338)
-	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:257)
-	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:211)
-	at java.base/java.util.zip.ZipFile$Source.<init>(ZipFile.java:1539)
-	at java.base/java.util.zip.ZipFile$Source.get(ZipFile.java:1506)
-	at java.base/java.util.zip.ZipFile$CleanableResource.<init>(ZipFile.java:704)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:204)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:150)
-	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:131)
-	at jdk.jartool/sun.tools.jar.Main.list(Main.java:1553)
-	at jdk.jartool/sun.tools.jar.Main.run(Main.java:361)
-	at jdk.jartool/sun.tools.jar.Main.main(Main.java:1731)
+net/minecraft/client/model/VillagerLikeModel.class
+net/minecraft/client/model/monster/zombie/BabyZombieVillagerModel.class
+net/minecraft/client/model/monster/zombie/ZombieVillagerModel.class
+net/minecraft/client/model/npc/BabyVillagerModel.class
+net/minecraft/client/model/npc/VillagerModel.class
+net/minecraft/client/renderer/entity/VillagerRenderer.class
+net/minecraft/client/renderer/entity/ZombieVillagerRenderer.class
+net/minecraft/client/renderer/entity/layers/VillagerProfessionLayer.class
+net/minecraft/client/renderer/entity/state/VillagerDataHolderRenderState.class
+net/minecraft/client/renderer/entity/state/VillagerRenderState.class
+net/minecraft/client/renderer/entity/state/ZombieVillagerRenderState.class
+net/minecraft/client/renderer/texture/DynamicAtlasTree.class
+net/minecraft/client/renderer/texture/DynamicAtlasTreeSlot.class
+net/minecraft/client/renderer/texture/MissingTextureAtlasSprite.class
+net/minecraft/client/renderer/texture/TextureAtlas.class
+net/minecraft/client/renderer/texture/TextureAtlasSprite.class
+net/minecraft/client/renderer/texture/atlas/
+net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$DiscardableLoader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$Loader.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource$Output.class
+net/minecraft/client/renderer/texture/atlas/SpriteSource.class
+net/minecraft/client/renderer/texture/atlas/SpriteSourceList$1.class
+net/minecraft/client/renderer/texture/atlas/SpriteSourceList.class
+net/minecraft/client/renderer/texture/atlas/SpriteSources.class
+net/minecraft/client/renderer/texture/atlas/package-info.class
+net/minecraft/client/renderer/texture/atlas/sources/
+net/minecraft/client/renderer/texture/atlas/sources/DirectoryLister.class
+net/minecraft/client/renderer/texture/atlas/sources/LazyLoadedImage.class
+net/minecraft/client/renderer/texture/atlas/sources/PalettedPermutations$PalettedSpriteSupplier.class
+net/minecraft/client/renderer/texture/atlas/sources/PalettedPermutations.class
+net/minecraft/client/renderer/texture/atlas/sources/SingleFile.class
+net/minecraft/client/renderer/texture/atlas/sources/SourceFilter.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher$Region.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher$RegionInstance.class
+net/minecraft/client/renderer/texture/atlas/sources/Unstitcher.class
+net/minecraft/client/renderer/texture/atlas/sources/package-info.class
+net/minecraft/client/resources/metadata/animation/VillagerMetadataSection$Hat.class
+net/minecraft/client/resources/metadata/animation/VillagerMetadataSection.class
+net/minecraft/client/resources/model/sprite/AtlasManager$AtlasConfig.class
+net/minecraft/client/resources/model/sprite/AtlasManager$AtlasEntry.class
+net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitch.class
+net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitchResults.class
+net/minecraft/client/resources/model/sprite/AtlasManager.class
+net/minecraft/client/resources/palette/PalettedTextureManager$AtlasTexture.class
 === CLASSES ===
 ----- net.minecraft.world.entity.npc.villager.VillagerProfession -----
-Error: class not found: net.minecraft.world.entity.npc.villager.VillagerProfession
+Compiled from "VillagerProfession.java"
+public final class net.minecraft.world.entity.npc.villager.VillagerProfession extends java.lang.Record {
+  private final net.minecraft.network.chat.Component name;
+  private final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> heldJobSite;
+  private final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> acquirableJobSite;
+  private final com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item> requestedItems;
+  private final com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block> secondaryPoi;
+  private final net.minecraft.sounds.SoundEvent workSound;
+  private final it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>> tradeSetsByLevel;
+  public static final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> ALL_ACQUIRABLE_JOBS;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> NONE;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> ARMORER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> BUTCHER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> CARTOGRAPHER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> CLERIC;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FARMER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FISHERMAN;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FLETCHER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> LEATHERWORKER;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> LIBRARIAN;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> MASON;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> NITWIT;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> SHEPHERD;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> TOOLSMITH;
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> WEAPONSMITH;
+  public net.minecraft.world.entity.npc.villager.VillagerProfession(net.minecraft.network.chat.Component, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+  private static net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> createKey(java.lang.String);
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, net.minecraft.sounds.SoundEvent);
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+  public static void bootstrap(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>);
+  public net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet> getTrades(int);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public net.minecraft.network.chat.Component name();
+  public java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> heldJobSite();
+  public java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> acquirableJobSite();
+  public com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item> requestedItems();
+  public com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block> secondaryPoi();
+  public net.minecraft.sounds.SoundEvent workSound();
+  public it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>> tradeSetsByLevel();
+  private static boolean lambda$register$3(net.minecraft.resources.ResourceKey, net.minecraft.core.Holder);
+  private static boolean lambda$register$2(net.minecraft.resources.ResourceKey, net.minecraft.core.Holder);
+  private static boolean lambda$register$1(net.minecraft.resources.ResourceKey, net.minecraft.core.Holder);
+  private static boolean lambda$register$0(net.minecraft.resources.ResourceKey, net.minecraft.core.Holder);
+  private static boolean lambda$static$0(net.minecraft.core.Holder);
+  static {};
+}
 ----- net.minecraft.client.renderer.entity.VillagerRenderer -----
-Error: class not found: net.minecraft.client.renderer.entity.VillagerRenderer
+Compiled from "VillagerRenderer.java"
+public class net.minecraft.client.renderer.entity.VillagerRenderer extends net.minecraft.client.renderer.entity.AgeableMobRenderer<net.minecraft.world.entity.npc.villager.Villager, net.minecraft.client.renderer.entity.state.VillagerRenderState, net.minecraft.client.model.npc.VillagerModel> {
+  private static final net.minecraft.resources.Identifier VILLAGER_BASE_LOCATION;
+  private static final net.minecraft.resources.Identifier VILLAGER_BABY_LOCATION;
+  public static final net.minecraft.client.renderer.entity.layers.CustomHeadLayer$Transforms CUSTOM_HEAD_TRANSFORMS;
+  public net.minecraft.client.renderer.entity.VillagerRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context);
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.VillagerRenderState);
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.VillagerRenderState);
+  public net.minecraft.client.renderer.entity.state.VillagerRenderState createRenderState();
+  public void extractRenderState(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.client.renderer.entity.state.VillagerRenderState, float);
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+  public void extractRenderState(net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, float);
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+  public void extractRenderState(net.minecraft.world.entity.Entity, net.minecraft.client.renderer.entity.state.EntityRenderState, float);
+  public net.minecraft.client.renderer.entity.state.EntityRenderState createRenderState();
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.EntityRenderState);
+  static {};
+}
 ----- net.minecraft.client.model.VillagerModel -----
 Error: class not found: net.minecraft.client.model.VillagerModel
 ----- net.minecraft.client.renderer.entity.state.VillagerRenderState -----
-Error: class not found: net.minecraft.client.renderer.entity.state.VillagerRenderState
+Compiled from "VillagerRenderState.java"
+public class net.minecraft.client.renderer.entity.state.VillagerRenderState extends net.minecraft.client.renderer.entity.state.HoldingEntityRenderState implements net.minecraft.client.renderer.entity.state.VillagerDataHolderRenderState {
+  public boolean isUnhappy;
+  public net.minecraft.world.entity.npc.villager.VillagerData villagerData;
+  public net.minecraft.client.renderer.entity.state.VillagerRenderState();
+  public net.minecraft.world.entity.npc.villager.VillagerData getVillagerData();
+}
 ----- net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer -----
-Error: class not found: net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer
+Compiled from "VillagerProfessionLayer.java"
+public class net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer<S extends net.minecraft.client.renderer.entity.state.LivingEntityRenderState & net.minecraft.client.renderer.entity.state.VillagerDataHolderRenderState, M extends net.minecraft.client.model.EntityModel<S> & net.minecraft.client.model.VillagerLikeModel<S>> extends net.minecraft.client.renderer.entity.layers.RenderLayer<S, M> {
+  private static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.Identifier> LEVEL_LOCATIONS;
+  private final it.unimi.dsi.fastutil.objects.Object2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerType>, net.minecraft.client.resources.metadata.animation.VillagerMetadataSection$Hat> typeHatCache;
+  private final it.unimi.dsi.fastutil.objects.Object2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.client.resources.metadata.animation.VillagerMetadataSection$Hat> professionHatCache;
+  private final net.minecraft.server.packs.resources.ResourceManager resourceManager;
+  private final java.lang.String path;
+  private final M noHatModel;
+  private final M noHatBabyModel;
+  public net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer(net.minecraft.client.renderer.entity.RenderLayerParent<S, M>, net.minecraft.server.packs.resources.ResourceManager, java.lang.String, M, M);
+  public void submit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, S, float, float);
+  private net.minecraft.resources.Identifier getIdentifier(java.lang.String, net.minecraft.resources.Identifier);
+  private net.minecraft.resources.Identifier getIdentifier(java.lang.String, net.minecraft.core.Holder<?>);
+  public <K> net.minecraft.client.resources.metadata.animation.VillagerMetadataSection$Hat getHatData(it.unimi.dsi.fastutil.objects.Object2ObjectMap<net.minecraft.resources.ResourceKey<K>, net.minecraft.client.resources.metadata.animation.VillagerMetadataSection$Hat>, java.lang.String, net.minecraft.core.Holder<K>);
+  public void submit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.client.renderer.entity.state.EntityRenderState, float, float);
+  private net.minecraft.client.resources.metadata.animation.VillagerMetadataSection$Hat lambda$getHatData$0(java.lang.String, net.minecraft.resources.ResourceKey, java.lang.Object);
+  private static java.util.Optional lambda$getHatData$1(net.minecraft.server.packs.resources.Resource);
+  private net.minecraft.resources.Identifier lambda$getIdentifier$1(java.lang.String, net.minecraft.resources.ResourceKey);
+  private java.lang.String lambda$getIdentifier$0(java.lang.String, java.lang.String);
+  private static void lambda$static$0(it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap);
+  static {};
+}
 ----- net.minecraft.client.renderer.texture.TextureAtlas -----
-Error: class not found: net.minecraft.client.renderer.texture.TextureAtlas
+Compiled from "TextureAtlas.java"
+public class net.minecraft.client.renderer.texture.TextureAtlas implements java.lang.AutoCloseable {
+  private static final org.slf4j.Logger LOGGER;
+  public static final net.minecraft.resources.Identifier LOCATION_BLOCKS;
+  public static final net.minecraft.resources.Identifier LOCATION_ITEMS;
+  public static final net.minecraft.resources.Identifier LOCATION_PARTICLES;
+  private java.util.List<net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites;
+  private java.util.List<net.minecraft.client.renderer.texture.SpriteContents$AnimationState> animatedTexturesStates;
+  private java.util.Map<net.minecraft.resources.Identifier, net.minecraft.client.renderer.texture.TextureAtlasSprite> texturesByName;
+  private net.minecraft.client.renderer.texture.TextureAtlasSprite missingSprite;
+  private net.minecraft.client.renderer.texture.TextureResources texture;
+  private final net.minecraft.client.renderer.texture.TextureManager textureManager;
+  private final net.minecraft.resources.Identifier location;
+  private final int maxSupportedTextureSize;
+  private int width;
+  private int height;
+  private int maxMipLevel;
+  private int mipLevelCount;
+  private com.mojang.renderpearl.api.textures.GpuTextureView[] mipViews;
+  private com.mojang.renderpearl.api.buffers.GpuBuffer spriteUbos;
+  public net.minecraft.client.renderer.texture.TextureAtlas(net.minecraft.client.renderer.texture.TextureManager, net.minecraft.resources.Identifier);
+  private void createTexture(int, int, int);
+  public void upload(net.minecraft.client.renderer.texture.SpriteLoader$Preparations);
+  private void uploadInitialContents();
+  public void dumpSpriteNames(net.minecraft.resources.Identifier, java.nio.file.Path);
+  public void cycleAnimationFrames();
+  private void uploadAnimationFrames();
+  public net.minecraft.client.renderer.texture.TextureAtlasSprite getSprite(net.minecraft.resources.Identifier);
+  public net.minecraft.client.renderer.texture.TextureAtlasSprite missingSprite();
+  public void clearTextureData();
+  public void close();
+  public net.minecraft.resources.Identifier location();
+  public int maxSupportedTextureSize();
+  public net.minecraft.client.renderer.texture.TextureResources getTexture();
+  private java.lang.String lambda$uploadAnimationFrames$0();
+  private java.lang.String lambda$uploadInitialContents$3();
+  private static java.lang.String lambda$uploadInitialContents$2();
+  private static java.lang.String lambda$uploadInitialContents$1(net.minecraft.client.renderer.texture.TextureAtlasSprite);
+  private static boolean lambda$uploadInitialContents$0(net.minecraft.client.renderer.texture.TextureAtlasSprite);
+  private java.lang.String lambda$upload$0();
+  static {};
+}
 ----- net.minecraft.client.resources.TextureAtlasHolder -----
 Error: class not found: net.minecraft.client.resources.TextureAtlasHolder
 ----- net.minecraft.client.renderer.entity.WanderingTraderRenderer -----
-Error: class not found: net.minecraft.client.renderer.entity.WanderingTraderRenderer
+Compiled from "WanderingTraderRenderer.java"
+public class net.minecraft.client.renderer.entity.WanderingTraderRenderer extends net.minecraft.client.renderer.entity.MobRenderer<net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader, net.minecraft.client.renderer.entity.state.VillagerRenderState, net.minecraft.client.model.npc.VillagerModel> {
+  private static final net.minecraft.resources.Identifier VILLAGER_BASE_SKIN;
+  public net.minecraft.client.renderer.entity.WanderingTraderRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context);
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.VillagerRenderState);
+  public net.minecraft.client.renderer.entity.state.VillagerRenderState createRenderState();
+  public void extractRenderState(net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader, net.minecraft.client.renderer.entity.state.VillagerRenderState, float);
+  public void extractRenderState(net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, float);
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+  public void extractRenderState(net.minecraft.world.entity.Entity, net.minecraft.client.renderer.entity.state.EntityRenderState, float);
+  public net.minecraft.client.renderer.entity.state.EntityRenderState createRenderState();
+  static {};
+}
 ----- net.minecraft.world.entity.npc.villager.Villager -----
-Error: class not found: net.minecraft.world.entity.npc.villager.Villager
+Compiled from "Villager.java"
+public class net.minecraft.world.entity.npc.villager.Villager extends net.minecraft.world.entity.npc.villager.AbstractVillager implements net.minecraft.world.entity.npc.villager.VillagerDataHolder,net.minecraft.world.entity.ReputationEventHandler {
+  private static final org.slf4j.Logger LOGGER;
+  private static final net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.world.entity.npc.villager.VillagerData> DATA_VILLAGER_DATA;
+  private static final net.minecraft.network.syncher.EntityDataAccessor<java.lang.Boolean> DATA_VILLAGER_DATA_FINALIZED;
+  public static final int BREEDING_FOOD_THRESHOLD;
+  private static final int MAX_GOSSIP_TOPICS;
+  private static final int GOSSIP_COOLDOWN;
+  private static final int GOSSIP_DECAY_INTERVAL;
+  private static final int HOW_FAR_AWAY_TO_TALK_TO_OTHER_VILLAGERS_ABOUT_GOLEMS;
+  private static final int HOW_MANY_VILLAGERS_NEED_TO_AGREE_TO_SPAWN_A_GOLEM;
+  private static final long TIME_SINCE_SLEEPING_FOR_GOLEM_SPAWNING;
+  public static final float SPEED_MODIFIER;
+  private static final int DEFAULT_XP;
+  private static final byte DEFAULT_FOOD_LEVEL;
+  private static final int DEFAULT_LAST_RESTOCK;
+  private static final int DEFAULT_LAST_GOSSIP_DECAY;
+  private static final int DEFAULT_RESTOCKS_TODAY;
+  private static final net.minecraft.world.entity.EntityDimensions BABY_DIMENSIONS;
+  private net.minecraft.world.entity.player.Player lastTradedPlayer;
+  private int foodLevel;
+  private final net.minecraft.world.entity.ai.gossip.GossipContainer gossips;
+  private long lastGossipTime;
+  private long lastGossipDecayTime;
+  private int villagerXp;
+  private long lastRestockGameTime;
+  private int numberOfRestocksToday;
+  private long lastRestockCheckDay;
+  private static final net.minecraft.world.entity.ai.Brain$Provider<net.minecraft.world.entity.npc.villager.Villager> BRAIN_PROVIDER;
+  public static final java.util.Map<net.minecraft.world.entity.ai.memory.MemoryModuleType<net.minecraft.core.GlobalPos>, java.util.function.BiPredicate<net.minecraft.world.entity.npc.villager.Villager, net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>> POI_MEMORIES;
+  public net.minecraft.world.entity.npc.villager.Villager(net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.npc.villager.Villager>, net.minecraft.world.level.Level);
+  public net.minecraft.world.entity.ai.Brain<net.minecraft.world.entity.npc.villager.Villager> getBrain();
+  protected net.minecraft.world.entity.ai.Brain<net.minecraft.world.entity.npc.villager.Villager> makeBrain(net.minecraft.world.entity.ai.Brain$Packed);
+  public void refreshBrain(net.minecraft.server.level.ServerLevel);
+  private void registerBrainGoals(net.minecraft.world.entity.ai.Brain<net.minecraft.world.entity.npc.villager.Villager>);
+  protected void ageBoundaryReached();
+  public static net.minecraft.world.entity.ai.attributes.AttributeSupplier$Builder createAttributes();
+  protected void customServerAiStep(net.minecraft.server.level.ServerLevel);
+  public void tick();
+  public net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand);
+  private void setUnhappy();
+  private void startTrading(net.minecraft.world.entity.player.Player);
+  public void setTradingPlayer(net.minecraft.world.entity.player.Player);
+  private void resetSpecialPrices();
+  public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose);
+  public boolean canRestock();
+  public void restock();
+  private boolean needsToRestock();
+  private boolean allowedToRestock();
+  public boolean shouldRestock(net.minecraft.server.level.ServerLevel);
+  private void catchUpDemand();
+  private void updateDemand();
+  private void updateSpecialPrices(net.minecraft.world.entity.player.Player);
+  protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData$Builder);
+  public static net.minecraft.world.entity.npc.villager.VillagerData createDefaultVillagerData();
+  protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput);
+  protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput);
+  public void postDataManipulated();
+  public boolean removeWhenFarAway(double);
+  protected net.minecraft.sounds.SoundEvent getAmbientSound();
+  protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource);
+  protected net.minecraft.sounds.SoundEvent getDeathSound();
+  public void playWorkSound();
+  public void setVillagerData(net.minecraft.world.entity.npc.villager.VillagerData);
+  public boolean getVillagerDataFinalized();
+  public void setVillagerDataFinalized(boolean);
+  public net.minecraft.world.entity.npc.villager.VillagerData getVillagerData();
+  protected void rewardTradeXp(net.minecraft.world.item.trading.MerchantOffer);
+  public void setLastHurtByMob(net.minecraft.world.entity.LivingEntity);
+  public void die(net.minecraft.world.damagesource.DamageSource);
+  private void releaseAllPois();
+  private void tellWitnessesThatIWasMurdered(net.minecraft.world.entity.Entity);
+  public void releasePoi(net.minecraft.world.entity.ai.memory.MemoryModuleType<net.minecraft.core.GlobalPos>);
+  public boolean canBreed();
+  private boolean hungry();
+  private void eatUntilFull();
+  public int getPlayerReputation(net.minecraft.world.entity.player.Player);
+  private void digestFood(int);
+  public void eatAndDigestFood();
+  public void setOffers(net.minecraft.world.item.trading.MerchantOffers);
+  private boolean shouldIncreaseLevel();
+  private void increaseMerchantCareer(net.minecraft.server.level.ServerLevel);
+  protected net.minecraft.network.chat.Component getTypeName();
+  public void handleEntityEvent(byte);
+  public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor, net.minecraft.world.DifficultyInstance, net.minecraft.world.entity.EntitySpawnReason, net.minecraft.world.entity.SpawnGroupData);
+  public net.minecraft.world.entity.npc.villager.Villager getBreedOffspring(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.AgeableMob);
+  public void thunderHit(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.LightningBolt);
+  protected void pickUpItem(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.item.ItemEntity);
+  public boolean wantsToPickUp(net.minecraft.server.level.ServerLevel, net.minecraft.world.item.ItemStack);
+  public boolean hasExcessFood();
+  public boolean wantsMoreFood();
+  private int countFoodPointsInInventory();
+  public boolean hasFarmSeeds();
+  protected void updateTrades(net.minecraft.server.level.ServerLevel);
+  public void gossip(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.npc.villager.Villager, long);
+  private void maybeDecayGossip();
+  public void spawnGolemIfNeeded(net.minecraft.server.level.ServerLevel, long, int);
+  public boolean wantsToSpawnGolem(long);
+  public void onReputationEventFrom(net.minecraft.world.entity.ai.village.ReputationEventType, net.minecraft.world.entity.Entity);
+  public int getVillagerXp();
+  public void setVillagerXp(int);
+  private void resetNumberOfRestocks();
+  public net.minecraft.world.entity.ai.gossip.GossipContainer getGossips();
+  public void setGossips(net.minecraft.world.entity.ai.gossip.GossipContainer);
+  public void stopSleeping();
+  private boolean golemSpawnConditionsMet(long);
+  public <T> T get(net.minecraft.core.component.DataComponentType<? extends T>);
+  protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter);
+  protected <T> boolean applyImplicitComponent(net.minecraft.core.component.DataComponentType<T>, T);
+  public net.minecraft.world.entity.AgeableMob getBreedOffspring(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.AgeableMob);
+  private static boolean lambda$golemSpawnConditionsMet$0(long, java.lang.Long);
+  private static boolean lambda$spawnGolemIfNeeded$0(long, net.minecraft.world.entity.npc.villager.Villager);
+  private static boolean lambda$hasFarmSeeds$0(net.minecraft.world.item.ItemStack);
+  private void lambda$thunderHit$0(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.monster.Witch);
+  private static boolean lambda$getPlayerReputation$0(net.minecraft.world.entity.ai.gossip.GossipType);
+  private void lambda$releasePoi$0(net.minecraft.server.MinecraftServer, net.minecraft.world.entity.ai.memory.MemoryModuleType, net.minecraft.core.GlobalPos);
+  private static void lambda$tellWitnessesThatIWasMurdered$0(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.Entity, net.minecraft.world.entity.LivingEntity);
+  private static java.lang.Integer lambda$shouldRestock$0(net.minecraft.server.level.ServerLevel, net.minecraft.core.Holder$Reference);
+  private static boolean lambda$static$4(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.core.Holder);
+  private static boolean lambda$static$3(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.core.Holder);
+  private static boolean lambda$static$2(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.core.Holder);
+  private static boolean lambda$static$1(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.core.Holder);
+  private static java.util.List lambda$static$0(net.minecraft.world.entity.npc.villager.Villager);
+  static {};
+}
 ----- net.minecraft.world.inventory.MerchantMenu -----
-Error: class not found: net.minecraft.world.inventory.MerchantMenu
+Compiled from "MerchantMenu.java"
+public class net.minecraft.world.inventory.MerchantMenu extends net.minecraft.world.inventory.AbstractContainerMenu {
+  protected static final int PAYMENT1_SLOT;
+  protected static final int PAYMENT2_SLOT;
+  protected static final int RESULT_SLOT;
+  private static final int INV_SLOT_START;
+  private static final int INV_SLOT_END;
+  private static final int USE_ROW_SLOT_START;
+  private static final int USE_ROW_SLOT_END;
+  private static final int SELLSLOT1_X;
+  private static final int SELLSLOT2_X;
+  private static final int BUYSLOT_X;
+  private static final int ROW_Y;
+  private final net.minecraft.world.item.trading.Merchant trader;
+  private final net.minecraft.world.inventory.MerchantContainer tradeContainer;
+  private int merchantLevel;
+  private boolean showProgressBar;
+  private boolean canRestock;
+  private java.lang.Runnable onTradesChanged;
+  public net.minecraft.world.inventory.MerchantMenu(int, net.minecraft.world.entity.player.Inventory);
+  public net.minecraft.world.inventory.MerchantMenu(int, net.minecraft.world.entity.player.Inventory, net.minecraft.world.item.trading.Merchant);
+  public void setShowProgressBar(boolean);
+  public void slotsChanged(net.minecraft.world.Container);
+  public void updateSellItem();
+  public void setSelectionHint(int);
+  public boolean stillValid(net.minecraft.world.entity.player.Player);
+  public int getTraderXp();
+  public int getFutureTraderXp();
+  public void setXp(int);
+  public int getTraderLevel();
+  public void setMerchantLevel(int);
+  public void setCanRestock(boolean);
+  public boolean canRestock();
+  public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack, net.minecraft.world.inventory.Slot);
+  public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player, int);
+  private void playTradeSound();
+  public void removed(net.minecraft.world.entity.player.Player);
+  public void tryMoveItems(int);
+  private void moveFromInventoryToPaymentSlot(int, net.minecraft.world.item.trading.ItemCost);
+  public void setOffers(net.minecraft.world.item.trading.MerchantOffers);
+  public net.minecraft.world.item.trading.MerchantOffers getOffers();
+  public boolean showProgressBar();
+  public void registerUpdateListener(java.lang.Runnable);
+  private void lambda$tryMoveItems$0(net.minecraft.world.item.trading.ItemCost);
+  private static void lambda$new$0();
+}
 ----- net.minecraft.world.inventory.MerchantContainer -----
-Error: class not found: net.minecraft.world.inventory.MerchantContainer
+Compiled from "MerchantContainer.java"
+public class net.minecraft.world.inventory.MerchantContainer implements net.minecraft.world.Container {
+  private final net.minecraft.world.item.trading.Merchant merchant;
+  private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> itemStacks;
+  private net.minecraft.world.item.trading.MerchantOffer activeOffer;
+  private int selectionHint;
+  private int futureXp;
+  public net.minecraft.world.inventory.MerchantContainer(net.minecraft.world.item.trading.Merchant);
+  public int getContainerSize();
+  public boolean isEmpty();
+  public net.minecraft.world.item.ItemStack getItem(int);
+  public net.minecraft.world.item.ItemStack removeItem(int, int);
+  private boolean isPaymentSlot(int);
+  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
+  public void setItem(int, net.minecraft.world.item.ItemStack);
+  public boolean stillValid(net.minecraft.world.entity.player.Player);
+  public void setChanged();
+  public void updateSellItem();
+  public net.minecraft.world.item.trading.MerchantOffer getActiveOffer();
+  public void setSelectionHint(int);
+  public void clearContent();
+  public int getFutureXp();
+}
 ----- net.minecraft.world.item.trading.MerchantOffers -----
-Error: class not found: net.minecraft.world.item.trading.MerchantOffers
+Compiled from "MerchantOffers.java"
+public class net.minecraft.world.item.trading.MerchantOffers extends java.util.ArrayList<net.minecraft.world.item.trading.MerchantOffer> {
+  public static final com.mojang.serialization.Codec<net.minecraft.world.item.trading.MerchantOffers> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.trading.MerchantOffers> STREAM_CODEC;
+  public net.minecraft.world.item.trading.MerchantOffers();
+  private net.minecraft.world.item.trading.MerchantOffers(int);
+  private net.minecraft.world.item.trading.MerchantOffers(java.util.Collection<net.minecraft.world.item.trading.MerchantOffer>);
+  public net.minecraft.world.item.trading.MerchantOffer getRecipeFor(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, int);
+  public net.minecraft.world.item.trading.MerchantOffers copy();
+  static {};
+}
 ----- net.minecraft.world.item.trading.MerchantOffer -----
-Error: class not found: net.minecraft.world.item.trading.MerchantOffer
+Compiled from "MerchantOffer.java"
+public class net.minecraft.world.item.trading.MerchantOffer {
+  public static final com.mojang.serialization.Codec<net.minecraft.world.item.trading.MerchantOffer> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.trading.MerchantOffer> STREAM_CODEC;
+  private final net.minecraft.world.item.trading.ItemCost baseCostA;
+  private final java.util.Optional<net.minecraft.world.item.trading.ItemCost> costB;
+  private final net.minecraft.world.item.ItemStack result;
+  private int uses;
+  private final int maxUses;
+  private final boolean rewardExp;
+  private int specialPriceDiff;
+  private int demand;
+  private final float priceMultiplier;
+  private final int xp;
+  private net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.ItemCost, java.util.Optional<net.minecraft.world.item.trading.ItemCost>, net.minecraft.world.item.ItemStack, int, int, boolean, int, int, float, int);
+  public net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.ItemCost, net.minecraft.world.item.ItemStack, int, int, float);
+  public net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.ItemCost, java.util.Optional<net.minecraft.world.item.trading.ItemCost>, net.minecraft.world.item.ItemStack, int, int, float);
+  public net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.ItemCost, java.util.Optional<net.minecraft.world.item.trading.ItemCost>, net.minecraft.world.item.ItemStack, int, int, int, float);
+  public net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.ItemCost, java.util.Optional<net.minecraft.world.item.trading.ItemCost>, net.minecraft.world.item.ItemStack, int, int, int, float, int);
+  private net.minecraft.world.item.trading.MerchantOffer(net.minecraft.world.item.trading.MerchantOffer);
+  public net.minecraft.world.item.ItemStack getBaseCostA();
+  public net.minecraft.world.item.ItemStack getCostA();
+  private int getModifiedCostCount(net.minecraft.world.item.trading.ItemCost);
+  public net.minecraft.world.item.ItemStack getCostB();
+  public net.minecraft.world.item.trading.ItemCost getItemCostA();
+  public java.util.Optional<net.minecraft.world.item.trading.ItemCost> getItemCostB();
+  public net.minecraft.world.item.ItemStack getResult();
+  public void updateDemand();
+  public net.minecraft.world.item.ItemStack assemble();
+  public int getUses();
+  public void resetUses();
+  public int getMaxUses();
+  public void increaseUses();
+  public int getDemand();
+  public void addToSpecialPriceDiff(int);
+  public void resetSpecialPriceDiff();
+  public int getSpecialPriceDiff();
+  public void setSpecialPriceDiff(int);
+  public float getPriceMultiplier();
+  public int getXp();
+  public boolean isOutOfStock();
+  public void setToOutOfStock();
+  public boolean needsRestock();
+  public boolean shouldRewardExp();
+  public boolean satisfiedBy(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack);
+  public boolean take(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack);
+  public net.minecraft.world.item.trading.MerchantOffer copy();
+  private static void writeToStream(net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.trading.MerchantOffer);
+  public static net.minecraft.world.item.trading.MerchantOffer createFromStream(net.minecraft.network.RegistryFriendlyByteBuf);
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  private static java.lang.Integer lambda$static$10(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Float lambda$static$9(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Integer lambda$static$8(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Integer lambda$static$7(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Boolean lambda$static$6(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Integer lambda$static$5(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.lang.Integer lambda$static$4(net.minecraft.world.item.trading.MerchantOffer);
+  private static net.minecraft.world.item.ItemStack lambda$static$3(net.minecraft.world.item.trading.MerchantOffer);
+  private static java.util.Optional lambda$static$2(net.minecraft.world.item.trading.MerchantOffer);
+  private static net.minecraft.world.item.trading.ItemCost lambda$static$1(net.minecraft.world.item.trading.MerchantOffer);
+  static {};
+}
+----- net.minecraft.world.item.trading.ItemCost -----
+Compiled from "ItemCost.java"
+public final class net.minecraft.world.item.trading.ItemCost extends java.lang.Record {
+  private final net.minecraft.core.Holder<net.minecraft.world.item.Item> item;
+  private final int count;
+  private final net.minecraft.core.component.DataComponentExactPredicate components;
+  private final net.minecraft.world.item.ItemStack itemStack;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.item.trading.ItemCost> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.trading.ItemCost> STREAM_CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, java.util.Optional<net.minecraft.world.item.trading.ItemCost>> OPTIONAL_STREAM_CODEC;
+  public net.minecraft.world.item.trading.ItemCost(net.minecraft.world.level.ItemLike);
+  public net.minecraft.world.item.trading.ItemCost(net.minecraft.world.level.ItemLike, int);
+  public net.minecraft.world.item.trading.ItemCost(net.minecraft.core.Holder<net.minecraft.world.item.Item>, int, net.minecraft.core.component.DataComponentExactPredicate);
+  public net.minecraft.world.item.trading.ItemCost(net.minecraft.core.Holder<net.minecraft.world.item.Item>, int, net.minecraft.core.component.DataComponentExactPredicate, net.minecraft.world.item.ItemStack);
+  public net.minecraft.world.item.trading.ItemCost withComponents(java.util.function.UnaryOperator<net.minecraft.core.component.DataComponentExactPredicate$Builder>);
+  private static net.minecraft.world.item.ItemStack createStack(net.minecraft.core.Holder<net.minecraft.world.item.Item>, int, net.minecraft.core.component.DataComponentExactPredicate);
+  public boolean test(net.minecraft.world.item.ItemStack);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public net.minecraft.core.Holder<net.minecraft.world.item.Item> item();
+  public int count();
+  public net.minecraft.core.component.DataComponentExactPredicate components();
+  public net.minecraft.world.item.ItemStack itemStack();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  static {};
+}
+----- net.minecraft.world.item.trading.Merchant -----
+Compiled from "Merchant.java"
+public interface net.minecraft.world.item.trading.Merchant {
+  public abstract void setTradingPlayer(net.minecraft.world.entity.player.Player);
+  public abstract net.minecraft.world.entity.player.Player getTradingPlayer();
+  public abstract net.minecraft.world.item.trading.MerchantOffers getOffers();
+  public abstract void overrideOffers(net.minecraft.world.item.trading.MerchantOffers);
+  public abstract void notifyTrade(net.minecraft.world.item.trading.MerchantOffer);
+  public abstract void notifyTradeUpdated(net.minecraft.world.item.ItemStack);
+  public abstract int getVillagerXp();
+  public abstract void overrideXp(int);
+  public abstract boolean showProgressBar();
+  public abstract net.minecraft.sounds.SoundEvent getNotifyTradeSound();
+  public default boolean canRestock();
+  public default void openTradingScreen(net.minecraft.world.entity.player.Player, net.minecraft.network.chat.Component, int);
+  public abstract boolean isClientSide();
+  public abstract boolean stillValid(net.minecraft.world.entity.player.Player);
+  private net.minecraft.world.inventory.AbstractContainerMenu lambda$openTradingScreen$0(int, net.minecraft.world.entity.player.Inventory, net.minecraft.world.entity.player.Player);
+}
+----- net.minecraft.world.level.block.CakeBlock -----
+Compiled from "CakeBlock.java"
+public class net.minecraft.world.level.block.CakeBlock extends net.minecraft.world.level.block.Block {
+  public static final int MAX_BITES;
+  public static final net.minecraft.world.level.block.state.properties.IntegerProperty BITES;
+  public static final int FULL_CAKE_SIGNAL;
+  private static final net.minecraft.world.phys.shapes.VoxelShape[] SHAPES;
+  protected net.minecraft.world.level.block.CakeBlock(net.minecraft.world.level.block.state.BlockBehaviour$Properties);
+  protected net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.world.phys.shapes.CollisionContext);
+  protected net.minecraft.world.InteractionResult useItemOn(net.minecraft.world.item.ItemStack, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand, net.minecraft.world.phys.BlockHitResult);
+  protected net.minecraft.world.InteractionResult useWithoutItem(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.phys.BlockHitResult);
+  protected static net.minecraft.world.InteractionResult eat(net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.entity.player.Player);
+  protected net.minecraft.world.level.block.state.BlockState updateShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelReader, net.minecraft.world.level.ScheduledTickAccess, net.minecraft.core.BlockPos, net.minecraft.core.Direction, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.util.RandomSource);
+  protected boolean canSurvive(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelReader, net.minecraft.core.BlockPos);
+  protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition$Builder<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState>);
+  protected int getAnalogOutputSignal(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  public static int getOutputSignal(int);
+  protected boolean hasAnalogOutputSignal(net.minecraft.world.level.block.state.BlockState);
+  protected boolean isPathfindable(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.pathfinder.PathComputationType);
+  private static net.minecraft.world.phys.shapes.VoxelShape lambda$static$0(int);
+  static {};
+}
+----- net.minecraft.world.level.block.Block -----
+Compiled from "Block.java"
+public class net.minecraft.world.level.block.Block extends net.minecraft.world.level.block.state.BlockBehaviour implements net.minecraft.world.level.ItemLike {
+  private static final org.slf4j.Logger LOGGER;
+  private final net.minecraft.core.Holder$Reference<net.minecraft.world.level.block.Block> builtInRegistryHolder;
+  public static final net.minecraft.core.IdMapper<net.minecraft.world.level.block.state.BlockState> BLOCK_STATE_REGISTRY;
+  public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.level.block.state.BlockState> BLOCK_STATE_REGISTRY_STREAM_CODEC;
+  private static final com.google.common.cache.LoadingCache<net.minecraft.world.phys.shapes.VoxelShape, java.lang.Boolean> SHAPE_FULL_BLOCK_CACHE;
+  public static final int UPDATE_NEIGHBORS;
+  public static final int UPDATE_CLIENTS;
+  public static final int UPDATE_INVISIBLE;
+  public static final int UPDATE_IMMEDIATE;
+  public static final int UPDATE_KNOWN_SHAPE;
+  public static final int UPDATE_SUPPRESS_DROPS;
+  public static final int UPDATE_MOVE_BY_PISTON;
+  public static final int UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE;
+  public static final int UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+  public static final int UPDATE_SKIP_ON_PLACE;
+  public static final int UPDATE_NONE;
+  public static final int UPDATE_ALL;
+  public static final int UPDATE_ALL_IMMEDIATE;
+  public static final int UPDATE_SKIP_ALL_SIDEEFFECTS;
+  public static final float INDESTRUCTIBLE;
+  public static final float INSTANT;
+  public static final int UPDATE_LIMIT;
+  protected final net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> stateDefinition;
+  private net.minecraft.world.level.block.state.BlockState defaultBlockState;
+  private net.minecraft.world.item.Item item;
+  private static final int CACHE_SIZE;
+  private static final java.lang.ThreadLocal<it.unimi.dsi.fastutil.objects.Object2ByteLinkedOpenHashMap<net.minecraft.world.level.block.Block$ShapePairKey>> OCCLUSION_CACHE;
+  public static int getId(net.minecraft.world.level.block.state.BlockState);
+  public static net.minecraft.world.level.block.state.BlockState stateById(int);
+  public static net.minecraft.world.level.block.Block byItem(net.minecraft.world.item.Item);
+  public static net.minecraft.world.level.block.state.BlockState pushEntitiesUp(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos);
+  public static net.minecraft.world.phys.shapes.VoxelShape box(double, double, double, double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape[] boxes(int, java.util.function.IntFunction<net.minecraft.world.phys.shapes.VoxelShape>);
+  public static net.minecraft.world.phys.shapes.VoxelShape cube(double);
+  public static net.minecraft.world.phys.shapes.VoxelShape cube(double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape column(double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape column(double, double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape boxZ(double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape boxZ(double, double, double, double);
+  public static net.minecraft.world.phys.shapes.VoxelShape boxZ(double, double, double, double, double);
+  public static net.minecraft.world.level.block.state.BlockState updateFromNeighbourShapes(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos);
+  public static void updateOrDestroy(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, int);
+  public static void updateOrDestroy(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, int, int);
+  public net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour$Properties);
+  public static boolean isExceptionForConnection(net.minecraft.world.level.block.state.BlockState);
+  public static boolean dropFromBlockInteractLootTable(net.minecraft.server.level.ServerLevel, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.item.ItemInstance, net.minecraft.world.entity.Entity, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, net.minecraft.world.item.ItemStack>);
+  protected static boolean dropFromLootTable(net.minecraft.server.level.ServerLevel, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>, java.util.function.Function<net.minecraft.world.level.storage.loot.LootParams$Builder, net.minecraft.world.level.storage.loot.LootParams>, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, net.minecraft.world.item.ItemStack>);
+  public static boolean shouldRenderFace(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState, net.minecraft.core.Direction);
+  public static boolean canSupportRigidBlock(net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  public static boolean canSupportCenter(net.minecraft.world.level.LevelReader, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  public static boolean isFaceFull(net.minecraft.world.phys.shapes.VoxelShape, net.minecraft.core.Direction);
+  public static boolean isShapeFullBlock(net.minecraft.world.phys.shapes.VoxelShape);
+  public void animateTick(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.util.RandomSource);
+  public void destroy(net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  public static java.util.List<net.minecraft.world.item.ItemStack> getDrops(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.entity.Entity, net.minecraft.world.item.ItemInstance);
+  public static void dropResources(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
+  public static void dropResources(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity);
+  public static void dropResources(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.entity.Entity, net.minecraft.world.item.ItemStack);
+  public static void popResource(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.item.ItemStack);
+  public static void popResourceFromFace(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.core.Direction, net.minecraft.world.item.ItemStack);
+  private static void popResource(net.minecraft.world.level.Level, java.util.function.Supplier<net.minecraft.world.entity.item.ItemEntity>, net.minecraft.world.item.ItemStack);
+  protected void popExperience(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, int);
+  public float getExplosionResistance();
+  public void wasExploded(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.level.Explosion);
+  public void stepOn(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.entity.Entity);
+  public net.minecraft.world.level.block.state.BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext);
+  public void playerDestroy(net.minecraft.server.level.ServerLevel, net.minecraft.server.level.ServerPlayer, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.item.ItemStack);
+  public void setPlacedBy(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.entity.LivingEntity, net.minecraft.world.item.ItemStack);
+  public boolean isPossibleToRespawnInThis(net.minecraft.world.level.block.state.BlockState);
+  public net.minecraft.network.chat.MutableComponent getName();
+  public void fallOn(net.minecraft.world.level.Level, net.minecraft.world.level.block.state.BlockState, net.minecraft.core.BlockPos, net.minecraft.world.entity.Entity, double);
+  public void bounceOn(net.minecraft.world.level.Level, net.minecraft.world.level.block.state.BlockState, net.minecraft.core.BlockPos, net.minecraft.world.entity.Entity, double);
+  public float getBounceRestitution();
+  public float getFallDistanceReduction();
+  public float getFriction();
+  public float getSpeedFactor();
+  public float getJumpFactor();
+  public void spawnDestroyByEntityParticles(net.minecraft.world.level.Level, net.minecraft.world.entity.Entity, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  public void spawnDestroyParticles(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  public net.minecraft.world.level.block.state.BlockState playerWillDestroy(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.entity.player.Player);
+  public void handlePrecipitation(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.biome.Biome$Precipitation);
+  public boolean dropFromExplosion(net.minecraft.world.level.Explosion);
+  protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition$Builder<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState>);
+  public net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> getStateDefinition();
+  protected final void registerDefaultState(net.minecraft.world.level.block.state.BlockState);
+  public final net.minecraft.world.level.block.state.BlockState defaultBlockState();
+  public final net.minecraft.world.level.block.state.BlockState withPropertiesOf(net.minecraft.world.level.block.state.BlockState);
+  public net.minecraft.world.item.Item asItem();
+  public boolean hasDynamicShape();
+  public java.lang.String toString();
+  protected net.minecraft.world.level.block.Block asBlock();
+  protected java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> getShapeForEachState(java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape>);
+  protected java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> getShapeForEachState(java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape>, net.minecraft.world.level.block.state.properties.Property<?>...);
+  private static <S extends net.minecraft.world.level.block.state.StateHolder<?, S>, T extends java.lang.Comparable<T>> S setValueHelper(S, net.minecraft.world.level.block.state.properties.Property<T>, java.lang.Object);
+  public net.minecraft.core.Holder$Reference<net.minecraft.world.level.block.Block> builtInRegistryHolder();
+  protected void tryDropExperience(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.item.ItemStack, net.minecraft.util.valueproviders.IntProvider);
+  private static net.minecraft.world.phys.shapes.VoxelShape lambda$getShapeForEachState$4(java.util.Map, com.google.common.collect.ImmutableMap, net.minecraft.world.level.block.state.BlockState);
+  private static boolean lambda$getShapeForEachState$2(java.util.Map, net.minecraft.world.level.block.state.BlockState);
+  private static boolean lambda$getShapeForEachState$3(net.minecraft.world.level.block.state.BlockState, java.util.Map$Entry);
+  private static java.lang.Object lambda$getShapeForEachState$1(net.minecraft.world.level.block.state.properties.Property);
+  private static net.minecraft.world.level.block.state.properties.Property lambda$getShapeForEachState$0(net.minecraft.world.level.block.state.properties.Property);
+  private static net.minecraft.world.entity.item.ItemEntity lambda$popResourceFromFace$0(net.minecraft.world.level.Level, double, double, double, net.minecraft.world.item.ItemStack, double, double, double);
+  private static net.minecraft.world.entity.item.ItemEntity lambda$popResource$0(net.minecraft.world.level.Level, double, double, double, net.minecraft.world.item.ItemStack);
+  private static void lambda$dropResources$0(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.item.ItemStack);
+  private static it.unimi.dsi.fastutil.objects.Object2ByteLinkedOpenHashMap lambda$static$0();
+  private static void lambda$dropFromLootTable$0(java.util.function.BiConsumer, net.minecraft.server.level.ServerLevel, net.minecraft.world.item.ItemStack);
+  private static net.minecraft.world.level.storage.loot.LootParams lambda$dropFromBlockInteractLootTable$0(net.minecraft.world.level.block.state.BlockState, net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.entity.Entity, net.minecraft.world.item.ItemInstance, net.minecraft.world.level.storage.loot.LootParams$Builder);
+  private static net.minecraft.world.phys.shapes.VoxelShape[] lambda$boxes$0(int);
+  static {};
+}
+----- net.minecraft.world.level.block.state.BlockBehaviour -----
+Compiled from "BlockBehaviour.java"
+public abstract class net.minecraft.world.level.block.state.BlockBehaviour implements net.minecraft.world.flag.FeatureElement {
+  protected static final net.minecraft.core.Direction[] UPDATE_SHAPE_ORDER;
+  protected final boolean hasCollision;
+  protected final float explosionResistance;
+  protected final boolean isRandomlyTicking;
+  protected final java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.sounds.BlockSoundSet>> blockSoundSet;
+  protected final float friction;
+  protected final float speedFactor;
+  protected final float jumpFactor;
+  protected final float bounceRestitution;
+  protected final float fallDistanceReduction;
+  protected final boolean dynamicShape;
+  protected final net.minecraft.world.flag.FeatureFlagSet requiredFeatures;
+  protected final net.minecraft.world.level.block.state.BlockBehaviour$Properties properties;
+  protected final java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> drops;
+  protected final java.lang.String descriptionId;
+  public net.minecraft.world.level.block.state.BlockBehaviour(net.minecraft.world.level.block.state.BlockBehaviour$Properties);
+  public net.minecraft.world.level.block.state.BlockBehaviour$Properties properties();
+  protected void updateIndirectNeighbourShapes(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelAccessor, net.minecraft.core.BlockPos, int, int);
+  protected boolean isPathfindable(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.pathfinder.PathComputationType);
+  protected net.minecraft.world.level.block.state.BlockState updateShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelReader, net.minecraft.world.level.ScheduledTickAccess, net.minecraft.core.BlockPos, net.minecraft.core.Direction, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.util.RandomSource);
+  protected boolean skipRendering(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState, net.minecraft.core.Direction);
+  protected void neighborChanged(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.Block, net.minecraft.world.level.redstone.Orientation, boolean);
+  protected void onPlace(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, boolean);
+  protected void affectNeighborsAfterRemoval(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, boolean);
+  protected void onExplosionHit(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.level.Explosion, java.util.function.BiConsumer<net.minecraft.world.item.ItemStack, net.minecraft.core.BlockPos>);
+  protected net.minecraft.world.InteractionResult useWithoutItem(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.phys.BlockHitResult);
+  protected net.minecraft.world.InteractionResult useItemOn(net.minecraft.world.item.ItemStack, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand, net.minecraft.world.phys.BlockHitResult);
+  protected boolean showAsInteractableInSpectatorMode(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.phys.BlockHitResult);
+  protected boolean triggerEvent(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, int, int);
+  protected net.minecraft.world.level.block.RenderShape getRenderShape(net.minecraft.world.level.block.state.BlockState);
+  protected boolean useShapeForLightOcclusion(net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.level.material.FluidState getFluidState(net.minecraft.world.level.block.state.BlockState);
+  protected boolean hasAnalogOutputSignal(net.minecraft.world.level.block.state.BlockState);
+  protected float getMaxHorizontalOffset();
+  protected float getMaxVerticalOffset();
+  public net.minecraft.world.flag.FeatureFlagSet requiredFeatures();
+  protected boolean shouldChangedStateKeepBlockEntity(net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Rotation);
+  protected net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.Mirror);
+  protected boolean canBeReplaced(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.item.context.BlockPlaceContext);
+  protected boolean canBeReplaced(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.Fluid);
+  protected java.util.List<net.minecraft.world.item.ItemStack> getDrops(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.storage.loot.LootParams$Builder);
+  protected long getSeed(net.minecraft.world.level.block.state.BlockState, net.minecraft.core.BlockPos);
+  protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected net.minecraft.world.phys.shapes.VoxelShape getInteractionShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected int getLightDampening(net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.MenuProvider getMenuProvider(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
+  protected boolean canSurvive(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.LevelReader, net.minecraft.core.BlockPos);
+  protected float getShadeBrightness(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected int getAnalogOutputSignal(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  protected net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.world.phys.shapes.CollisionContext);
+  protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.world.phys.shapes.CollisionContext);
+  protected net.minecraft.world.phys.shapes.VoxelShape getEntityInsideCollisionShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.world.entity.Entity);
+  protected boolean isCollisionShapeFullBlock(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected net.minecraft.world.phys.shapes.VoxelShape getVisualShape(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.world.phys.shapes.CollisionContext);
+  protected void randomTick(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.util.RandomSource);
+  protected void tick(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.util.RandomSource);
+  protected float getDestroyProgress(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.entity.player.Player, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected void spawnAfterBreak(net.minecraft.world.level.block.state.BlockState, net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.item.ItemStack, boolean, net.minecraft.world.entity.Entity);
+  protected void attack(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player);
+  protected boolean isSignalSource(net.minecraft.world.level.block.state.BlockState);
+  protected boolean shouldRedstoneWireConnectTo(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  protected int getSignal(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  protected int ownSignal(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos);
+  protected void entityInside(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.Entity, net.minecraft.world.entity.InsideBlockEffectApplier, boolean);
+  protected net.minecraft.world.damagesource.FellFromLocation getFellFromLocation(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.entity.LivingEntity);
+  protected int getDirectSignal(net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.BlockGetter, net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  public final java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getLootTable();
+  public final java.lang.String getDescriptionId();
+  protected void onProjectileHit(net.minecraft.world.level.Level, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.BlockHitResult, net.minecraft.world.entity.projectile.Projectile);
+  protected boolean propagatesSkylightDown(net.minecraft.world.level.block.state.BlockState);
+  protected boolean isRandomlyTicking(net.minecraft.world.level.block.state.BlockState);
+  protected java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.sounds.BlockSoundSet>> getSounds(net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, boolean);
+  public abstract net.minecraft.world.item.Item asItem();
+  protected abstract net.minecraft.world.level.block.Block asBlock();
+  public net.minecraft.world.level.material.MapColor defaultMapColor();
+  public float defaultDestroyTime();
+  private static void lambda$onExplosionHit$0(java.util.function.BiConsumer, net.minecraft.core.BlockPos, net.minecraft.world.item.ItemStack);
+  static {};
+}
 ----- net.minecraft.client.gui.screens.inventory.MerchantScreen -----
-Error: class not found: net.minecraft.client.gui.screens.inventory.MerchantScreen
+Compiled from "MerchantScreen.java"
+public class net.minecraft.client.gui.screens.inventory.MerchantScreen extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<net.minecraft.world.inventory.MerchantMenu> {
+  private static final net.minecraft.resources.Identifier OUT_OF_STOCK_SPRITE;
+  private static final net.minecraft.resources.Identifier EXPERIENCE_BAR_BACKGROUND_SPRITE;
+  private static final net.minecraft.resources.Identifier EXPERIENCE_BAR_CURRENT_SPRITE;
+  private static final net.minecraft.resources.Identifier EXPERIENCE_BAR_RESULT_SPRITE;
+  private static final net.minecraft.resources.Identifier SCROLLER_SPRITE;
+  private static final net.minecraft.resources.Identifier SCROLLER_DISABLED_SPRITE;
+  private static final net.minecraft.resources.Identifier TRADE_ARROW_OUT_OF_STOCK_SPRITE;
+  private static final net.minecraft.resources.Identifier TRADE_ARROW_SPRITE;
+  private static final net.minecraft.resources.Identifier DISCOUNT_STRIKETHRUOGH_SPRITE;
+  private static final net.minecraft.resources.Identifier VILLAGER_LOCATION;
+  private static final int TEXTURE_WIDTH;
+  private static final int TEXTURE_HEIGHT;
+  private static final int MERCHANT_MENU_PART_X;
+  private static final int PROGRESS_BAR_X;
+  private static final int PROGRESS_BAR_Y;
+  private static final int SELL_ITEM_1_X;
+  private static final int SELL_ITEM_2_X;
+  private static final int BUY_ITEM_X;
+  private static final int LABEL_Y;
+  private static final int TRADE_BUTTON_X;
+  private static final int TRADE_BUTTON_HEIGHT;
+  private static final int TRADE_BUTTON_WIDTH;
+  private static final int SCROLLER_HEIGHT;
+  private static final int SCROLLER_WIDTH;
+  private static final int SCROLL_BAR_HEIGHT;
+  private static final int SCROLL_BAR_TOP_POS_Y;
+  private static final net.minecraft.network.chat.Component TRADES_LABEL;
+  private static final net.minecraft.network.chat.Component DEPRECATED_TOOLTIP;
+  private int selectedOfferIndex;
+  private boolean hasSelectedTrade;
+  private net.minecraft.client.gui.components.ScrollableLayout tradeArea;
+  public net.minecraft.client.gui.screens.inventory.MerchantScreen(net.minecraft.world.inventory.MerchantMenu, net.minecraft.world.entity.player.Inventory, net.minecraft.network.chat.Component);
+  private void tradesChanged();
+  protected void repositionElements();
+  private void selectTrade(int);
+  public boolean keyPressed(net.minecraft.client.input.KeyEvent);
+  public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent, boolean);
+  private boolean tryRepeatTrade();
+  protected void extractLabels(net.minecraft.client.gui.GuiGraphicsExtractor);
+  public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor);
+  private void extractProgressBar(net.minecraft.client.gui.GuiGraphicsExtractor, int, int);
+  public void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor);
+  private net.minecraft.client.gui.components.ScrollableLayout createScrollableLayout(net.minecraft.client.gui.layouts.Layout);
+  static net.minecraft.client.Minecraft access$000(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$100(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$200(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$300(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$400(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$500(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$600(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$700(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.gui.Font access$800(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  static net.minecraft.client.Minecraft access$900(net.minecraft.client.gui.screens.inventory.MerchantScreen);
+  private static void lambda$createScrollableLayout$0(net.minecraft.client.gui.screens.inventory.MerchantScreen, net.minecraft.client.gui.components.AbstractWidget);
+  private void lambda$tradesChanged$1(int, net.minecraft.client.gui.components.Button);
+  private static void lambda$tradesChanged$0(net.minecraft.client.gui.screens.inventory.MerchantScreen, net.minecraft.client.gui.components.AbstractWidget);
+  static {};
+}
 ----- net.minecraft.server.level.ServerPlayer -----
-Error: class not found: net.minecraft.server.level.ServerPlayer
+Compiled from "ServerPlayer.java"
+public class net.minecraft.server.level.ServerPlayer extends net.minecraft.world.entity.player.Player {
+  private static final org.slf4j.Logger LOGGER;
+  private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_XZ;
+  private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_Y;
+  private static final int FLY_STAT_RECORDING_SPEED;
+  public static final double BLOCK_INTERACTION_DISTANCE_VERIFICATION_BUFFER;
+  public static final double ENTITY_INTERACTION_DISTANCE_VERIFICATION_BUFFER;
+  public static final int ENDER_PEARL_TICKET_RADIUS;
+  public static final java.lang.String ENDER_PEARLS_TAG;
+  public static final java.lang.String ENDER_PEARL_DIMENSION_TAG;
+  public static final java.lang.String TAG_DIMENSION;
+  private static final net.minecraft.world.entity.ai.attributes.AttributeModifier CREATIVE_BLOCK_INTERACTION_RANGE_MODIFIER;
+  private static final net.minecraft.world.entity.ai.attributes.AttributeModifier CREATIVE_ENTITY_INTERACTION_RANGE_MODIFIER;
+  private static final net.minecraft.network.chat.Component SPAWN_SET_MESSAGE;
+  private static final net.minecraft.world.entity.ai.attributes.AttributeModifier WAYPOINT_TRANSMIT_RANGE_CROUCH_MODIFIER;
+  private static final boolean DEFAULT_SEEN_CREDITS;
+  private static final boolean DEFAULT_SPAWN_EXTRA_PARTICLES_ON_FALL;
+  public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
+  private final net.minecraft.server.MinecraftServer server;
+  public final net.minecraft.server.level.ServerPlayerGameMode gameMode;
+  private final net.minecraft.server.PlayerAdvancements advancements;
+  private final net.minecraft.stats.ServerStatsCounter stats;
+  private float lastRecordedHealthAndAbsorption;
+  private int lastRecordedFoodLevel;
+  private int lastRecordedAirLevel;
+  private int lastRecordedArmor;
+  private int lastRecordedLevel;
+  private int lastRecordedExperience;
+  private float lastSentHealth;
+  private int lastSentFood;
+  private boolean lastFoodSaturationZero;
+  private int lastSentExp;
+  private net.minecraft.world.entity.player.ChatVisiblity chatVisibility;
+  private net.minecraft.server.level.ParticleStatus particleStatus;
+  private boolean canChatColor;
+  private long lastActionTime;
+  private net.minecraft.world.entity.Entity camera;
+  private boolean isChangingDimension;
+  public boolean seenCredits;
+  private final net.minecraft.stats.ServerRecipeBook recipeBook;
+  private net.minecraft.world.phys.Vec3 levitationStartPos;
+  private int levitationStartTime;
+  private boolean disconnected;
+  private int requestedViewDistance;
+  private java.lang.String language;
+  private net.minecraft.world.phys.Vec3 startingToFallPosition;
+  private net.minecraft.world.phys.Vec3 enteredNetherPosition;
+  private net.minecraft.world.phys.Vec3 enteredLavaOnVehiclePosition;
+  private net.minecraft.world.phys.Vec3 currentExplosionImpactPos;
+  private net.minecraft.world.entity.Entity currentExplosionCause;
+  private net.minecraft.core.SectionPos lastSectionPos;
+  private net.minecraft.server.level.ChunkTrackingView chunkTrackingView;
+  private net.minecraft.server.level.ServerPlayer$RespawnConfig respawnConfig;
+  private final net.minecraft.server.network.TextFilter textFilter;
+  private boolean textFilteringEnabled;
+  private boolean allowsListing;
+  private boolean spawnExtraParticlesOnFall;
+  private net.minecraft.world.entity.monster.warden.WardenSpawnTracker wardenSpawnTracker;
+  private net.minecraft.core.BlockPos raidOmenPosition;
+  private net.minecraft.world.phys.Vec3 lastKnownClientMovement;
+  private net.minecraft.world.entity.player.Input lastClientInput;
+  private final java.util.Set<net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl> enderPearls;
+  private boolean postEffectsDirty;
+  private long timeEntitySatOnShoulder;
+  private net.minecraft.nbt.CompoundTag shoulderEntityLeft;
+  private net.minecraft.nbt.CompoundTag shoulderEntityRight;
+  private final net.minecraft.world.inventory.ContainerSynchronizer containerSynchronizer;
+  private final net.minecraft.world.inventory.ContainerListener containerListener;
+  private net.minecraft.network.chat.RemoteChatSession chatSession;
+  public final java.lang.Object object;
+  private final net.minecraft.commands.CommandSource commandSource;
+  private java.util.Set<net.minecraft.util.debug.DebugSubscription<?>> requestedDebugSubscriptions;
+  private int containerCounter;
+  public boolean wonGame;
+  public net.minecraft.server.level.ServerPlayer(net.minecraft.server.MinecraftServer, net.minecraft.server.level.ServerLevel, com.mojang.authlib.GameProfile, net.minecraft.server.level.ClientInformation);
+  public void updateFallDistanceAndCheckFallDamageForClientControlledEntity(net.minecraft.world.phys.Vec3, boolean);
+  public void fallDamageResettingHack(net.minecraft.world.phys.Vec3);
+  private boolean isFallDamageResettingPortal(net.minecraft.world.level.block.state.BlockState);
+  public net.minecraft.core.BlockPos adjustSpawnLocation(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos);
+  protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput);
+  protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput);
+  private void saveParentVehicle(net.minecraft.world.level.storage.ValueOutput);
+  public void loadAndSpawnParentVehicle(net.minecraft.world.level.storage.ValueInput);
+  private void saveEnderPearls(net.minecraft.world.level.storage.ValueOutput);
+  public void loadAndSpawnEnderPearls(net.minecraft.world.level.storage.ValueInput);
+  private void loadAndSpawnEnderPearl(net.minecraft.world.level.storage.ValueInput);
+  public void setExperiencePoints(int);
+  public void setExperienceLevels(int);
+  public void giveExperienceLevels(int);
+  public void onEnchantmentPerformed(net.minecraft.world.item.ItemStack, int);
+  private void initMenu(net.minecraft.world.inventory.AbstractContainerMenu);
+  public void initInventoryMenu();
+  public void onEnterCombat();
+  public void onLeaveCombat();
+  public void onInsideBlock(net.minecraft.world.level.block.state.BlockState, java.util.function.BooleanSupplier);
+  protected net.minecraft.world.item.ItemCooldowns createItemCooldowns();
+  public void tick();
+  private void updatePlayerAttributes();
+  public void doTick();
+  private void synchronizeSpecialItemUpdates(net.minecraft.world.item.ItemStack);
+  protected void tickRegeneration();
+  public void handleShoulderEntities();
+  private void playShoulderEntityAmbientSound(net.minecraft.nbt.CompoundTag);
+  public boolean setEntityOnShoulder(net.minecraft.nbt.CompoundTag);
+  protected void removeEntitiesOnShoulder();
+  private void respawnEntityOnShoulder(net.minecraft.nbt.CompoundTag);
+  public void resetFallDistance();
+  public void trackStartFallingPosition();
+  public void trackEnteredOrExitedLavaOnVehicle();
+  private void updateScoreForCriteria(net.minecraft.world.scores.criteria.ObjectiveCriteria, int);
+  public void die(net.minecraft.world.damagesource.DamageSource);
+  private void tellNeutralMobsThatIDied();
+  public void awardKillScore(net.minecraft.world.entity.Entity, net.minecraft.world.damagesource.DamageSource);
+  private void handleTeamKill(net.minecraft.world.scores.ScoreHolder, net.minecraft.world.scores.ScoreHolder, java.util.Map<net.minecraft.world.scores.TeamColor, net.minecraft.world.scores.criteria.ObjectiveCriteria>);
+  public boolean hurtServer(net.minecraft.server.level.ServerLevel, net.minecraft.world.damagesource.DamageSource, float);
+  public boolean canHarmPlayer(net.minecraft.world.entity.player.Player);
+  private boolean isPvpAllowed();
+  public net.minecraft.world.level.portal.TeleportTransition findRespawnPositionAndUseSpawnBlock(boolean, net.minecraft.world.level.portal.TeleportTransition$PostTeleportTransition);
+  public boolean isReceivingWaypoints();
+  protected void onAttributeUpdated(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>);
+  public void sendPostEffects();
+  public boolean addPostEffect(net.minecraft.resources.Identifier);
+  public boolean clearPostEffects();
+  public java.util.List<net.minecraft.resources.Identifier> getPostEffects();
+  public boolean removePostEffect(net.minecraft.resources.Identifier);
+  private static java.util.Optional<net.minecraft.server.level.ServerPlayer$RespawnPosAngle> findRespawnAndUseSpawnBlock(net.minecraft.server.level.ServerLevel, net.minecraft.server.level.ServerPlayer$RespawnConfig, boolean);
+  public void showEndCredits();
+  public net.minecraft.server.level.ServerPlayer teleport(net.minecraft.world.level.portal.TeleportTransition);
+  public void forceSetRotation(float, boolean, float, boolean);
+  private void triggerDimensionChangeTriggers(net.minecraft.server.level.ServerLevel);
+  public boolean broadcastToPlayer(net.minecraft.server.level.ServerPlayer);
+  public void take(net.minecraft.world.entity.Entity, int);
+  public com.mojang.datafixers.util.Either<net.minecraft.world.entity.player.Player$BedSleepingProblem, net.minecraft.util.Unit> startSleepInBed(net.minecraft.world.level.block.AbstractBedBlock, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.attribute.BedRule, net.minecraft.core.BlockPos);
+  public boolean startSleeping(net.minecraft.core.BlockPos);
+  private boolean bedInRange(net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  private boolean isReachableBedBlock(net.minecraft.core.BlockPos);
+  private boolean bedBlocked(net.minecraft.core.BlockPos, net.minecraft.core.Direction);
+  public void stopSleepInBed(boolean, boolean);
+  public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel, net.minecraft.world.damagesource.DamageSource);
 ----- net.minecraft.world.item.crafting.RecipeManager -----
-Error: class not found: net.minecraft.world.item.crafting.RecipeManager
+Compiled from "RecipeManager.java"
+public class net.minecraft.world.item.crafting.RecipeManager implements net.minecraft.world.item.crafting.RecipeAccess {
+  private static final org.slf4j.Logger LOGGER;
+  private static final java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet>, net.minecraft.world.item.crafting.RecipeManager$IngredientExtractor> RECIPE_PROPERTY_SETS;
+  private final net.minecraft.world.item.crafting.RecipeMap recipes;
+  private java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet>, net.minecraft.world.item.crafting.RecipePropertySet> propertySets;
+  private net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet<net.minecraft.world.item.crafting.StonecutterRecipe> stonecutterRecipes;
+  private java.util.List<net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo> allDisplays;
+  private java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>, java.util.List<net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo>> recipeToDisplay;
+  private final java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> learnableRecipes;
+  public net.minecraft.world.item.crafting.RecipeManager(net.minecraft.core.HolderLookup$Provider);
+  public void finalizeRecipeLoading(net.minecraft.world.flag.FeatureFlagSet);
+  private static java.util.List<net.minecraft.world.item.crafting.Ingredient> filterDisabled(net.minecraft.world.flag.FeatureFlagSet, java.util.List<net.minecraft.world.item.crafting.Ingredient>);
+  private static boolean isIngredientEnabled(net.minecraft.world.flag.FeatureFlagSet, net.minecraft.world.item.crafting.Ingredient);
+  public <I extends net.minecraft.world.item.crafting.RecipeInput, T extends net.minecraft.world.item.crafting.Recipe<I>> java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<T>> getRecipeFor(net.minecraft.world.item.crafting.RecipeType<T>, I, net.minecraft.world.level.Level, net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>);
+  public <I extends net.minecraft.world.item.crafting.RecipeInput, T extends net.minecraft.world.item.crafting.Recipe<I>> java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<T>> getRecipeFor(net.minecraft.world.item.crafting.RecipeType<T>, I, net.minecraft.world.level.Level, net.minecraft.world.item.crafting.RecipeHolder<T>);
+  public <I extends net.minecraft.world.item.crafting.RecipeInput, T extends net.minecraft.world.item.crafting.Recipe<I>> java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<T>> getRecipeFor(net.minecraft.world.item.crafting.RecipeType<T>, I, net.minecraft.world.level.Level);
+  public java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<?>> byKey(net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>);
+  private <T extends net.minecraft.world.item.crafting.Recipe<?>> net.minecraft.world.item.crafting.RecipeHolder<T> byKeyTyped(net.minecraft.world.item.crafting.RecipeType<T>, net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>);
+  public java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet>, net.minecraft.world.item.crafting.RecipePropertySet> getSynchronizedItemProperties();
+  public net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet<net.minecraft.world.item.crafting.StonecutterRecipe> getSynchronizedStonecutterRecipes();
+  public net.minecraft.world.item.crafting.RecipePropertySet propertySet(net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet>);
+  public net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet<net.minecraft.world.item.crafting.StonecutterRecipe> stonecutterRecipes();
+  public java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> getRecipes();
+  public java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> getLearnableRecipes();
+  public net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo getRecipeFromDisplay(net.minecraft.world.item.crafting.display.RecipeDisplayId);
+  public void listDisplaysForRecipe(net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>, java.util.function.Consumer<net.minecraft.world.item.crafting.display.RecipeDisplayEntry>);
+  public static <I extends net.minecraft.world.item.crafting.RecipeInput, T extends net.minecraft.world.item.crafting.Recipe<I>> net.minecraft.world.item.crafting.RecipeManager$CachedCheck<I, T> createCheck(net.minecraft.world.item.crafting.RecipeType<T>);
+  private static java.util.List<net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo> unpackRecipeInfo(java.lang.Iterable<net.minecraft.world.item.crafting.RecipeHolder<?>>, net.minecraft.world.flag.FeatureFlagSet);
+  private static net.minecraft.world.item.crafting.RecipeManager$IngredientExtractor forSingleInput(net.minecraft.world.item.crafting.RecipeType<? extends net.minecraft.world.item.crafting.SingleItemRecipe>);
+  private static java.util.Optional lambda$forSingleInput$0(net.minecraft.world.item.crafting.RecipeType, net.minecraft.world.item.crafting.Recipe);
+  private static int lambda$unpackRecipeInfo$0(it.unimi.dsi.fastutil.objects.Object2IntMap, java.lang.Object);
+  private static void lambda$listDisplaysForRecipe$0(java.util.function.Consumer, net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo);
+  private static boolean lambda$isIngredientEnabled$0(net.minecraft.world.flag.FeatureFlagSet, net.minecraft.core.Holder);
+  private static boolean lambda$filterDisabled$0(net.minecraft.world.flag.FeatureFlagSet, net.minecraft.world.item.crafting.Ingredient);
+  private static net.minecraft.resources.ResourceKey lambda$finalizeRecipeLoading$5(net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo);
+  private static net.minecraft.world.item.crafting.RecipePropertySet lambda$finalizeRecipeLoading$4(net.minecraft.world.flag.FeatureFlagSet, net.minecraft.world.item.crafting.RecipeManager$IngredientCollector);
+  private static net.minecraft.resources.ResourceKey lambda$finalizeRecipeLoading$3(net.minecraft.world.item.crafting.RecipeManager$IngredientCollector);
+  private static void lambda$finalizeRecipeLoading$1(java.util.List, net.minecraft.world.flag.FeatureFlagSet, java.util.List, net.minecraft.world.item.crafting.RecipeHolder);
+  private static void lambda$finalizeRecipeLoading$2(net.minecraft.world.item.crafting.Recipe, net.minecraft.world.item.crafting.RecipeManager$IngredientCollector);
+  private static net.minecraft.world.item.crafting.RecipeManager$IngredientCollector lambda$finalizeRecipeLoading$0(java.util.Map$Entry);
+  private static boolean lambda$new$0(net.minecraft.world.item.crafting.RecipeHolder);
+  private static java.util.Optional lambda$static$4(net.minecraft.world.item.crafting.Recipe);
+  private static java.util.Optional lambda$static$3(net.minecraft.world.item.crafting.Recipe);
+  private static java.util.Optional lambda$static$2(net.minecraft.world.item.crafting.Recipe);
+  private static java.util.Optional lambda$static$1(net.minecraft.world.item.crafting.Recipe);
+  private static java.util.Optional lambda$static$0(net.minecraft.world.item.crafting.Recipe);
+  static {};
+}
 ----- net.minecraft.world.advancement.Advancement -----
 Error: class not found: net.minecraft.world.advancement.Advancement
 === VillagerRenderer bytecode ===
-Error: class not found: net.minecraft.client.renderer.entity.VillagerRenderer
+Compiled from "VillagerRenderer.java"
+public class net.minecraft.client.renderer.entity.VillagerRenderer extends net.minecraft.client.renderer.entity.AgeableMobRenderer<net.minecraft.world.entity.npc.villager.Villager, net.minecraft.client.renderer.entity.state.VillagerRenderState, net.minecraft.client.model.npc.VillagerModel> {
+  private static final net.minecraft.resources.Identifier VILLAGER_BASE_LOCATION;
+
+  private static final net.minecraft.resources.Identifier VILLAGER_BABY_LOCATION;
+
+  public static final net.minecraft.client.renderer.entity.layers.CustomHeadLayer$Transforms CUSTOM_HEAD_TRANSFORMS;
+
+  public net.minecraft.client.renderer.entity.VillagerRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: new           #1                  // class net/minecraft/client/model/npc/VillagerModel
+         5: dup
+         6: aload_1
+         7: getstatic     #3                  // Field net/minecraft/client/model/geom/ModelLayers.VILLAGER:Lnet/minecraft/client/model/geom/ModelLayerLocation;
+        10: invokevirtual #9                  // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.bakeLayer:(Lnet/minecraft/client/model/geom/ModelLayerLocation;)Lnet/minecraft/client/model/geom/ModelPart;
+        13: invokespecial #15                 // Method net/minecraft/client/model/npc/VillagerModel."<init>":(Lnet/minecraft/client/model/geom/ModelPart;)V
+        16: new           #19                 // class net/minecraft/client/model/npc/BabyVillagerModel
+        19: dup
+        20: aload_1
+        21: getstatic     #21                 // Field net/minecraft/client/model/geom/ModelLayers.VILLAGER_BABY:Lnet/minecraft/client/model/geom/ModelLayerLocation;
+        24: invokevirtual #9                  // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.bakeLayer:(Lnet/minecraft/client/model/geom/ModelLayerLocation;)Lnet/minecraft/client/model/geom/ModelPart;
+        27: invokespecial #24                 // Method net/minecraft/client/model/npc/BabyVillagerModel."<init>":(Lnet/minecraft/client/model/geom/ModelPart;)V
+        30: ldc           #25                 // float 0.5f
+        32: invokespecial #26                 // Method net/minecraft/client/renderer/entity/AgeableMobRenderer."<init>":(Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/client/model/EntityModel;F)V
+        35: aload_0
+        36: new           #31                 // class net/minecraft/client/renderer/entity/layers/CustomHeadLayer
+        39: dup
+        40: aload_0
+        41: aload_1
+        42: invokevirtual #33                 // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.getModelSet:()Lnet/minecraft/client/model/geom/EntityModelSet;
+        45: aload_1
+        46: invokevirtual #37                 // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.getPlayerSkinRenderCache:()Lnet/minecraft/client/renderer/PlayerSkinRenderCache;
+        49: getstatic     #41                 // Field CUSTOM_HEAD_TRANSFORMS:Lnet/minecraft/client/renderer/entity/layers/CustomHeadLayer$Transforms;
+        52: invokespecial #47                 // Method net/minecraft/client/renderer/entity/layers/CustomHeadLayer."<init>":(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;Lnet/minecraft/client/renderer/PlayerSkinRenderCache;Lnet/minecraft/client/renderer/entity/layers/CustomHeadLayer$Transforms;)V
+        55: invokevirtual #50                 // Method addLayer:(Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z
+        58: pop
+        59: aload_0
+        60: new           #54                 // class net/minecraft/client/renderer/entity/layers/VillagerProfessionLayer
+        63: dup
+        64: aload_0
+        65: aload_1
+        66: invokevirtual #56                 // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.getResourceManager:()Lnet/minecraft/server/packs/resources/ResourceManager;
+        69: ldc           #60                 // String villager
+        71: new           #1                  // class net/minecraft/client/model/npc/VillagerModel
+        74: dup
+        75: aload_1
+        76: getstatic     #62                 // Field net/minecraft/client/model/geom/ModelLayers.VILLAGER_NO_HAT:Lnet/minecraft/client/model/geom/ModelLayerLocation;
+        79: invokevirtual #9                  // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.bakeLayer:(Lnet/minecraft/client/model/geom/ModelLayerLocation;)Lnet/minecraft/client/model/geom/ModelPart;
+        82: invokespecial #15                 // Method net/minecraft/client/model/npc/VillagerModel."<init>":(Lnet/minecraft/client/model/geom/ModelPart;)V
+        85: new           #19                 // class net/minecraft/client/model/npc/BabyVillagerModel
+        88: dup
+        89: aload_1
+        90: getstatic     #65                 // Field net/minecraft/client/model/geom/ModelLayers.VILLAGER_BABY_NO_HAT:Lnet/minecraft/client/model/geom/ModelLayerLocation;
+        93: invokevirtual #9                  // Method net/minecraft/client/renderer/entity/EntityRendererProvider$Context.bakeLayer:(Lnet/minecraft/client/model/geom/ModelLayerLocation;)Lnet/minecraft/client/model/geom/ModelPart;
+        96: invokespecial #24                 // Method net/minecraft/client/model/npc/BabyVillagerModel."<init>":(Lnet/minecraft/client/model/geom/ModelPart;)V
+        99: invokespecial #68                 // Method net/minecraft/client/renderer/entity/layers/VillagerProfessionLayer."<init>":(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/client/model/EntityModel;)V
+       102: invokevirtual #50                 // Method addLayer:(Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z
+       105: pop
+       106: aload_0
+       107: new           #71                 // class net/minecraft/client/renderer/entity/layers/CrossedArmsItemLayer
+       110: dup
+       111: aload_0
+       112: invokespecial #73                 // Method net/minecraft/client/renderer/entity/layers/CrossedArmsItemLayer."<init>":(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V
+       115: invokevirtual #50                 // Method addLayer:(Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z
+       118: pop
+       119: return
+
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.VillagerRenderState);
+    Code:
+         0: aload_1
+         1: getfield      #76                 // Field net/minecraft/client/renderer/entity/state/VillagerRenderState.isBaby:Z
+         4: ifeq          13
+         7: getstatic     #82                 // Field VILLAGER_BABY_LOCATION:Lnet/minecraft/resources/Identifier;
+        10: goto          16
+        13: getstatic     #86                 // Field VILLAGER_BASE_LOCATION:Lnet/minecraft/resources/Identifier;
+        16: areturn
+
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.VillagerRenderState);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: invokespecial #89                 // Method net/minecraft/client/renderer/entity/AgeableMobRenderer.getShadowRadius:(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)F
+         5: fstore_2
+         6: aload_1
+         7: getfield      #76                 // Field net/minecraft/client/renderer/entity/state/VillagerRenderState.isBaby:Z
+        10: ifeq          18
+        13: fload_2
+        14: ldc           #25                 // float 0.5f
+        16: fmul
+        17: freturn
+        18: fload_2
+        19: freturn
+
+  public net.minecraft.client.renderer.entity.state.VillagerRenderState createRenderState();
+    Code:
+         0: new           #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         3: dup
+         4: invokespecial #93                 // Method net/minecraft/client/renderer/entity/state/VillagerRenderState."<init>":()V
+         7: areturn
+
+  public void extractRenderState(net.minecraft.world.entity.npc.villager.Villager, net.minecraft.client.renderer.entity.state.VillagerRenderState, float);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: aload_2
+         3: fload_3
+         4: invokespecial #96                 // Method net/minecraft/client/renderer/entity/AgeableMobRenderer.extractRenderState:(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V
+         7: aload_1
+         8: aload_2
+         9: aload_0
+        10: getfield      #100                // Field itemModelResolver:Lnet/minecraft/client/renderer/item/ItemModelResolver;
+        13: invokestatic  #104                // Method net/minecraft/client/renderer/entity/state/HoldingEntityRenderState.extractHoldingEntityRenderState:(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/HoldingEntityRenderState;Lnet/minecraft/client/renderer/item/ItemModelResolver;)V
+        16: aload_2
+        17: aload_1
+        18: invokevirtual #110                // Method net/minecraft/world/entity/npc/villager/Villager.getUnhappyCounter:()I
+        21: ifle          28
+        24: iconst_1
+        25: goto          29
+        28: iconst_0
+        29: putfield      #116                // Field net/minecraft/client/renderer/entity/state/VillagerRenderState.isUnhappy:Z
+        32: aload_2
+        33: aload_1
+        34: invokevirtual #119                // Method net/minecraft/world/entity/npc/villager/Villager.getVillagerData:()Lnet/minecraft/world/entity/npc/villager/VillagerData;
+        37: putfield      #123                // Field net/minecraft/client/renderer/entity/state/VillagerRenderState.villagerData:Lnet/minecraft/world/entity/npc/villager/VillagerData;
+        40: return
+
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         5: invokevirtual #127                // Method getShadowRadius:(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)F
+         8: freturn
+
+  public void extractRenderState(net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, float);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #111                // class net/minecraft/world/entity/npc/villager/Villager
+         5: aload_2
+         6: checkcast     #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         9: fload_3
+        10: invokevirtual #130                // Method extractRenderState:(Lnet/minecraft/world/entity/npc/villager/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V
+        13: return
+
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         5: invokevirtual #133                // Method getTextureLocation:(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/Identifier;
+         8: areturn
+
+  public void extractRenderState(net.minecraft.world.entity.Entity, net.minecraft.client.renderer.entity.state.EntityRenderState, float);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #111                // class net/minecraft/world/entity/npc/villager/Villager
+         5: aload_2
+         6: checkcast     #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         9: fload_3
+        10: invokevirtual #130                // Method extractRenderState:(Lnet/minecraft/world/entity/npc/villager/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V
+        13: return
+
+  public net.minecraft.client.renderer.entity.state.EntityRenderState createRenderState();
+    Code:
+         0: aload_0
+         1: invokevirtual #137                // Method createRenderState:()Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;
+         4: areturn
+
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.EntityRenderState);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #77                 // class net/minecraft/client/renderer/entity/state/VillagerRenderState
+         5: invokevirtual #127                // Method getShadowRadius:(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)F
+         8: freturn
+
+  static {};
+    Code:
+         0: ldc           #141                // String textures/entity/villager/villager.png
+         2: invokestatic  #143                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+         5: putstatic     #86                 // Field VILLAGER_BASE_LOCATION:Lnet/minecraft/resources/Identifier;
+         8: ldc           #149                // String textures/entity/villager/villager_baby.png
+        10: invokestatic  #143                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+        13: putstatic     #82                 // Field VILLAGER_BABY_LOCATION:Lnet/minecraft/resources/Identifier;
+        16: new           #151                // class net/minecraft/client/renderer/entity/layers/CustomHeadLayer$Transforms
+        19: dup
+        20: ldc           #153                // float -0.1171875f
+        22: ldc           #154                // float -0.07421875f
+        24: fconst_1
+        25: invokespecial #155                // Method net/minecraft/client/renderer/entity/layers/CustomHeadLayer$Transforms."<init>":(FFF)V
+        28: putstatic     #41                 // Field CUSTOM_HEAD_TRANSFORMS:Lnet/minecraft/client/renderer/entity/layers/CustomHeadLayer$Transforms;
+        31: return
+}
 === VillagerProfession bytecode ===
-Error: class not found: net.minecraft.world.entity.npc.villager.VillagerProfession
+Compiled from "VillagerProfession.java"
+public final class net.minecraft.world.entity.npc.villager.VillagerProfession extends java.lang.Record {
+  private final net.minecraft.network.chat.Component name;
+
+  private final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> heldJobSite;
+
+  private final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> acquirableJobSite;
+
+  private final com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item> requestedItems;
+
+  private final com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block> secondaryPoi;
+
+  private final net.minecraft.sounds.SoundEvent workSound;
+
+  private final it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>> tradeSetsByLevel;
+
+  public static final java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> ALL_ACQUIRABLE_JOBS;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> NONE;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> ARMORER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> BUTCHER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> CARTOGRAPHER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> CLERIC;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FARMER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FISHERMAN;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> FLETCHER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> LEATHERWORKER;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> LIBRARIAN;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> MASON;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> NITWIT;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> SHEPHERD;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> TOOLSMITH;
+
+  public static final net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> WEAPONSMITH;
+
+  public net.minecraft.world.entity.npc.villager.VillagerProfession(net.minecraft.network.chat.Component, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+    Code:
+         0: aload_0
+         1: invokespecial #1                  // Method java/lang/Record."<init>":()V
+         4: aload_0
+         5: aload_1
+         6: putfield      #7                  // Field name:Lnet/minecraft/network/chat/Component;
+         9: aload_0
+        10: aload_2
+        11: putfield      #13                 // Field heldJobSite:Ljava/util/function/Predicate;
+        14: aload_0
+        15: aload_3
+        16: putfield      #17                 // Field acquirableJobSite:Ljava/util/function/Predicate;
+        19: aload_0
+        20: aload         4
+        22: putfield      #20                 // Field requestedItems:Lcom/google/common/collect/ImmutableSet;
+        25: aload_0
+        26: aload         5
+        28: putfield      #24                 // Field secondaryPoi:Lcom/google/common/collect/ImmutableSet;
+        31: aload_0
+        32: aload         6
+        34: putfield      #27                 // Field workSound:Lnet/minecraft/sounds/SoundEvent;
+        37: aload_0
+        38: aload         7
+        40: putfield      #31                 // Field tradeSetsByLevel:Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+        43: return
+
+  private static net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> createKey(java.lang.String);
+    Code:
+         0: getstatic     #35                 // Field net/minecraft/core/registries/Registries.VILLAGER_PROFESSION:Lnet/minecraft/resources/ResourceKey;
+         3: aload_0
+         4: invokestatic  #41                 // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+         7: invokestatic  #47                 // Method net/minecraft/resources/ResourceKey.create:(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/Identifier;)Lnet/minecraft/resources/ResourceKey;
+        10: areturn
+
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: aload_2
+         3: invokedynamic #53,  0             // InvokeDynamic #0:test:(Lnet/minecraft/resources/ResourceKey;)Ljava/util/function/Predicate;
+         8: aload_2
+         9: invokedynamic #57,  0             // InvokeDynamic #1:test:(Lnet/minecraft/resources/ResourceKey;)Ljava/util/function/Predicate;
+        14: aload_3
+        15: aload         4
+        17: invokestatic  #58                 // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        20: return
+
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, net.minecraft.sounds.SoundEvent);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: aload_2
+         3: aload_3
+         4: invokestatic  #62                 // Method com/google/common/collect/ImmutableSet.of:()Lcom/google/common/collect/ImmutableSet;
+         7: invokestatic  #62                 // Method com/google/common/collect/ImmutableSet.of:()Lcom/google/common/collect/ImmutableSet;
+        10: aload         4
+        12: iconst_0
+        13: anewarray     #68                 // class it/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry
+        16: invokestatic  #70                 // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.ofEntries:([Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+        19: invokestatic  #76                 // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        22: return
+
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: aload_2
+         3: aload_3
+         4: invokestatic  #62                 // Method com/google/common/collect/ImmutableSet.of:()Lcom/google/common/collect/ImmutableSet;
+         7: invokestatic  #62                 // Method com/google/common/collect/ImmutableSet.of:()Lcom/google/common/collect/ImmutableSet;
+        10: aload         4
+        12: aload         5
+        14: invokestatic  #76                 // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        17: return
+
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: aload_2
+         3: invokedynamic #79,  0             // InvokeDynamic #2:test:(Lnet/minecraft/resources/ResourceKey;)Ljava/util/function/Predicate;
+         8: aload_2
+         9: invokedynamic #80,  0             // InvokeDynamic #3:test:(Lnet/minecraft/resources/ResourceKey;)Ljava/util/function/Predicate;
+        14: aload_3
+        15: aload         4
+        17: aload         5
+        19: aload         6
+        21: invokestatic  #76                 // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        24: return
+
+  private static void register(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>, com.google.common.collect.ImmutableSet<net.minecraft.world.item.Item>, com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block>, net.minecraft.sounds.SoundEvent, it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: new           #8                  // class net/minecraft/world/entity/npc/villager/VillagerProfession
+         5: dup
+         6: aload_1
+         7: invokevirtual #81                 // Method net/minecraft/resources/ResourceKey.identifier:()Lnet/minecraft/resources/Identifier;
+        10: invokevirtual #85                 // Method net/minecraft/resources/Identifier.getNamespace:()Ljava/lang/String;
+        13: aload_1
+        14: invokevirtual #81                 // Method net/minecraft/resources/ResourceKey.identifier:()Lnet/minecraft/resources/Identifier;
+        17: invokevirtual #89                 // Method net/minecraft/resources/Identifier.getPath:()Ljava/lang/String;
+        20: invokedynamic #92,  0             // InvokeDynamic #4:makeConcatWithConstants:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        25: invokestatic  #96                 // InterfaceMethod net/minecraft/network/chat/Component.translatable:(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;
+        28: aload_2
+        29: aload_3
+        30: aload         4
+        32: aload         5
+        34: aload         6
+        36: aload         7
+        38: invokespecial #102                // Method "<init>":(Lnet/minecraft/network/chat/Component;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        41: invokestatic  #105                // InterfaceMethod net/minecraft/core/Registry.register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)Ljava/lang/Object;
+        44: pop
+        45: return
+
+  public static void bootstrap(net.minecraft.core.WritableRegistry<net.minecraft.world.entity.npc.villager.VillagerProfession>);
+    Code:
+         0: aload_0
+         1: getstatic     #110                // Field NONE:Lnet/minecraft/resources/ResourceKey;
+         4: getstatic     #113                // Field net/minecraft/world/entity/ai/village/poi/PoiType.NONE:Ljava/util/function/Predicate;
+         7: getstatic     #117                // Field ALL_ACQUIRABLE_JOBS:Ljava/util/function/Predicate;
+        10: aconst_null
+        11: invokestatic  #120                // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/sounds/SoundEvent;)V
+        14: aload_0
+        15: getstatic     #123                // Field ARMORER:Lnet/minecraft/resources/ResourceKey;
+        18: getstatic     #126                // Field net/minecraft/world/entity/ai/village/poi/PoiTypeIds.ARMORER:Lnet/minecraft/resources/ResourceKey;
+        21: getstatic     #129                // Field net/minecraft/sounds/SoundEvents.VILLAGER_WORK_ARMORER:Lnet/minecraft/sounds/SoundEvent;
+        24: iconst_5
+        25: anewarray     #68                 // class it/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry
+        28: dup
+        29: iconst_0
+        30: iconst_1
+        31: getstatic     #134                // Field net/minecraft/world/item/trading/TradeSets.ARMORER_LEVEL_1:Lnet/minecraft/resources/ResourceKey;
+        34: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+        37: aastore
+        38: dup
+        39: iconst_1
+        40: iconst_2
+        41: getstatic     #143                // Field net/minecraft/world/item/trading/TradeSets.ARMORER_LEVEL_2:Lnet/minecraft/resources/ResourceKey;
+        44: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+        47: aastore
+        48: dup
+        49: iconst_2
+        50: iconst_3
+        51: getstatic     #146                // Field net/minecraft/world/item/trading/TradeSets.ARMORER_LEVEL_3:Lnet/minecraft/resources/ResourceKey;
+        54: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+        57: aastore
+        58: dup
+        59: iconst_3
+        60: iconst_4
+        61: getstatic     #149                // Field net/minecraft/world/item/trading/TradeSets.ARMORER_LEVEL_4:Lnet/minecraft/resources/ResourceKey;
+        64: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+        67: aastore
+        68: dup
+        69: iconst_4
+        70: iconst_5
+        71: getstatic     #152                // Field net/minecraft/world/item/trading/TradeSets.ARMORER_LEVEL_5:Lnet/minecraft/resources/ResourceKey;
+        74: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+        77: aastore
+        78: invokestatic  #70                 // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.ofEntries:([Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+        81: invokestatic  #155                // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+        84: aload_0
+        85: getstatic     #158                // Field BUTCHER:Lnet/minecraft/resources/ResourceKey;
+        88: getstatic     #161                // Field net/minecraft/world/entity/ai/village/poi/PoiTypeIds.BUTCHER:Lnet/minecraft/resources/ResourceKey;
+        91: getstatic     #162                // Field net/minecraft/sounds/SoundEvents.VILLAGER_WORK_BUTCHER:Lnet/minecraft/sounds/SoundEvent;
+        94: iconst_5
+        95: anewarray     #68                 // class it/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry
+        98: dup
+        99: iconst_0
+       100: iconst_1
+       101: getstatic     #165                // Field net/minecraft/world/item/trading/TradeSets.BUTCHER_LEVEL_1:Lnet/minecraft/resources/ResourceKey;
+       104: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       107: aastore
+       108: dup
+       109: iconst_1
+       110: iconst_2
+       111: getstatic     #168                // Field net/minecraft/world/item/trading/TradeSets.BUTCHER_LEVEL_2:Lnet/minecraft/resources/ResourceKey;
+       114: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       117: aastore
+       118: dup
+       119: iconst_2
+       120: iconst_3
+       121: getstatic     #171                // Field net/minecraft/world/item/trading/TradeSets.BUTCHER_LEVEL_3:Lnet/minecraft/resources/ResourceKey;
+       124: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       127: aastore
+       128: dup
+       129: iconst_3
+       130: iconst_4
+       131: getstatic     #174                // Field net/minecraft/world/item/trading/TradeSets.BUTCHER_LEVEL_4:Lnet/minecraft/resources/ResourceKey;
+       134: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       137: aastore
+       138: dup
+       139: iconst_4
+       140: iconst_5
+       141: getstatic     #177                // Field net/minecraft/world/item/trading/TradeSets.BUTCHER_LEVEL_5:Lnet/minecraft/resources/ResourceKey;
+       144: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       147: aastore
+       148: invokestatic  #70                 // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.ofEntries:([Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+       151: invokestatic  #155                // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+       154: aload_0
+       155: getstatic     #180                // Field CARTOGRAPHER:Lnet/minecraft/resources/ResourceKey;
+       158: getstatic     #183                // Field net/minecraft/world/entity/ai/village/poi/PoiTypeIds.CARTOGRAPHER:Lnet/minecraft/resources/ResourceKey;
+       161: getstatic     #184                // Field net/minecraft/sounds/SoundEvents.VILLAGER_WORK_CARTOGRAPHER:Lnet/minecraft/sounds/SoundEvent;
+       164: iconst_5
+       165: anewarray     #68                 // class it/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry
+       168: dup
+       169: iconst_0
+       170: iconst_1
+       171: getstatic     #187                // Field net/minecraft/world/item/trading/TradeSets.CARTOGRAPHER_LEVEL_1:Lnet/minecraft/resources/ResourceKey;
+       174: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       177: aastore
+       178: dup
+       179: iconst_1
+       180: iconst_2
+       181: getstatic     #190                // Field net/minecraft/world/item/trading/TradeSets.CARTOGRAPHER_LEVEL_2:Lnet/minecraft/resources/ResourceKey;
+       184: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       187: aastore
+       188: dup
+       189: iconst_2
+       190: iconst_3
+       191: getstatic     #193                // Field net/minecraft/world/item/trading/TradeSets.CARTOGRAPHER_LEVEL_3:Lnet/minecraft/resources/ResourceKey;
+       194: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       197: aastore
+       198: dup
+       199: iconst_3
+       200: iconst_4
+       201: getstatic     #196                // Field net/minecraft/world/item/trading/TradeSets.CARTOGRAPHER_LEVEL_4:Lnet/minecraft/resources/ResourceKey;
+       204: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       207: aastore
+       208: dup
+       209: iconst_4
+       210: iconst_5
+       211: getstatic     #199                // Field net/minecraft/world/item/trading/TradeSets.CARTOGRAPHER_LEVEL_5:Lnet/minecraft/resources/ResourceKey;
+       214: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       217: aastore
+       218: invokestatic  #70                 // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.ofEntries:([Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+       221: invokestatic  #155                // Method register:(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/sounds/SoundEvent;Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;)V
+       224: aload_0
+       225: getstatic     #202                // Field CLERIC:Lnet/minecraft/resources/ResourceKey;
+       228: getstatic     #205                // Field net/minecraft/world/entity/ai/village/poi/PoiTypeIds.CLERIC:Lnet/minecraft/resources/ResourceKey;
+       231: getstatic     #206                // Field net/minecraft/sounds/SoundEvents.VILLAGER_WORK_CLERIC:Lnet/minecraft/sounds/SoundEvent;
+       234: iconst_5
+       235: anewarray     #68                 // class it/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry
+       238: dup
+       239: iconst_0
+       240: iconst_1
+       241: getstatic     #209                // Field net/minecraft/world/item/trading/TradeSets.CLERIC_LEVEL_1:Lnet/minecraft/resources/ResourceKey;
+       244: invokestatic  #139                // InterfaceMethod it/unimi/dsi/fastutil/ints/Int2ObjectMap.entry:(ILjava/lang/Object;)Lit/unimi/dsi/fastutil/ints/Int2ObjectMap$Entry;
+       247: aastore
+       248: dup
+       249: iconst_1
