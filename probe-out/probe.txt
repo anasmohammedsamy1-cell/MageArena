@@ -3022,6 +3022,204 @@ public class net.minecraft.world.inventory.MerchantMenu extends net.minecraft.wo
 
   private void moveFromInventoryToPaymentSlot(int, net.minecraft.world.item.trading.ItemCost);
     Code:
+=== Merchant + AbstractVillager trading bytecode ===
+Compiled from "Merchant.java"
+public interface net.minecraft.world.item.trading.Merchant {
+  public abstract void setTradingPlayer(net.minecraft.world.entity.player.Player);
+
+  public abstract net.minecraft.world.entity.player.Player getTradingPlayer();
+
+  public abstract net.minecraft.world.item.trading.MerchantOffers getOffers();
+
+  public abstract void overrideOffers(net.minecraft.world.item.trading.MerchantOffers);
+
+  public abstract void notifyTrade(net.minecraft.world.item.trading.MerchantOffer);
+
+  public abstract void notifyTradeUpdated(net.minecraft.world.item.ItemStack);
+
+  public abstract int getVillagerXp();
+
+  public abstract void overrideXp(int);
+
+  public abstract boolean showProgressBar();
+
+  public abstract net.minecraft.sounds.SoundEvent getNotifyTradeSound();
+
+  public default boolean canRestock();
+    Code:
+         0: iconst_0
+         1: ireturn
+
+  public default void openTradingScreen(net.minecraft.world.entity.player.Player, net.minecraft.network.chat.Component, int);
+    Code:
+         0: aload_1
+         1: new           #1                  // class net/minecraft/world/SimpleMenuProvider
+         4: dup
+         5: aload_0
+         6: invokedynamic #3,  0              // InvokeDynamic #0:createMenu:(Lnet/minecraft/world/item/trading/Merchant;)Lnet/minecraft/world/inventory/MenuConstructor;
+        11: aload_2
+        12: invokespecial #7                  // Method net/minecraft/world/SimpleMenuProvider."<init>":(Lnet/minecraft/world/inventory/MenuConstructor;Lnet/minecraft/network/chat/Component;)V
+        15: invokevirtual #11                 // Method net/minecraft/world/entity/player/Player.openMenu:(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;
+        18: astore        4
+        20: aload         4
+        22: invokevirtual #17                 // Method java/util/OptionalInt.isPresent:()Z
+        25: ifeq          74
+        28: aload_0
+        29: invokeinterface #23,  1           // InterfaceMethod getOffers:()Lnet/minecraft/world/item/trading/MerchantOffers;
+        34: astore        5
+        36: aload         5
+        38: invokevirtual #29                 // Method net/minecraft/world/item/trading/MerchantOffers.isEmpty:()Z
+        41: ifne          74
+        44: aload_1
+        45: aload         4
+        47: invokevirtual #34                 // Method java/util/OptionalInt.getAsInt:()I
+        50: aload         5
+        52: iload_3
+        53: aload_0
+        54: invokeinterface #38,  1           // InterfaceMethod getVillagerXp:()I
+        59: aload_0
+        60: invokeinterface #41,  1           // InterfaceMethod showProgressBar:()Z
+        65: aload_0
+        66: invokeinterface #44,  1           // InterfaceMethod canRestock:()Z
+        71: invokevirtual #47                 // Method net/minecraft/world/entity/player/Player.sendMerchantOffers:(ILnet/minecraft/world/item/trading/MerchantOffers;IIZZ)V
+        74: return
+
+  public abstract boolean isClientSide();
+
+  public abstract boolean stillValid(net.minecraft.world.entity.player.Player);
+
+  private net.minecraft.world.inventory.AbstractContainerMenu lambda$openTradingScreen$0(int, net.minecraft.world.entity.player.Inventory, net.minecraft.world.entity.player.Player);
+    Code:
+         0: new           #51                 // class net/minecraft/world/inventory/MerchantMenu
+         3: dup
+         4: iload_1
+         5: aload_2
+         6: aload_0
+         7: invokespecial #53                 // Method net/minecraft/world/inventory/MerchantMenu."<init>":(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/trading/Merchant;)V
+        10: areturn
+}
+  public void setTradingPlayer(net.minecraft.world.entity.player.Player);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: putfield      #82                 // Field tradingPlayer:Lnet/minecraft/world/entity/player/Player;
+         5: return
+
+  public net.minecraft.world.entity.player.Player getTradingPlayer();
+    Code:
+         0: aload_0
+         1: getfield      #82                 // Field tradingPlayer:Lnet/minecraft/world/entity/player/Player;
+         4: areturn
+
+  public boolean isTrading();
+    Code:
+         0: aload_0
+         1: getfield      #82                 // Field tradingPlayer:Lnet/minecraft/world/entity/player/Player;
+         4: ifnull        11
+         7: iconst_1
+         8: goto          12
+        11: iconst_0
+        12: ireturn
+
+  public net.minecraft.world.item.trading.MerchantOffers getOffers();
+    Code:
+         0: aload_0
+         1: invokevirtual #86                 // Method level:()Lnet/minecraft/world/level/Level;
+         4: astore_2
+         5: aload_2
+         6: instanceof    #90                 // class net/minecraft/server/level/ServerLevel
+         9: ifeq          20
+        12: aload_2
+        13: checkcast     #90                 // class net/minecraft/server/level/ServerLevel
+        16: astore_1
+        17: goto          30
+        20: new           #92                 // class java/lang/IllegalStateException
+--
+         1: invokevirtual #217                // Method stopTrading:()V
+         4: aload_0
+         5: aload_1
+         6: invokespecial #220                // Method net/minecraft/world/entity/AgeableMob.teleport:(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;
+         9: areturn
+
+  protected void stopTrading();
+    Code:
+         0: aload_0
+         1: aconst_null
+         2: invokevirtual #224                // Method setTradingPlayer:(Lnet/minecraft/world/entity/player/Player;)V
+         5: return
+
+  public void die(net.minecraft.world.damagesource.DamageSource);
+    Code:
+         0: aload_0
+         1: aload_1
+         2: invokespecial #228                // Method net/minecraft/world/entity/AgeableMob.die:(Lnet/minecraft/world/damagesource/DamageSource;)V
+         5: aload_0
+         6: invokevirtual #217                // Method stopTrading:()V
+         9: return
+
+  protected void addParticlesAroundSelf(net.minecraft.core.particles.ParticleOptions);
+    Code:
+         0: iconst_0
+         1: istore_2
+         2: iload_2
+         3: iconst_5
+         4: if_icmpge     86
+         7: aload_0
+         8: getfield      #232                // Field random:Lnet/minecraft/util/RandomSource;
+        11: invokeinterface #236,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextGaussian:()D
+        16: ldc2_w        #242                // double 0.02d
+        19: dmul
+        20: dstore_3
+        21: aload_0
+        22: getfield      #232                // Field random:Lnet/minecraft/util/RandomSource;
+        25: invokeinterface #236,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextGaussian:()D
+        30: ldc2_w        #242                // double 0.02d
+        33: dmul
+        34: dstore        5
+        36: aload_0
+        37: getfield      #232                // Field random:Lnet/minecraft/util/RandomSource;
+        40: invokeinterface #236,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextGaussian:()D
+        45: ldc2_w        #242                // double 0.02d
+        48: dmul
+        49: dstore        7
+        51: aload_0
+        52: invokevirtual #86                 // Method level:()Lnet/minecraft/world/level/Level;
+        55: aload_1
+        56: aload_0
+        57: dconst_1
+        58: invokevirtual #244                // Method getRandomX:(D)D
+        61: aload_0
+        62: invokevirtual #248                // Method getRandomY:()D
+--
+  public boolean stillValid(net.minecraft.world.entity.player.Player);
+    Code:
+         0: aload_0
+         1: invokevirtual #472                // Method getTradingPlayer:()Lnet/minecraft/world/entity/player/Player;
+         4: aload_1
+         5: if_acmpne     30
+         8: aload_0
+         9: invokevirtual #476                // Method isAlive:()Z
+        12: ifeq          30
+        15: aload_1
+        16: aload_0
+        17: ldc2_w        #481                // double 4.0d
+        20: invokevirtual #483                // Method net/minecraft/world/entity/player/Player.isWithinEntityInteractionRange:(Lnet/minecraft/world/entity/Entity;D)Z
+        23: ifeq          30
+        26: iconst_1
+        27: goto          31
+        30: iconst_0
+        31: ireturn
+
+  static {};
+    Code:
+         0: invokestatic  #489                // Method com/mojang/logging/LogUtils.getLogger:()Lorg/slf4j/Logger;
+         3: putstatic     #289                // Field LOGGER:Lorg/slf4j/Logger;
+         6: ldc           #15                 // class net/minecraft/world/entity/npc/villager/AbstractVillager
+         8: getstatic     #495                // Field net/minecraft/network/syncher/EntityDataSerializers.INT:Lnet/minecraft/network/syncher/EntityDataSerializer;
+        11: invokestatic  #501                // Method net/minecraft/network/syncher/SynchedEntityData.defineId:(Ljava/lang/Class;Lnet/minecraft/network/syncher/EntityDataSerializer;)Lnet/minecraft/network/syncher/EntityDataAccessor;
+        14: putstatic     #48                 // Field DATA_UNHAPPY_COUNTER:Lnet/minecraft/network/syncher/EntityDataAccessor;
+        17: return
+}
 === Villager trading bytecode ===
   public net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand);
     Code:
@@ -3164,10 +3362,12 @@ public class net.minecraft.world.inventory.MerchantMenu extends net.minecraft.wo
     Code:
          0: aload_0
 === PNG DIMS + ALPHA MAPS ===
---- assets/minecraft/textures/entity/villager/profession/armorer.png 64x64 colortype=3
---- assets/minecraft/textures/entity/villager/profession/cleric.png 64x64 colortype=3
---- assets/minecraft/textures/entity/villager/profession/farmer.png 64x64 colortype=3
-MCMETA: {     "villager": {         "hat": "full"     } } 
---- assets/minecraft/textures/entity/villager/type/plains.png 64x64 colortype=3
---- assets/minecraft/textures/entity/villager/villager.png 64x64 colortype=3
---- assets/minecraft/textures/entity/villager/baby/plains.png 64x64 colortype=3
+Traceback (most recent call last):
+  File "/home/runner/work/MageArena/MageArena/tools/probe_png_alpha.py", line 111, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/MageArena/MageArena/tools/probe_png_alpha.py", line 88, in main
+    w, h, bd, ct, ch, palette, trns, px = decode(jar.read(name))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: not enough values to unpack (expected 8, got 5)
+PNG ALPHA PROBE FAILED
