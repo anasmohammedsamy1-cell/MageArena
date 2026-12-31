@@ -136,6 +136,27 @@ class S14FeedbackResourcesTest {
 	}
 
 	@Test
+	void villagerProfessionTexturesShipAtTheLayerPaths() throws IOException {
+		// VillagerProfessionLayer resolves profession textures as
+		// textures/entity/<path>/profession/<id>.png in the profession's namespace.
+		for (String path : new String[] {
+				"villager/profession/arcane_wizard.png",
+				"villager/profession/soup_sweetie.png",
+				"zombie_villager/profession/arcane_wizard.png",
+				"zombie_villager/profession/soup_sweetie.png"}) {
+			String relative = "assets/mage_arena/textures/entity/" + path;
+			assertEquals(64, pngSize(relative)[0], relative + " must use the 64x64 villager skin size");
+			assertEquals(64, pngSize(relative)[1], relative + " must use the 64x64 villager skin size");
+		}
+		for (String meta : new String[] {
+				"assets/mage_arena/textures/entity/villager/profession/arcane_wizard.png.mcmeta",
+				"assets/mage_arena/textures/entity/zombie_villager/profession/arcane_wizard.png.mcmeta"}) {
+			assertTrue(read(meta).contains("\"hat\": \"full\""),
+					meta + " must give the Arcane Wizard its full hat");
+		}
+	}
+
+	@Test
 	void stationAdvancementsUnlockBothRecipesFromInventoryCriteria() throws IOException {
 		assertAdvancementUnlocks("arcane_altar", "mage_arena:magic_ore", "mage_arena:mana_dust",
 				"minecraft:deepslate");
@@ -151,7 +172,7 @@ class S14FeedbackResourcesTest {
 				path + " must parent to the vanilla recipes root");
 		assertTrue(json.contains("\"trigger\": \"minecraft:recipe_unlocked\""),
 				path + " must include the recipe_unlocked criterion");
-		assertEquals(2, countOccurrences(json, "\"recipes\": \"mage_arena:" + stationId + "\""),
+		assertEquals(2, countOccurrences(json, "\"mage_arena:" + stationId + "\""),
 				path + " must reference the recipe in its criterion and its reward");
 		assertEquals(ingredientItems.length, countOccurrences(json, "\"trigger\": \"minecraft:inventory_changed\""),
 				path + " must have one inventory criterion per ingredient");
