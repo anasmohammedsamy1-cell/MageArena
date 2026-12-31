@@ -1,6 +1,8 @@
 package com.magearena.world;
 
 import com.magearena.MageArena;
+import com.magearena.world.build.BlockOp;
+import com.magearena.world.build.PlacementJobState;
 import com.magearena.world.dungeon.DungeonState;
 import com.magearena.world.flag.FlagSite;
 import com.mojang.serialization.Codec;
@@ -31,6 +33,8 @@ public final class MageArenaWorldData extends SavedData {
 			Codec.LONG.optionalFieldOf("world_seed", 0L).forGetter(d -> d.worldSeed),
 			FlagSite.CODEC.listOf().optionalFieldOf("flag_sites", List.of()).forGetter(d -> List.copyOf(d.flagSites)),
 			DungeonState.CODEC.listOf().optionalFieldOf("dungeons", List.of()).forGetter(d -> List.copyOf(d.dungeons)),
+			PlacementJobState.CODEC.listOf().optionalFieldOf("placement_jobs", List.of())
+					.forGetter(d -> List.copyOf(d.placementJobs)),
 			Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf())
 					.optionalFieldOf("claimed_chests", Map.of())
 					.forGetter(MageArenaWorldData::exportClaims)
@@ -47,18 +51,26 @@ public final class MageArenaWorldData extends SavedData {
 	private long worldSeed;
 	private final List<FlagSite> flagSites;
 	private final List<DungeonState> dungeons;
+	private final List<PlacementJobState> placementJobs;
 	private final Map<String, Set<String>> claimedChests;
 
 	public MageArenaWorldData() {
-		this(false, 0L, List.of(), List.of(), Map.of());
+		this(false, 0L, List.of(), List.of(), List.of(), Map.of());
 	}
 
 	private MageArenaWorldData(boolean initialized, long worldSeed, List<FlagSite> flagSites,
 			List<DungeonState> dungeons, Map<String, List<String>> claimedChests) {
+		this(initialized, worldSeed, flagSites, dungeons, List.of(), claimedChests);
+	}
+
+	private MageArenaWorldData(boolean initialized, long worldSeed, List<FlagSite> flagSites,
+			List<DungeonState> dungeons, List<PlacementJobState> placementJobs,
+			Map<String, List<String>> claimedChests) {
 		this.initialized = initialized;
 		this.worldSeed = worldSeed;
 		this.flagSites = new ArrayList<>(flagSites);
 		this.dungeons = new ArrayList<>(dungeons);
+		this.placementJobs = new ArrayList<>(placementJobs);
 		this.claimedChests = new HashMap<>();
 		for (var e : claimedChests.entrySet()) {
 			this.claimedChests.put(e.getKey(), new HashSet<>(e.getValue()));
@@ -124,6 +136,53 @@ public final class MageArenaWorldData extends SavedData {
 
 	public List<DungeonState> dungeons() {
 		return List.copyOf(dungeons);
+	}
+
+	/** Durable placement queues are keyed by their stable scheduler job name. */
+	public List<PlacementJobState> placementJobs() {
+		return List.copyOf(placementJobs);
+	}
+
+	public Optional<PlacementJobState> findPlacementJob(String jobName) {
+		for (PlacementJobState job : placementJobs) {
+			if (job.jobName().equals(jobName)) {
+				return Optional.of(job);
+			}
+		}
+		return Optional.empty();
+	}
+
+	public void putPlacementJob(PlacementJobState job) {
+		for (int i = 0; i < placementJobs.size(); i++) {
+			if (placementJobs.get(i).jobName().equals(job.jobName())) {
+				placementJobs.set(i, job);
+				setDirty();
+				return;
+			}
+		}
+		placementJobs.add(job);
+		setDirty();
+	}
+
+	/** Updates progress without resurrecting a queue cancelled by an immediate teleport build. */
+	public boolean updatePlacementJob(String jobName, List<BlockOp> remainingOps) {
+		for (int i = 0; i < placementJobs.size(); i++) {
+			PlacementJobState job = placementJobs.get(i);
+			if (job.jobName().equals(jobName)) {
+				placementJobs.set(i, job.withRemainingOps(remainingOps));
+				setDirty();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public boolean removePlacementJob(String jobName) {
+		boolean removed = placementJobs.removeIf(job -> job.jobName().equals(jobName));
+		if (removed) {
+			setDirty();
+		}
+		return removed;
 	}
 
 	public Optional<DungeonState> findDungeonByFlag(int flagIndex) {
@@ -202,6 +261,17 @@ public final class MageArenaWorldData extends SavedData {
 				}
 				dungeons.set(i, state);
 				setDirty();
+				return;
+			}
+		}
+		dungeons.add(state);
+		setDirty();
+	}
+
+	/** Registers a natural dungeon without replacing any existing instance, including partial progress. */
+	public void putNaturalDungeonIfAbsent(DungeonState state) {
+		for (DungeonState existing : dungeons) {
+			if (existing.flagIndex() == state.flagIndex() && existing.origin().equals(state.origin())) {
 				return;
 			}
 		}

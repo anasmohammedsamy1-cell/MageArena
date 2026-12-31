@@ -73,6 +73,97 @@ public final class ProceduralBuilder {
 	 * Extends support columns downward from {@code floorY - 1} up to {@code maxDrop} blocks
 	 * whenever terrain underneath is replaceable (air, fluids, foliage). Never force-loads chunks.
 	 */
+	/** Mutable cursor for bounded, server-thread-only foundation terrain inspection. */
+	public static final class FoundationCursor {
+		private final int minX;
+		private final int minZ;
+		private final int maxX;
+		private final int maxZ;
+		private final int floorY;
+		private final int maxDrop;
+		private final int minAllowedY;
+		private int x;
+		private int z;
+		private int dy = 1;
+		private boolean finished;
+
+		public FoundationCursor(int minX, int minZ, int maxX, int maxZ, int floorY, int maxDrop,
+				int minAllowedY) {
+			this.minX = Math.min(minX, maxX);
+			this.maxX = Math.max(minX, maxX);
+			this.minZ = Math.min(minZ, maxZ);
+			this.maxZ = Math.max(minZ, maxZ);
+			this.floorY = floorY;
+			this.maxDrop = Math.max(0, maxDrop);
+			this.minAllowedY = minAllowedY;
+			this.x = this.minX;
+			this.z = this.minZ;
+			this.finished = this.maxDrop == 0;
+		}
+
+		public boolean isFinished() {
+			return finished;
+		}
+
+		private int floorY() {
+			return floorY;
+		}
+
+		private int dy() {
+			return dy;
+		}
+
+		private int minAllowedY() {
+			return minAllowedY;
+		}
+
+		private void advance() {
+			if (finished) {
+				return;
+			}
+			if (dy < maxDrop) {
+				dy++;
+				return;
+			}
+			dy = 1;
+			x++;
+			if (x > maxX) {
+				x = minX;
+				z++;
+				if (z > maxZ) {
+					finished = true;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Advances at most {@code maxSteps} cursor positions, stopping at the supplied nanosecond
+	 * deadline. The caller remains responsible for invoking this only on the server thread.
+	 */
+	public int adaptTerrainFoundation(ServerLevel level, FoundationCursor cursor,
+			Palette<BlockState> foundation, int maxSteps, long deadlineNs) {
+		int steps = 0;
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		while (!cursor.isFinished() && steps < maxSteps) {
+			if (steps > 0 && System.nanoTime() >= deadlineNs) {
+				break;
+			}
+			int y = cursor.floorY() - cursor.dy();
+			pos.set(cursor.x, y, cursor.z);
+			if (y < cursor.minAllowedY() || !level.isLoaded(pos)
+					|| !level.getBlockState(pos).canBeReplaced()) {
+				cursor.advance();
+				steps++;
+				continue;
+			}
+			set(pos.getX(), y, pos.getZ(), foundation);
+			cursor.advance();
+			steps++;
+		}
+		return steps;
+	}
+
 	public void adaptTerrainFoundation(ServerLevel level, int minX, int minZ, int maxX, int maxZ,
 			int floorY, int maxDrop, Palette<BlockState> foundation) {
 		int x0 = Math.min(minX, maxX);

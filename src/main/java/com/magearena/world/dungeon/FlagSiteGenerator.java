@@ -1,18 +1,23 @@
 package com.magearena.world.dungeon;
 
 import com.magearena.MageArena;
+import com.magearena.config.ConfigManager;
 import com.magearena.world.MageArenaWorldData;
+import com.magearena.world.build.PlacementJobState;
 import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagSite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongConsumer;
 
 /**
@@ -44,7 +49,7 @@ public final class FlagSiteGenerator {
 
 	private static final Map<Integer, RegisteredStructure> PROVIDERS = new HashMap<>();
 	private static final Set<Integer> ACTIVE_JOBS = ConcurrentHashMap.newKeySet();
-	private static final ThreadLocal<Boolean> SUPPRESS_CHUNK_LOAD = ThreadLocal.withInitial(() -> Boolean.FALSE);
+	private static final AtomicInteger SUPPRESS_CHUNK_LOAD = new AtomicInteger();
 
 	static {
 		StructureProvider defaultTestProvider = new StructureProvider() {
@@ -81,6 +86,10 @@ public final class FlagSiteGenerator {
 	/** Clears transient in-flight job tracking on server stop so restarts can resume interrupted PLACING sites. */
 	public static void clearTransient() {
 		ACTIVE_JOBS.clear();
+		PENDING_FLAGS.clear();
+		PENDING_CHUNKS.clear();
+		DEFERRED_REQUESTS.clear();
+		com.magearena.world.dungeon.TestDungeonBuilder.clearTransient();
 	}
 
 	public static boolean isJobActive(int flagIndex) {
@@ -96,59 +105,169 @@ public final class FlagSiteGenerator {
 		return worldSeed ^ (0x9E37_79B9_7F4A_7C15L * flagIndex);
 	}
 
+	/** Coordinate-only request queued by {@code ServerChunkEvents.CHUNK_LOAD}. */
+	private record DeferredRequest(String dimensionId, int chunkX, int chunkZ, long readyTick) {
+	}
+
+	private record ChunkRequestKey(String dimensionId, int chunkX, int chunkZ) {
+	}
+
+	private static final java.util.Queue<DeferredRequest> DEFERRED_REQUESTS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	private static final Set<ChunkRequestKey> PENDING_CHUNKS = ConcurrentHashMap.newKeySet();
+	private static final Set<Integer> PENDING_FLAGS = ConcurrentHashMap.newKeySet();
+
 	/**
-	 * Called from {@code ServerChunkEvents.CHUNK_LOAD}. Fast O(5) check over persisted {@link FlagSite}s
-	 * with zero world scanning and zero chunk force-loading.
+	 * Called from {@code ServerChunkEvents.CHUNK_LOAD}. This method never schedules work with
+	 * {@code server.execute()}: that executor may run inline from the chunk-source main-thread task.
+	 * It also never reads saved data or terrain, even when the callback happens on the server thread.
+	 * The later server-tick drain performs the persisted-site lookup and all generation work.
 	 */
 	public static boolean onChunkLoad(ServerLevel level, int chunkX, int chunkZ) {
-		if (Boolean.TRUE.equals(SUPPRESS_CHUNK_LOAD.get())) {
+		if (SUPPRESS_CHUNK_LOAD.get() > 0) {
 			return false;
 		}
 		var server = level.getServer();
-		MageArenaWorldData data = MageArenaWorldData.get(server);
-		if (!data.isInitialized()) {
+		String dimId = level.dimension().identifier().toString();
+		long readyTick = (long) server.getTickCount() + 1L;
+		return enqueueChunkRequest(dimId, chunkX, chunkZ, readyTick);
+	}
+
+	private static boolean enqueueChunkRequest(String dimId, int chunkX, int chunkZ, long readyTick) {
+		ChunkRequestKey key = new ChunkRequestKey(dimId, chunkX, chunkZ);
+		if (!PENDING_CHUNKS.add(key)) {
 			return false;
 		}
-		String dimId = level.dimension().identifier().toString();
-		boolean queuedAny = false;
-		for (FlagSite site : data.flagSites()) {
-			if (!dimId.equals(site.dimensionId())) {
-				continue;
-			}
-			if (site.isPlaced() || site.clearedOnce()) {
-				continue;
-			}
-			int originChunkX = site.x() >> 4;
-			int originChunkZ = site.z() >> 4;
-			// Only trigger on the exact origin chunk so heightmap probing never force-loads an adjacent chunk mid-CHUNK_LOAD.
-			if (chunkX != originChunkX || chunkZ != originChunkZ) {
-				continue;
-			}
-			if (ACTIVE_JOBS.contains(site.index())) {
-				continue;
-			}
-			int flagIndex = site.index();
-			ACTIVE_JOBS.add(flagIndex);
-			queuedAny = true;
-			// Defer terrain probe & scheduling to the server tick loop (never mutate world/storage inside CHUNK_LOAD).
-			server.execute(() -> {
-				try {
-					MageArenaWorldData latest = MageArenaWorldData.get(server);
-					FlagSite cur = latest.findFlagSite(flagIndex).orElse(null);
-					if (cur == null || cur.isPlaced() || cur.clearedOnce()) {
-						ACTIVE_JOBS.remove(flagIndex);
-						return;
-					}
-					if (!scheduleSite(level, latest, cur)) {
-						ACTIVE_JOBS.remove(flagIndex);
-					}
-				} catch (RuntimeException ex) {
-					ACTIVE_JOBS.remove(flagIndex);
-					MageArena.LOGGER.error("Failed deferred generation for flag site #{}", flagIndex, ex);
-				}
-			});
+		DEFERRED_REQUESTS.add(new DeferredRequest(dimId, chunkX, chunkZ, readyTick));
+		return true;
+	}
+
+	/** Drains only requests whose callback tick has passed; all world access happens here. */
+	public static void onServerTickStart(MinecraftServer server) {
+		if (DEFERRED_REQUESTS.isEmpty()) {
+			return;
 		}
-		return queuedAny;
+		long startNs = System.nanoTime();
+		var config = ConfigManager.get().world;
+		long deadlineNs = startNs + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
+				Math.max(1, config.naturalPlanTimeBudgetMillis));
+		int maxOperations = Math.max(1, config.naturalPlanMaxOperationsPerTick);
+		int requests = DEFERRED_REQUESTS.size();
+		int inspected = 0;
+		for (int i = 0; i < requests; i++) {
+			if (inspected > 0 && (inspected >= maxOperations || System.nanoTime() >= deadlineNs)) {
+				break;
+			}
+			DeferredRequest request = DEFERRED_REQUESTS.poll();
+			if (request == null) {
+				return;
+			}
+			inspected++;
+			if (request.readyTick() > server.getTickCount()) {
+				DEFERRED_REQUESTS.add(request);
+				continue;
+			}
+			if (!MageArenaWorldData.get(server).isInitialized()) {
+				DEFERRED_REQUESTS.add(request);
+				continue;
+			}
+			ServerLevel level = findLevel(server, request.dimensionId());
+			if (level == null) {
+				DEFERRED_REQUESTS.add(request);
+				continue;
+			}
+			PENDING_CHUNKS.remove(new ChunkRequestKey(request.dimensionId(), request.chunkX(), request.chunkZ()));
+			processChunkRequest(level, request.chunkX(), request.chunkZ());
+		}
+	}
+
+	private static ServerLevel findLevel(MinecraftServer server, String dimensionId) {
+		for (ServerLevel level : server.getAllLevels()) {
+			if (dimensionId.equals(level.dimension().identifier().toString())) {
+				return level;
+			}
+		}
+		return null;
+	}
+
+	private static void processChunkRequest(ServerLevel level, int chunkX, int chunkZ) {
+		MageArenaWorldData data = MageArenaWorldData.get(level.getServer());
+		if (!data.isInitialized()) {
+			return;
+		}
+		String dimId = level.dimension().identifier().toString();
+		for (FlagSite site : data.flagSites()) {
+			if (!dimId.equals(site.dimensionId()) || chunkX != (site.x() >> 4) || chunkZ != (site.z() >> 4)) {
+				continue;
+			}
+			String jobName = jobNameFor(site.index());
+			if (site.isPlaced() || site.clearedOnce()) {
+				if (!ACTIVE_JOBS.contains(site.index())) {
+					data.removePlacementJob(jobName);
+				}
+				continue;
+			}
+			if (ACTIVE_JOBS.contains(site.index()) || !PENDING_FLAGS.add(site.index())) {
+				continue;
+			}
+			ACTIVE_JOBS.add(site.index());
+			if (!resumeOrScheduleSite(level, data, site)) {
+				ACTIVE_JOBS.remove(site.index());
+				PENDING_FLAGS.remove(site.index());
+			}
+		}
+	}
+
+	/** Resumes a matching saved queue, or starts one new plan for this site. */
+	private static boolean resumeOrScheduleSite(ServerLevel level, MageArenaWorldData data, FlagSite site) {
+		int flagIndex = site.index();
+		RegisteredStructure reg = PROVIDERS.get(flagIndex);
+		if (reg == null) {
+			return false;
+		}
+		String jobName = jobNameFor(flagIndex);
+		var saved = data.findPlacementJob(jobName);
+		if (site.isPlacing() && saved.isPresent() && savedMatchesSite(saved.get(), site)) {
+			PlacementJobState job = saved.get();
+			BlockPos savedOrigin = job.origin();
+			var cleared = clearedDungeonAtSite(data, site);
+			if (cleared.isPresent()) {
+				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(),
+						cleared.get().origin().getY()));
+				data.removePlacementJob(jobName);
+				return false;
+			}
+			FlagSite placing = site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), savedOrigin.getY());
+			data.updateFlagSite(placing);
+			if (!PlacementScheduler.hasJob(jobName) && !TestDungeonBuilder.isPendingNatural(jobName)) {
+				PlacementScheduler.resumeNatural(jobName, level, job,
+						naturalCompletion(level, flagIndex, reg, savedOrigin));
+			}
+			PENDING_FLAGS.remove(flagIndex);
+			return true;
+		}
+		if (saved.isPresent()) {
+			// Only PLACING sites may adopt a queue. Never apply a stale or different-origin queue here.
+			data.removePlacementJob(jobName);
+		}
+		return scheduleSite(level, data, site);
+	}
+
+	private static boolean savedMatchesSite(PlacementJobState job, FlagSite site) {
+		return job.flagIndex() == site.index()
+				&& job.dimensionId().equals(site.dimensionId())
+				&& job.origin().getX() == site.x() && job.origin().getZ() == site.z()
+				&& (!site.isPlacing() || job.origin().getY() == site.y());
+	}
+
+	private static Optional<DungeonState> clearedDungeonAtSite(MageArenaWorldData data, FlagSite site) {
+		for (DungeonState dungeon : data.dungeons()) {
+			if (dungeon.flagIndex() == site.index() && dungeon.dimensionId().equals(site.dimensionId())
+					&& dungeon.cleared() && dungeon.origin().getX() == site.x()
+					&& dungeon.origin().getZ() == site.z()) {
+				return Optional.of(dungeon);
+			}
+		}
+		return Optional.empty();
 	}
 
 	private static boolean scheduleSite(ServerLevel level, MageArenaWorldData data, FlagSite site) {
@@ -157,14 +276,15 @@ public final class FlagSiteGenerator {
 		if (reg == null) {
 			return false;
 		}
-		// Never clobber an already-cleared dungeon instance.
-		BlockPos candidateOrigin = new BlockPos(site.x(), site.y(), site.z());
-		if (data.findDungeonByFlagAndOrigin(flagIndex, candidateOrigin).map(DungeonState::cleared).orElse(false)) {
-			data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), site.y()));
+		// Never clobber an already-cleared dungeon instance, even if its saved Y differs.
+		var cleared = clearedDungeonAtSite(data, site);
+		if (cleared.isPresent()) {
+			data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(),
+					cleared.get().origin().getY()));
 			return false;
 		}
 
-		// Resolve safe terrain Y on first UNPLACED trigger; reuse saved Y when resuming after a crash (PLACING).
+		// Terrain access is confined to the server-tick drain, never the CHUNK_LOAD callback.
 		int resolvedY = site.isPlacing() ? site.y() : resolveSafeOriginY(level, site.x(), site.z(), site.y());
 		BlockPos origin = new BlockPos(site.x(), resolvedY, site.z());
 		FlagSite placing = site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), resolvedY);
@@ -173,22 +293,93 @@ public final class FlagSiteGenerator {
 		String jobName = jobNameFor(flagIndex);
 		ACTIVE_JOBS.add(flagIndex);
 		long seed = siteSeed(data.worldSeed(), flagIndex);
-		int ops = reg.provider().schedule(jobName, level, origin, flagIndex, seed, totalMs -> {
-			ACTIVE_JOBS.remove(flagIndex);
-			MageArenaWorldData latest = MageArenaWorldData.get(level.getServer());
-			latest.findFlagSite(flagIndex).ifPresent(cur ->
-					latest.updateFlagSite(cur.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), resolvedY)));
-			MageArena.LOGGER.info("Generated flag site #{} ({}) in {} at ({}, {}, {}) in {} ms",
-					flagIndex, reg.structureId(), level.dimension().identifier(),
-					origin.getX(), origin.getY(), origin.getZ(), totalMs);
-		});
+		int ops = reg.provider().schedule(jobName, level, origin, flagIndex, seed,
+				naturalCompletion(level, flagIndex, reg, origin));
 		if (ops <= 0) {
+			if (PlacementScheduler.hasJob(jobName) || TestDungeonBuilder.isPendingNatural(jobName)) {
+				PENDING_FLAGS.remove(flagIndex);
+				return true;
+			}
+			FlagSite latest = data.findFlagSite(flagIndex).orElse(placing);
+			if (latest.isPlaced()) {
+				PENDING_FLAGS.remove(flagIndex);
+				return true;
+			}
 			ACTIVE_JOBS.remove(flagIndex);
+			PENDING_FLAGS.remove(flagIndex);
+			data.removePlacementJob(jobName);
+			data.updateFlagSite(placing.withPlacement(FlagSite.STATE_UNPLACED, reg.structureId(), resolvedY));
 			return false;
 		}
-		MageArena.LOGGER.info("Scheduled flag site #{} ({}) at ({}, {}, {}) — {} ops",
-				flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ(), ops);
+		// ACTIVE_JOBS now deduplicates callbacks while the asynchronous plan/placement is in flight.
+		PENDING_FLAGS.remove(flagIndex);
+		MageArena.LOGGER.info("Started natural flag site #{} ({}) at ({}, {}, {})",
+				flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ());
 		return true;
+	}
+
+	private static LongConsumer naturalCompletion(ServerLevel level, int flagIndex,
+			RegisteredStructure reg, BlockPos origin) {
+		return totalMs -> {
+			ACTIVE_JOBS.remove(flagIndex);
+			PENDING_FLAGS.remove(flagIndex);
+			MageArenaWorldData latest = MageArenaWorldData.get(level.getServer());
+			if (totalMs < 0L) {
+				latest.findFlagSite(flagIndex).ifPresent(cur -> {
+					if (isCurrentPlacingSite(cur, origin)) {
+						latest.updateFlagSite(cur.withPlacement(FlagSite.STATE_UNPLACED,
+								reg.structureId(), origin.getY()));
+					}
+				});
+				MageArena.LOGGER.warn("Natural flag site #{} returned to UNPLACED after a planning failure", flagIndex);
+				return;
+			}
+			latest.findFlagSite(flagIndex).ifPresent(cur -> {
+				if (isCurrentPlacingSite(cur, origin) && !cur.clearedOnce()) {
+					latest.updateFlagSite(cur.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), origin.getY()));
+				}
+			});
+			MageArena.LOGGER.info("Generated flag site #{} ({}) in {} ms",
+					flagIndex, reg.structureId(), totalMs);
+		};
+	}
+
+	private static boolean isCurrentPlacingSite(FlagSite site, BlockPos origin) {
+		return site.isPlacing() && site.x() == origin.getX() && site.y() == origin.getY()
+				&& site.z() == origin.getZ();
+	}
+
+	/** Resumes durable natural jobs after restart without planning or touching unloaded chunks. */
+	public static void resumePersisted(MinecraftServer server) {
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		for (FlagSite site : data.flagSites()) {
+			int flagIndex = site.index();
+			String jobName = jobNameFor(flagIndex);
+			if (site.isPlaced() || site.clearedOnce()) {
+				data.removePlacementJob(jobName);
+				ACTIVE_JOBS.remove(flagIndex);
+				PENDING_FLAGS.remove(flagIndex);
+				continue;
+			}
+			var saved = data.findPlacementJob(jobName);
+			if (!site.isPlacing()) {
+				// PLACING is the durable resume marker. An UNPLACED site must not adopt a stale queue.
+				if (saved.isPresent()) {
+					data.removePlacementJob(jobName);
+				}
+				continue;
+			}
+			ServerLevel level = findLevel(server, site.dimensionId());
+			if (level == null || PROVIDERS.get(flagIndex) == null) {
+				continue;
+			}
+			ACTIVE_JOBS.add(flagIndex);
+			PENDING_FLAGS.add(flagIndex);
+			if (!resumeOrScheduleSite(level, data, site)) {
+				ACTIVE_JOBS.remove(flagIndex);
+				PENDING_FLAGS.remove(flagIndex);
+			}
+		}
 	}
 
 	/**
@@ -211,7 +402,7 @@ public final class FlagSiteGenerator {
 		int maxCx = approxMax.getX() >> 4;
 		int minCz = approxMin.getZ() >> 4;
 		int maxCz = approxMax.getZ() >> 4;
-		SUPPRESS_CHUNK_LOAD.set(Boolean.TRUE);
+		SUPPRESS_CHUNK_LOAD.incrementAndGet();
 		try {
 			for (int cx = minCx; cx <= maxCx; cx++) {
 				for (int cz = minCz; cz <= maxCz; cz++) {
@@ -220,21 +411,33 @@ public final class FlagSiteGenerator {
 			}
 
 			site = data.findFlagSite(flagIndex).orElse(site);
-			int resolvedY = site.isPlaced() || site.isPlacing()
-					? site.y()
-					: resolveSafeOriginY(level, site.x(), site.z(), site.y());
-			BlockPos origin = new BlockPos(site.x(), resolvedY, site.z());
+			var cleared = clearedDungeonAtSite(data, site);
+			BlockPos origin;
+			if (site.clearedOnce() || cleared.isPresent()) {
+				origin = cleared.isPresent() ? cleared.get().origin()
+						: new BlockPos(site.x(), site.y(), site.z());
+				if (!site.isPlaced()) {
+					data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), origin.getY()));
+				}
+			} else {
+				int resolvedY = site.isPlaced() || site.isPlacing()
+						? site.y()
+						: resolveSafeOriginY(level, site.x(), site.z(), site.y());
+				origin = new BlockPos(site.x(), resolvedY, site.z());
 
-			if (!site.isPlaced()) {
-				String jobName = jobNameFor(flagIndex);
-				PlacementScheduler.cancelJob(jobName);
-				ACTIVE_JOBS.remove(flagIndex);
-				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), resolvedY));
-				long seed = siteSeed(data.worldSeed(), flagIndex);
-				long elapsedMs = reg.provider().buildImmediate(level, origin, flagIndex, seed);
-				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), resolvedY));
-				MageArena.LOGGER.info("Generated flag site #{} ({}) for teleport at ({}, {}, {}) in {} ms",
-						flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ(), elapsedMs);
+				if (!site.isPlaced()) {
+					String jobName = jobNameFor(flagIndex);
+					TestDungeonBuilder.cancelNatural(jobName);
+					PlacementScheduler.cancelJob(jobName);
+					PENDING_FLAGS.remove(flagIndex);
+					ACTIVE_JOBS.remove(flagIndex);
+					data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), resolvedY));
+					long seed = siteSeed(data.worldSeed(), flagIndex);
+					long elapsedMs = reg.provider().buildImmediate(level, origin, flagIndex, seed);
+					data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), resolvedY));
+					MageArena.LOGGER.info("Generated flag site #{} ({}) for teleport at ({}, {}, {}) in {} ms",
+							flagIndex, reg.structureId(), origin.getX(), origin.getY(), origin.getZ(), elapsedMs);
+				}
 			}
 
 			BlockPos landing = TestDungeonBuilder.entranceLanding(origin);
@@ -250,7 +453,7 @@ public final class FlagSiteGenerator {
 			}
 			return landing;
 		} finally {
-			SUPPRESS_CHUNK_LOAD.set(Boolean.FALSE);
+			SUPPRESS_CHUNK_LOAD.decrementAndGet();
 		}
 	}
 
@@ -259,6 +462,10 @@ public final class FlagSiteGenerator {
 	 * Overworld uses {@code MOTION_BLOCKING_NO_LEAVES}; Nether searches between y=34..96 for solid ground + headroom.
 	 */
 	public static int resolveSafeOriginY(ServerLevel level, int x, int z, int fallbackY) {
+		// Both heightmap and block-state probes are loaded-only; never request a FULL chunk here.
+		if (!level.isLoaded(new BlockPos(x, fallbackY, z))) {
+			return fallbackY;
+		}
 		boolean isNether = FlagDefinition.NETHER_ID.equals(level.dimension().identifier().toString());
 		if (!isNether) {
 			int minAllowed = level.getMinY() + 16;

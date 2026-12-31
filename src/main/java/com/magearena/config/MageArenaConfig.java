@@ -50,6 +50,12 @@ public final class MageArenaConfig {
 		public int dungeonResetMinutes = 20;
 		/** Max blocks placed per server tick by the chunk-safe placement scheduler. */
 		public int maxBlocksPerPlacementTick = 256;
+		/** Elapsed-time budget for placement writes and deferred-operation inspection per server tick. */
+		public int placementTimeBudgetMillis = 4;
+		/** Maximum terrain-foundation steps examined per natural-plan tick. */
+		public int naturalPlanMaxOperationsPerTick = 256;
+		/** Elapsed-time budget for natural-plan foundation work per server tick. */
+		public int naturalPlanTimeBudgetMillis = 4;
 		/** Duration in ticks of the Flag Altar rising animation. */
 		public int flagRiseTicks = 60;
 		/** Radius (blocks) around a dungeon center where players count as inside for UI/reset rules. */

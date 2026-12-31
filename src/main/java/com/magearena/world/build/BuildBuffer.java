@@ -46,7 +46,12 @@ public final class BuildBuffer {
 	}
 
 	public List<BlockOp> sortedOps() {
-		List<BlockOp> list = new ArrayList<>(ops.values());
+		return sortedOps(new ArrayList<>(ops.values()));
+	}
+
+	/** Returns a deterministic chunk-first copy without mutating the caller's list. */
+	public static List<BlockOp> sortedOps(List<BlockOp> input) {
+		List<BlockOp> list = new ArrayList<>(input);
 		list.sort(CHUNK_ORDER);
 		return list;
 	}
