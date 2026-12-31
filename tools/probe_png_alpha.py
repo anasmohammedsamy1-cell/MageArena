@@ -75,7 +75,7 @@ def decode(png: bytes):
                 line[i] = (line[i] + pr) & 255
         out += line
         prev = line
-    return width, height, color_type, channels, out
+    return width, height, bit_depth, color_type, channels, palette, trns, out
 
 
 def main() -> None:
