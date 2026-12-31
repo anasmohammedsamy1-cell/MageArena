@@ -394,33 +394,46 @@ public class S08SpellsGameTests {
 	public void wispLevel3TargetsEveryMobWithinThirtyBlocks(GameTestHelper h) {
 		var level = h.getLevel();
 		WispManager.clear();
-		try {
-			ServerPlayer caster = casterWith(h, Map.of(WispSpell.ID, 3), 2.5, 4.5, -90.0F);
-			double[] insideX = {6.5, 10.5, 16.5, 22.5, 26.5};
-			java.util.List<Zombie> inside = new java.util.ArrayList<>();
-			for (double x : insideX) {
-				level.getChunkAt(h.absolutePos(BlockPos.containing(x, 2, 4.5)));
-				inside.add(spawnMob(h, EntityTypes.ZOMBIE, x, 4.5));
-			}
-			// Outside 30 blocks from the caster book position (~3.25, 2, 4.5).
-			level.getChunkAt(h.absolutePos(BlockPos.containing(36.5, 2, 4.5)));
-			Zombie outside = spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
+		ServerPlayer caster = casterWith(h, Map.of(WispSpell.ID, 3), 2.5, 4.5, -90.0F);
+		double[] insideX = {6.5, 10.5, 16.5, 22.5, 26.5};
+		java.util.List<Zombie> inside = new java.util.ArrayList<>();
+		for (double x : insideX) {
+			level.getChunkAt(h.absolutePos(BlockPos.containing(x, 2, 4.5)));
+			inside.add(spawnMob(h, EntityTypes.ZOMBIE, x, 4.5));
+		}
+		// Outside 30 blocks from the caster book position (~3.25, 2, 4.5).
+		level.getChunkAt(h.absolutePos(BlockPos.containing(36.5, 2, 4.5)));
+		Zombie outside = spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
 
-			int spawned = WispManager.cast(caster, SpellLevel.III);
-			h.assertTrue(spawned >= inside.size(),
-					"Level III Wisp must launch at least 1 wisp per valid mob within 30 blocks (got " + spawned + ")");
+		// Freshly spawned entities can be absent from the level's area query on tick 0.
+		// Wait for every mob (including the outside control) to be visible, then cast once.
+		boolean[] castDone = {false};
+		int[] spawned = {0};
+		h.succeedWhen(() -> {
+			if (!castDone[0]) {
+				boolean allVisible = inside.stream().allMatch(z -> level.getEntitiesOfClass(
+						LivingEntity.class, new AABB(z.blockPosition()).inflate(2.0)).contains(z))
+						&& level.getEntitiesOfClass(LivingEntity.class,
+								new AABB(outside.blockPosition()).inflate(2.0)).contains(outside);
+				if (!allVisible) {
+					throw new AssertionError("waiting for Wisp targets to be queryable");
+				}
+				spawned[0] = WispManager.cast(caster, SpellLevel.III);
+				castDone[0] = true;
+			}
+			h.assertTrue(spawned[0] >= inside.size(),
+					"Level III Wisp must launch at least 1 wisp per valid mob within 30 blocks (got "
+							+ spawned[0] + ")");
 			for (Zombie z : inside) {
 				h.assertTrue(WispManager.hasTarget(caster.getUUID(), z.getUUID()),
 						"Level III Wisp must target inside zombie at x=" + z.getX());
 			}
 			h.assertTrue(!WispManager.hasTarget(caster.getUUID(), outside.getUUID()),
 					"Level III Wisp must NOT target outside zombie beyond 30 blocks");
-			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == spawned,
-					"All " + spawned + " Level III wisps must be actively tracked");
-		} finally {
+			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == spawned[0],
+					"All " + spawned[0] + " Level III wisps must be actively tracked");
 			WispManager.clear();
-		}
-		h.succeed();
+		});
 	}
 
 	// =========================================================================
