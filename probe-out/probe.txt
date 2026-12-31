@@ -1,0 +1,72 @@
+MAIN_CP=
+CLIENT_CP=
+MCJAR=
+=== MC JAR VILLAGER/RECIPE/ADVANCEMENT/MERCHANT RESOURCES ===
+java.io.FileNotFoundException:  (No such file or directory)
+	at java.base/java.io.RandomAccessFile.open0(Native Method)
+	at java.base/java.io.RandomAccessFile.open(RandomAccessFile.java:338)
+	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:257)
+	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:211)
+	at java.base/java.util.zip.ZipFile$Source.<init>(ZipFile.java:1539)
+	at java.base/java.util.zip.ZipFile$Source.get(ZipFile.java:1506)
+	at java.base/java.util.zip.ZipFile$CleanableResource.<init>(ZipFile.java:704)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:204)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:150)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:131)
+	at jdk.jartool/sun.tools.jar.Main.list(Main.java:1553)
+	at jdk.jartool/sun.tools.jar.Main.run(Main.java:361)
+	at jdk.jartool/sun.tools.jar.Main.main(Main.java:1731)
+=== CLIENT CLASSES SEARCH ===
+java.io.FileNotFoundException:  (No such file or directory)
+	at java.base/java.io.RandomAccessFile.open0(Native Method)
+	at java.base/java.io.RandomAccessFile.open(RandomAccessFile.java:338)
+	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:257)
+	at java.base/java.io.RandomAccessFile.<init>(RandomAccessFile.java:211)
+	at java.base/java.util.zip.ZipFile$Source.<init>(ZipFile.java:1539)
+	at java.base/java.util.zip.ZipFile$Source.get(ZipFile.java:1506)
+	at java.base/java.util.zip.ZipFile$CleanableResource.<init>(ZipFile.java:704)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:204)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:150)
+	at java.base/java.util.zip.ZipFile.<init>(ZipFile.java:131)
+	at jdk.jartool/sun.tools.jar.Main.list(Main.java:1553)
+	at jdk.jartool/sun.tools.jar.Main.run(Main.java:361)
+	at jdk.jartool/sun.tools.jar.Main.main(Main.java:1731)
+=== CLASSES ===
+----- net.minecraft.world.entity.npc.villager.VillagerProfession -----
+Error: class not found: net.minecraft.world.entity.npc.villager.VillagerProfession
+----- net.minecraft.client.renderer.entity.VillagerRenderer -----
+Error: class not found: net.minecraft.client.renderer.entity.VillagerRenderer
+----- net.minecraft.client.model.VillagerModel -----
+Error: class not found: net.minecraft.client.model.VillagerModel
+----- net.minecraft.client.renderer.entity.state.VillagerRenderState -----
+Error: class not found: net.minecraft.client.renderer.entity.state.VillagerRenderState
+----- net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer -----
+Error: class not found: net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer
+----- net.minecraft.client.renderer.texture.TextureAtlas -----
+Error: class not found: net.minecraft.client.renderer.texture.TextureAtlas
+----- net.minecraft.client.resources.TextureAtlasHolder -----
+Error: class not found: net.minecraft.client.resources.TextureAtlasHolder
+----- net.minecraft.client.renderer.entity.WanderingTraderRenderer -----
+Error: class not found: net.minecraft.client.renderer.entity.WanderingTraderRenderer
+----- net.minecraft.world.entity.npc.villager.Villager -----
+Error: class not found: net.minecraft.world.entity.npc.villager.Villager
+----- net.minecraft.world.inventory.MerchantMenu -----
+Error: class not found: net.minecraft.world.inventory.MerchantMenu
+----- net.minecraft.world.inventory.MerchantContainer -----
+Error: class not found: net.minecraft.world.inventory.MerchantContainer
+----- net.minecraft.world.item.trading.MerchantOffers -----
+Error: class not found: net.minecraft.world.item.trading.MerchantOffers
+----- net.minecraft.world.item.trading.MerchantOffer -----
+Error: class not found: net.minecraft.world.item.trading.MerchantOffer
+----- net.minecraft.client.gui.screens.inventory.MerchantScreen -----
+Error: class not found: net.minecraft.client.gui.screens.inventory.MerchantScreen
+----- net.minecraft.server.level.ServerPlayer -----
+Error: class not found: net.minecraft.server.level.ServerPlayer
+----- net.minecraft.world.item.crafting.RecipeManager -----
+Error: class not found: net.minecraft.world.item.crafting.RecipeManager
+----- net.minecraft.world.advancement.Advancement -----
+Error: class not found: net.minecraft.world.advancement.Advancement
+=== VillagerRenderer bytecode ===
+Error: class not found: net.minecraft.client.renderer.entity.VillagerRenderer
+=== VillagerProfession bytecode ===
+Error: class not found: net.minecraft.world.entity.npc.villager.VillagerProfession
