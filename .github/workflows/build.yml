@@ -118,6 +118,70 @@ jobs:
             echo "API classpath inspection unavailable; continuing to compiler diagnostics"
           fi
 
+      - name: Temporary 26.4 API probe
+        run: |
+          cat > /tmp/probe.gradle <<'EOF'
+          allprojects {
+            afterEvaluate {
+              if (project == rootProject) {
+                tasks.register("printProbeClasspath") {
+                  doLast {
+                    println "MAIN_CP=" + sourceSets.main.compileClasspath.asPath
+                    println "CLIENT_CP=" + sourceSets.client.compileClasspath.asPath
+                  }
+                }
+              }
+            }
+          }
+          EOF
+          gradle -q -I /tmp/probe.gradle printProbeClasspath --no-daemon > /tmp/cp.txt 2>&1 || true
+          CP=$(grep '^MAIN_CP=' /tmp/cp.txt | head -1 | cut -d= -f2-)
+          CLIENT_CP=$(grep '^CLIENT_CP=' /tmp/cp.txt | head -1 | cut -d= -f2-)
+          mkdir -p probe-out
+          {
+            echo "MAIN_CP=$CP"
+            echo "CLIENT_CP=$CLIENT_CP"
+            MCJAR=$(echo "$CP" | tr ':' '\n' | grep -E 'minecraft.*\.jar$' | head -1)
+            echo "MCJAR=$MCJAR"
+            echo "=== MC JAR VILLAGER/RECIPE/ADVANCEMENT/MERCHANT RESOURCES ==="
+            jar tf "$MCJAR" | grep -iE 'villager|merchant|recipe|advancement|atlas' | sort | head -400
+            echo "=== CLIENT CLASSES SEARCH ==="
+            jar tf "$MCJAR" | grep -iE 'client/(renderer|model|resources).*(villager|profession|atlas)' | sort | head -200
+            echo "=== CLASSES ==="
+            for C in \
+              net.minecraft.world.entity.npc.villager.VillagerProfession \
+              net.minecraft.client.renderer.entity.VillagerRenderer \
+              net.minecraft.client.model.VillagerModel \
+              net.minecraft.client.renderer.entity.state.VillagerRenderState \
+              net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer \
+              net.minecraft.client.renderer.texture.TextureAtlas \
+              net.minecraft.client.resources.TextureAtlasHolder \
+              net.minecraft.client.renderer.entity.WanderingTraderRenderer \
+              net.minecraft.world.entity.npc.villager.Villager \
+              net.minecraft.world.inventory.MerchantMenu \
+              net.minecraft.world.inventory.MerchantContainer \
+              net.minecraft.world.item.trading.MerchantOffers \
+              net.minecraft.world.item.trading.MerchantOffer \
+              net.minecraft.client.gui.screens.inventory.MerchantScreen \
+              net.minecraft.server.level.ServerPlayer \
+              net.minecraft.world.item.crafting.RecipeManager \
+              net.minecraft.world.advancement.Advancement; do
+              echo "----- $C -----"
+              javap -p -classpath "$CP" "$C" 2>&1 | head -140 || true
+            done
+            echo "=== VillagerRenderer bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.client.renderer.entity.VillagerRenderer 2>&1 | head -500
+            echo "=== VillagerProfession bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.VillagerProfession 2>&1 | head -300
+          } > probe-out/probe.txt 2>&1
+          echo "probe lines: $(wc -l < probe-out/probe.txt)"
+      - name: Upload temporary API probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-probe-out
+          path: probe-out/probe.txt
+          if-no-files-found: error
+
       - name: Run JUnit unit tests
         run: |
           mkdir -p build
