@@ -13,6 +13,8 @@ jobs:
   package-universal:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -181,6 +183,13 @@ jobs:
           name: api-probe-out
           path: probe-out/probe.txt
           if-no-files-found: error
+      - name: Publish temporary API probe to branch
+        run: |
+          git config user.name "magearena-probe"
+          git config user.email "probe@magearena.local"
+          git add probe-out/probe.txt
+          git commit -m "probe: 26.4 API signatures [skip ci]" || true
+          git push origin HEAD:arena/8bb4253f-magearena || true
 
       - name: Run JUnit unit tests
         run: |
