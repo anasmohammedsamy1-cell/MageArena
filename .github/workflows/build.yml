@@ -111,11 +111,11 @@ jobs:
             tail -n 60 build/junit-output.log || true
             echo "=== Annotations (JUnit diag) ==="
             {
-              grep -nE 'error:|symbol:' build/junit-output.log | head -n 3
+              grep -nE 'error:|symbol:|location:' build/junit-output.log | head -n 40
               grep -h -m1 '<failure\|<error' build/test-results/test/*.xml 2>/dev/null | head -n 2
               grep -E 'FAILED|> Task :test' build/junit-output.log | head -n 3
-            } | head -n 8 | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | tr '\n\r' '  ' | cut -c1-220)
+            } | head -n 45 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr '\n\r' '  ' | cut -c1-500)
               echo "::error title=JUnit::${clean}"
             done || true
             exit 1
