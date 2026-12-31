@@ -115,8 +115,8 @@ public class S14VillagersNpcsGameTests {
 
 		// Loading a far-away GameTest chunk does not tick its entities. Acquire a
 		// test-owned entity-ticking ticket and wait for readiness before spawning.
-		ChunkPos chunk = new ChunkPos(villagerPos);
-		ChunkPos jobChunk = new ChunkPos(jobPos);
+		ChunkPos chunk = new ChunkPos(villagerPos.getX() >> 4, villagerPos.getZ() >> 4);
+		ChunkPos jobChunk = new ChunkPos(jobPos.getX() >> 4, jobPos.getZ() >> 4);
 		long chunkKey = ChunkPos.pack(chunk.x(), chunk.z());
 		long jobChunkKey = ChunkPos.pack(jobChunk.x(), jobChunk.z());
 		boolean forced = level.setChunkForced(chunk.x(), chunk.z(), true);
