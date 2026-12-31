@@ -33,6 +33,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -40,7 +41,9 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -363,5 +366,160 @@ public class S14VillagersNpcsGameTests {
 				"The voice phrase must respond at a nearby Mirror");
 		h.assertTrue(!FlagProgress.hasFlag(player, 1), "Mirror lore/voice must not grant dungeon progress");
 		h.succeed();
+	}
+
+	private static Villager villagerWithProfession(GameTestHelper h, ResourceKey<VillagerProfession> professionKey,
+			Vec3 relativePos) {
+		ServerLevel level = h.getLevel();
+		Villager villager = h.spawn(EntityTypes.VILLAGER, relativePos);
+		var profession = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(professionKey);
+		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), profession, 1));
+		NpcVillagerService.onEntityLoad(villager, level);
+		return villager;
+	}
+
+	/**
+	 * S14 feedback fix: one right-click opens the merchant screen exactly once and it
+	 * stays open. Repeated interactions (held right-click / duplicate packets) and
+	 * entity-load shop checks must never replace the offers list or swap the menu
+	 * while a player is trading, for both custom professions.
+	 */
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_merchant_screen_stays_open", maxTicks = 80)
+	public void merchantScreenOpensOnceAndOffersSurviveRepeatedInteractions(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+
+		// Soup Sweetie.
+		ServerPlayer soupPlayer = survivalPlayer(h);
+		soupPlayer.setPos(h.absoluteVec(new Vec3(4.5, 2.0, 3.0)));
+		Villager soup = villagerWithProfession(h, NpcRegistrations.SOUP_SWEETIE, new Vec3(4.5, 2.0, 4.5));
+		h.assertTrue(soup.getOffers().size() == 6,
+				"Soup Sweetie must start with five soups plus Empty Soup Bowls");
+		soup.getOffers().get(0).increaseUses();
+		int soupUsesBefore = soup.getOffers().get(0).getUses();
+		MerchantOffers soupOffersBefore = soup.getOffers();
+
+		InteractionResult first = NpcVillagerService.onUseEntity(soupPlayer, level, InteractionHand.MAIN_HAND, soup, null);
+		h.assertTrue(first == InteractionResult.SUCCESS, "Right-clicking the Soup Sweetie must consume the interaction");
+		h.assertTrue(soup.getTradingPlayer() == soupPlayer,
+				"The first right-click must make the player the Soup Sweetie's trading player");
+		h.assertTrue(soupPlayer.containerMenu instanceof MerchantMenu,
+				"The first right-click must open a MerchantMenu for the Soup Sweetie");
+		var soupMenu = soupPlayer.containerMenu;
+		h.assertTrue(((MerchantMenu) soupMenu).stillValid(soupPlayer),
+				"The Soup Sweetie merchant menu must be valid right after opening");
+
+		for (int i = 0; i < 3; i++) {
+			NpcVillagerService.onUseEntity(soupPlayer, level, InteractionHand.MAIN_HAND, soup, null);
+		}
+		h.assertTrue(soup.getTradingPlayer() == soupPlayer,
+				"Repeated right-clicks must not lose the trading player");
+		h.assertTrue(soupPlayer.containerMenu == soupMenu,
+				"Repeated right-clicks must not replace the open merchant menu");
+		h.assertTrue(soup.getOffers() == soupOffersBefore,
+				"Repeated right-clicks must not replace the Soup Sweetie offers list");
+		h.assertTrue(soup.getOffers().get(0).getUses() == soupUsesBefore,
+				"Repeated right-clicks must not reset Soup Sweetie offer use counters");
+
+		NpcVillagerService.onEntityLoad(soup, level);
+		h.assertTrue(soup.getOffers() == soupOffersBefore,
+				"Entity-load shop checks must not replace offers while a merchant menu is open");
+		h.assertTrue(((MerchantMenu) soupPlayer.containerMenu).stillValid(soupPlayer),
+				"The Soup Sweetie merchant menu must stay valid while trading");
+		soup.setTradingPlayer(null);
+
+		// Arcane Wizard.
+		ServerPlayer arcanePlayer = survivalPlayer(h);
+		arcanePlayer.setPos(h.absoluteVec(new Vec3(6.5, 2.0, 3.0)));
+		Villager arcane = villagerWithProfession(h, NpcRegistrations.ARCANE_WIZARD, new Vec3(6.5, 2.0, 4.5));
+		MerchantOffer dust = manaDustOffer(arcane);
+		h.assertTrue(dust != null, "Arcane Wizard must start with a Mana Dust offer");
+		dust.increaseUses();
+		int dustUsesBefore = dust.getUses();
+		MerchantOffers arcaneOffersBefore = arcane.getOffers();
+
+		InteractionResult arcaneFirst = NpcVillagerService.onUseEntity(arcanePlayer, level, InteractionHand.MAIN_HAND, arcane, null);
+		h.assertTrue(arcaneFirst == InteractionResult.SUCCESS, "Right-clicking the Arcane Wizard must consume the interaction");
+		h.assertTrue(arcane.getTradingPlayer() == arcanePlayer,
+				"The first right-click must make the player the Arcane Wizard's trading player");
+		h.assertTrue(arcanePlayer.containerMenu instanceof MerchantMenu,
+				"The first right-click must open a MerchantMenu for the Arcane Wizard");
+		var arcaneMenu = arcanePlayer.containerMenu;
+
+		for (int i = 0; i < 3; i++) {
+			NpcVillagerService.onUseEntity(arcanePlayer, level, InteractionHand.MAIN_HAND, arcane, null);
+		}
+		NpcVillagerService.onEntityLoad(arcane, level);
+		h.assertTrue(arcanePlayer.containerMenu == arcaneMenu,
+				"Repeated right-clicks must not replace the Arcane Wizard merchant menu");
+		h.assertTrue(arcane.getOffers() == arcaneOffersBefore,
+				"Repeated right-clicks must not replace the Arcane Wizard offers list");
+		MerchantOffer dustAfter = manaDustOffer(arcane);
+		h.assertTrue(dustAfter != null && dustAfter.getUses() == dustUsesBefore,
+				"The daily Mana Dust use count must survive repeated interactions while trading");
+		h.assertTrue(((MerchantMenu) arcanePlayer.containerMenu).stillValid(arcanePlayer),
+				"The Arcane Wizard merchant menu must stay valid while trading");
+		arcane.setTradingPlayer(null);
+		h.succeed();
+	}
+
+	/** S14 feedback fix: vanilla villagers must keep vanilla interaction behaviour. */
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_merchant_screen_stays_open", maxTicks = 80)
+	public void vanillaVillagerInteractionIsUnchanged(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		ServerPlayer player = survivalPlayer(h);
+		player.setPos(h.absoluteVec(new Vec3(4.5, 2.0, 3.0)));
+		Villager librarian = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
+		var profession = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.LIBRARIAN);
+		librarian.setVillagerData(new VillagerData(librarian.getVillagerData().type(), profession, 1));
+
+		InteractionResult result = NpcVillagerService.onUseEntity(player, level, InteractionHand.MAIN_HAND, librarian, null);
+		h.assertTrue(result == InteractionResult.PASS,
+				"The S14 service must pass vanilla villagers through to vanilla behaviour");
+		h.assertTrue(librarian.getTradingPlayer() == null,
+				"The S14 service must not start trading for vanilla villagers");
+		h.succeed();
+	}
+
+	/**
+	 * S14 feedback fix: the Arcane Altar and Soup Pot shaped recipes load in the
+	 * recipe manager, and both recipe-unlock advancements exist with the recipe
+	 * reward wired so the recipes appear in the player's recipe book.
+	 */
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_station_recipes_and_unlock_advancements", maxTicks = 80)
+	public void stationRecipesLoadAndUnlockAdvancementsGrantThem(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		ServerPlayer player = survivalPlayer(h);
+
+		assertStationRecipeUnlocked(h, level, player, "arcane_altar",
+				List.of("has_magic_ore", "has_mana_dust", "has_deepslate"));
+		assertStationRecipeUnlocked(h, level, player, "soup_pot",
+				List.of("has_cauldron", "has_amethyst_shard", "has_planks"));
+		h.succeed();
+	}
+
+	private static void assertStationRecipeUnlocked(GameTestHelper h, ServerLevel level, ServerPlayer player,
+			String stationId, List<String> inventoryCriteria) {
+		var recipeKey = ResourceKey.create(Registries.RECIPE,
+				Identifier.fromNamespaceAndPath("mage_arena", stationId));
+		h.assertTrue(level.getRecipeManager().byKey(recipeKey).isPresent(),
+				"mage_arena:" + stationId + " must load in the recipe manager");
+
+		var advancementId = Identifier.fromNamespaceAndPath("mage_arena", "recipes/misc/" + stationId);
+		var advancement = level.getServer().getAdvancements().get(advancementId);
+		h.assertTrue(advancement != null,
+				"mage_arena:recipes/misc/" + stationId + " advancement must load");
+		h.assertTrue(advancement.value().rewards().recipes().contains(recipeKey.identifier()),
+				"The " + stationId + " advancement must reward the mage_arena:" + stationId + " recipe");
+		for (String criterion : inventoryCriteria) {
+			h.assertTrue(advancement.value().criteria().containsKey(criterion),
+					"The " + stationId + " advancement must use the " + criterion + " inventory criterion");
+		}
+		h.assertTrue(advancement.value().criteria().containsKey("has_the_recipe"),
+				"The " + stationId + " advancement must include the recipe_unlocked criterion");
+
+		player.getAdvancements().revoke(advancement, "has_the_recipe");
+		player.getAdvancements().award(advancement, "has_the_recipe");
+		h.assertTrue(player.getAdvancements().getOrStartProgress(advancement).isDone(),
+				"Granting the recipe criterion must complete the " + stationId + " unlock advancement");
 	}
 }
