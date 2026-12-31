@@ -86,6 +86,10 @@ public class S14VillagersNpcsGameTests {
 			net.minecraft.world.level.block.Block jobBlock, ResourceKey<VillagerProfession> professionKey,
 			boolean arcaneWizard) {
 		ServerLevel level = h.getLevel();
+		// A registered player supplies the normal entity-ticking chunk ticket. Merely loading
+		// the GameTest structure does not tick entities in its far-away chunk.
+		ServerPlayer player = survivalPlayer(h);
+		player.setPos(h.absoluteVec(new Vec3(2.5, 2.0, 4.5)));
 		// The shared empty structure is entirely air. Give the villager a real floor so
 		// vanilla gravity and brain/pathfinding run instead of dropping it out of the world.
 		for (int x = 0; x < 8; x++) {
@@ -106,6 +110,9 @@ public class S14VillagersNpcsGameTests {
 					holder -> villager.getVillagerData().profession().value().acquirableJobSite().test(holder),
 					villager.blockPosition(), 48,
 					net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
+			if (villager.tickCount == 0) {
+				throw new AssertionError("waiting for villager entity ticking; player=" + player.position());
+			}
 			if (!villager.getVillagerData().profession().is(professionKey)) {
 				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
 						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
