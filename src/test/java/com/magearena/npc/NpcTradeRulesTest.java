@@ -7,6 +7,8 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class NpcTradeRulesTest {
 	@Test
@@ -44,4 +46,39 @@ class NpcTradeRulesTest {
 				.afterCompletedTrade(false, 6, 35);
 		assertEquals(3, ordinary.unsuccessfulTrades());
 	}
+	@Test
+	void sixthUnsuccessfulTradeGuaranteesMissingOrdinaryPage() {
+		NpcTradeRules.GnomeTradeDecision decision = NpcTradeRules.decideGnomeTrade(
+				List.of("blink", "wisp", "doom"), Set.of("blink"), 5, 6, null);
+		assertEquals("wisp", decision.selectedPage());
+		assertTrue(decision.pityAwarded());
+		assertTrue(decision.newPageType());
+
+		NpcTradeRules.GnomeTradeDecision newPage = NpcTradeRules.decideGnomeTrade(
+				List.of("blink", "wisp"), Set.of("blink"), 5, 6, "wisp");
+		assertEquals("wisp", newPage.selectedPage());
+		assertFalse(newPage.pityAwarded());
+		assertTrue(newPage.newPageType());
+	}
+
+	@Test
+	void doomAndInvalidRollsNeverBecomeGnomePageRewards() {
+		NpcTradeRules.GnomeTradeDecision doom = NpcTradeRules.decideGnomeTrade(
+				List.of("doom"), Set.of(), 5, 6, "doom");
+		assertNull(doom.selectedPage());
+		assertFalse(doom.hasPageReward());
+		assertFalse(doom.pityAwarded());
+
+		NpcTradeRules.GnomeTradeDecision invalid = NpcTradeRules.decideGnomeTrade(
+				List.of("blink"), Set.of("blink"), 0, 6, "not_a_page");
+		assertNull(invalid.selectedPage());
+	}
+
+	@Test
+	void cooldownNeverShortensAnExistingDeadline() {
+		NpcTradeRules.TradeState state = new NpcTradeRules.TradeState(100L, 5_000L, 2)
+				.afterCompletedTrade(false, 6, 35);
+		assertEquals(5_000L, state.cooldownUntilTicks());
+	}
+
 }

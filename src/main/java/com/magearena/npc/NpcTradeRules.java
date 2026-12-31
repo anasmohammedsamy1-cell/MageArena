@@ -51,22 +51,52 @@ public final class NpcTradeRules {
 		}
 
 		public TradeState afterCompletedTrade(boolean newPageType, int pityTrades, int cooldownSeconds) {
-			if (!newPageType && unsuccessfulTrades + 1 >= pityTrades) {
-				return new TradeState(gameTimeTicks, gameTimeTicks + cooldownSeconds * 20L, 0);
-			}
-			return new TradeState(gameTimeTicks, gameTimeTicks + cooldownSeconds * 20L,
-					newPageType ? 0 : unsuccessfulTrades + 1);
+			long readyAt = Math.max(cooldownUntilTicks, gameTimeTicks + Math.max(0, cooldownSeconds) * 20L);
+			boolean pityBoundary = !newPageType && unsuccessfulTrades + 1 >= Math.max(1, pityTrades);
+			return new TradeState(gameTimeTicks, readyAt,
+					newPageType || pityBoundary ? 0 : unsuccessfulTrades + 1);
+		}
+	}
+
+	/** A completed random-trade reward decision, before any Minecraft objects are constructed. */
+	public record GnomeTradeDecision(String selectedPage, boolean newPageType, boolean pityAwarded) {
+		public boolean hasPageReward() {
+			return selectedPage != null;
 		}
 	}
 
 	/** Selects pity only when at least one offered page type is still unknown to this player. */
 	public static String pityPage(List<String> candidatePageIds, Set<String> knownPageIds) {
+		if (candidatePageIds == null) {
+			return null;
+		}
 		for (String candidate : candidatePageIds) {
-			if (!knownPageIds.contains(candidate)) {
+			if (candidate != null && !"doom".equals(candidate)
+					&& (knownPageIds == null || !knownPageIds.contains(candidate))) {
 				return candidate;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Decides one random Gnome trade. A null/invalid roll is a resource roll; a page roll that
+	 * is already known is an unsuccessful trade. At the pity boundary, a missing ordinary page
+	 * overrides the roll. DOOM is never a candidate, including when called by another caller.
+	 */
+	public static GnomeTradeDecision decideGnomeTrade(List<String> candidatePageIds, Set<String> knownPageIds,
+			int unsuccessfulTrades, int pityTrades, String rolledPage) {
+		List<String> candidates = candidatePageIds == null ? List.of() : candidatePageIds.stream()
+				.filter(id -> id != null && !"doom".equals(id)).toList();
+		String validRoll = rolledPage != null && candidates.contains(rolledPage) ? rolledPage : null;
+		boolean rolledNewPage = validRoll != null && (knownPageIds == null || !knownPageIds.contains(validRoll));
+		boolean pityBoundary = !rolledNewPage
+				&& Math.max(0, unsuccessfulTrades) + 1 >= Math.max(1, pityTrades);
+		String pityPage = pityBoundary ? pityPage(candidates, knownPageIds) : null;
+		String selectedPage = pityPage != null ? pityPage : validRoll;
+		boolean newPageType = selectedPage != null
+				&& (knownPageIds == null || !knownPageIds.contains(selectedPage));
+		return new GnomeTradeDecision(selectedPage, newPageType, pityPage != null);
 	}
 
 	public static Soup soupByItemId(String itemId) {

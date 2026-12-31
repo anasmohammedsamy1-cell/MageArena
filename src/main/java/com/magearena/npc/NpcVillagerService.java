@@ -3,25 +3,17 @@ package com.magearena.npc;
 import com.magearena.armor.ArcaneArmorData;
 import com.magearena.armor.ArcaneArmorRules;
 import com.magearena.block.ArcaneAltarBlock;
-import com.magearena.block.MageBlocks;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.VillagerTradeData;
 import com.magearena.items.S11Items;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,14 +22,11 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 
-import java.util.List;
 
-/** Server-authoritative interactions and job-block profession assignment for S14 villagers. */
+/** Server-authoritative interactions and shop initialization for S14 villagers. */
 public final class NpcVillagerService {
-	private static final int JOB_BLOCK_SEARCH_RADIUS = 6;
 	private static final int SHOP_STOCK = 16;
 
 	private NpcVillagerService() {
@@ -45,7 +34,6 @@ public final class NpcVillagerService {
 
 	public static void onEntityLoad(Entity entity, ServerLevel level) {
 		if (entity instanceof Villager villager) {
-			assignNearbyProfession(villager, level);
 			ensureShop(villager, level);
 		}
 	}
@@ -105,36 +93,39 @@ public final class NpcVillagerService {
 		boolean sameDay = previous.day() == day;
 		MerchantOffers existing = villager.getOffers();
 		boolean baseline = hasArcaneShopBaseline(existing);
-		int observedUses = sameDay && baseline ? manaDustUses(existing) : 0;
-		int uses = sameDay ? Math.min(cfg.manaDustDailyStock, previous.manaDustUses() + observedUses) : 0;
-		VillagerTradeData data = new VillagerTradeData(day, uses);
-		int remaining = Math.max(0, cfg.manaDustDailyStock - uses);
+		MerchantOffer dust = findManaDustOffer(existing);
 
+		// A live daily offer already owns the authoritative vanilla use counter. Keeping it
+			// untouched also preserves the book/paper offers and any open merchant menu state.
+		if (sameDay && baseline && dust instanceof DailyManaDustOffer daily
+				&& daily.isForDay(day) && daily.getUses() >= previous.manaDustUses()) {
+			villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
+					new VillagerTradeData(day, Math.min(cfg.manaDustDailyStock, daily.getUses())));
+			return;
+		}
+
+		int observedUses = sameDay && dust != null ? Math.max(0, dust.getUses()) : 0;
+		int restoredUses = sameDay
+				? Math.min(cfg.manaDustDailyStock, Math.max(previous.manaDustUses(), observedUses))
+				: 0;
 		MerchantOffers updated = new MerchantOffers();
-		if (!sameDay || !baseline) {
-			if (remaining > 0) {
-				updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
-			}
-			updated.add(offer(Items.BOOK, cfg.bookEmeralds));
-			updated.add(offer(Items.PAPER, cfg.paperEmeralds));
-		} else {
-			boolean manaDustAdded = false;
+		updated.add(new DailyManaDustOffer(villager, day, cfg.manaDustEmeralds,
+				cfg.manaDustDailyStock, restoredUses));
+		if (sameDay && baseline) {
+			// The dust offer may have been deserialized as a base MerchantOffer. Preserve
+				// the other offer objects so their own use counters are not reset either.
 			for (MerchantOffer current : existing) {
-				if (isManaDustOffer(current)) {
-					if (!manaDustAdded && remaining > 0) {
-						updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
-						manaDustAdded = true;
-					}
-				} else {
+				if (current != null && !isManaDustOffer(current)) {
 					updated.add(current);
 				}
 			}
-			if (!manaDustAdded && remaining > 0) {
-				updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
-			}
+		} else {
+			updated.add(offer(Items.BOOK, cfg.bookEmeralds));
+			updated.add(offer(Items.PAPER, cfg.paperEmeralds));
 		}
-		villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, data);
 		villager.setOffers(updated);
+		villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
+				new VillagerTradeData(day, restoredUses));
 	}
 
 	private static boolean hasArcaneShopBaseline(MerchantOffers offers) {
@@ -153,16 +144,16 @@ public final class NpcVillagerService {
 		return book && paper;
 	}
 
-	private static int manaDustUses(MerchantOffers offers) {
+	private static MerchantOffer findManaDustOffer(MerchantOffers offers) {
 		if (offers == null) {
-			return 0;
+			return null;
 		}
 		for (MerchantOffer offer : offers) {
 			if (isManaDustOffer(offer)) {
-				return Math.max(0, offer.getUses());
+				return offer;
 			}
 		}
-		return 0;
+		return null;
 	}
 
 	private static boolean isManaDustOffer(MerchantOffer offer) {
@@ -183,8 +174,45 @@ public final class NpcVillagerService {
 		return new MerchantOffer(new ItemCost(Items.EMERALD, emeraldPrice), new ItemStack(result), SHOP_STOCK, 1, 0.0F);
 	}
 
-	private static MerchantOffer offer(Item result, int emeraldPrice, int maxUses) {
-		return new MerchantOffer(new ItemCost(Items.EMERALD, emeraldPrice), new ItemStack(result), maxUses, 1, 0.0F);
+	/** A vanilla offer with a persistent daily-use callback; no removed Merchant API is overridden. */
+	private static final class DailyManaDustOffer extends MerchantOffer {
+		private final Villager villager;
+		private final long day;
+		private final int dailyStock;
+		private boolean restoring;
+
+		private DailyManaDustOffer(Villager villager, long day, int emeraldPrice, int dailyStock, int initialUses) {
+			super(new ItemCost(Items.EMERALD, emeraldPrice), new ItemStack(S11Items.MANA_DUST),
+					Math.max(1, dailyStock), 1, 0.0F);
+			this.villager = villager;
+			this.day = day;
+			this.dailyStock = Math.max(1, dailyStock);
+			restoreUses(initialUses);
+		}
+
+		private boolean isForDay(long expectedDay) {
+			return day == expectedDay;
+		}
+
+		private void restoreUses(int count) {
+			restoring = true;
+			try {
+				for (int i = 0; i < Math.min(count, dailyStock); i++) {
+					super.increaseUses();
+				}
+			} finally {
+				restoring = false;
+			}
+		}
+
+		@Override
+		public void increaseUses() {
+			super.increaseUses();
+			if (!restoring) {
+				villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
+						new VillagerTradeData(day, Math.min(dailyStock, getUses())));
+			}
+		}
 	}
 
 	private static boolean isArcaneWizard(Villager villager) {
@@ -193,53 +221,5 @@ public final class NpcVillagerService {
 
 	private static boolean isSoupSweetie(Villager villager) {
 		return villager.getVillagerData().profession().is(NpcRegistrations.SOUP_SWEETIE);
-	}
-
-	private static void assignNearbyProfession(Villager villager, ServerLevel level) {
-		if (isArcaneWizard(villager) || isSoupSweetie(villager)
-				|| !villager.getVillagerData().profession().is(VillagerProfession.NONE)) {
-			return;
-		}
-		BlockPos center = villager.blockPosition();
-		for (int x = -JOB_BLOCK_SEARCH_RADIUS; x <= JOB_BLOCK_SEARCH_RADIUS; x++) {
-			for (int y = -3; y <= 3; y++) {
-				for (int z = -JOB_BLOCK_SEARCH_RADIUS; z <= JOB_BLOCK_SEARCH_RADIUS; z++) {
-					var state = level.getBlockState(center.offset(x, y, z));
-					if (state.is(MageBlocks.ARCANE_ALTAR)) {
-						setProfession(villager, level, NpcRegistrations.ARCANE_WIZARD);
-						return;
-					}
-					if (state.is(MageBlocks.SOUP_POT)) {
-						setProfession(villager, level, NpcRegistrations.SOUP_SWEETIE);
-						return;
-					}
-				}
-			}
-		}
-	}
-
-	private static void setProfession(Villager villager, ServerLevel level, ResourceKey<VillagerProfession> profession) {
-		villager.setVillagerData(villager.getVillagerData().withProfession(
-				BuiltInRegistries.VILLAGER_PROFESSION.getHolderOrThrow(profession)));
-		ensureShop(villager, level);
-	}
-
-	/** Spawns at most one villager for a newly placed job block; never scans on a tick. */
-	public static void onJobBlockPlaced(ServerLevel level, BlockPos pos, ResourceKey<VillagerProfession> profession) {
-		AABB area = new AABB(pos).inflate(JOB_BLOCK_SEARCH_RADIUS, 3, JOB_BLOCK_SEARCH_RADIUS);
-		List<Villager> nearby = level.getEntitiesOfClass(Villager.class, area);
-		for (Villager villager : nearby) {
-			if (villager.getVillagerData().profession().is(profession)) {
-				return;
-			}
-		}
-		Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
-		if (villager == null) {
-			return;
-		}
-		villager.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
-		villager.setPersistenceRequired();
-		setProfession(villager, level, profession);
-		level.addFreshEntity(villager);
 	}
 }

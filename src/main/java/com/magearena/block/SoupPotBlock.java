@@ -1,7 +1,5 @@
 package com.magearena.block;
 
-import com.magearena.npc.NpcRegistrations;
-import com.magearena.npc.NpcVillagerService;
 import com.magearena.npc.SoupCraftingService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -21,14 +19,6 @@ import net.minecraft.world.phys.BlockHitResult;
 public class SoupPotBlock extends Block {
 	public SoupPotBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-	}
-
-	@Override
-	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-		super.onPlace(state, level, pos, oldState, movedByPiston);
-		if (level instanceof ServerLevel sl && !oldState.is(state.getBlock())) {
-			NpcVillagerService.onJobBlockPlaced(sl, pos, NpcRegistrations.SOUP_SWEETIE);
-		}
 	}
 
 	@Override

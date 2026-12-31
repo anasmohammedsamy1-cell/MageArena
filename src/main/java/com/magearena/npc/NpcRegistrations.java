@@ -1,6 +1,7 @@
 package com.magearena.npc;
 
 import com.magearena.MageArena;
+import com.google.common.collect.ImmutableSet;
 import com.magearena.block.MageBlocks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -75,6 +76,6 @@ public final class NpcRegistrations {
 	private static VillagerProfession profession(String nameKey, ResourceKey<PoiType> jobSite, SoundEvent workSound) {
 		return new VillagerProfession(Component.translatable(nameKey),
 				holder -> holder.is(jobSite), holder -> holder.is(jobSite),
-				Set.of(), Set.of(), workSound, new Int2ObjectOpenHashMap<ResourceKey<TradeSet>>());
+				ImmutableSet.of(), ImmutableSet.of(), workSound, new Int2ObjectOpenHashMap<ResourceKey<TradeSet>>());
 	}
 }

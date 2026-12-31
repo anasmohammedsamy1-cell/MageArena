@@ -6,8 +6,6 @@ import com.magearena.armor.ArcaneRankService;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.items.S11Items;
-import com.magearena.npc.NpcRegistrations;
-import com.magearena.npc.NpcVillagerService;
 import com.magearena.world.flag.FlagProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,9 +45,6 @@ public class ArcaneAltarBlock extends Block {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
-		if (level instanceof ServerLevel sl && !oldState.is(state.getBlock())) {
-			NpcVillagerService.onJobBlockPlaced(sl, pos, NpcRegistrations.ARCANE_WIZARD);
-		}
 	}
 
 	@Override

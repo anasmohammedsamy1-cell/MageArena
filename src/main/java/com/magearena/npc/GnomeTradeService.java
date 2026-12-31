@@ -32,7 +32,7 @@ public final class GnomeTradeService {
 	public static void interact(ServerLevel level, ServerPlayer player, GnomePeddler gnome, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
 		MageArenaConfig.Npcs cfg = ConfigManager.get().items.npcs;
-		if (player.isShiftKeyDown() && held.is(Items.EMERALD)) {
+		if (player.isShiftKeyDown()) {
 			buyCompass(level, player, cfg);
 			return;
 		}
@@ -77,12 +77,9 @@ public final class GnomeTradeService {
 		if (!candidates.isEmpty() && level.getRandom().nextDouble() < cfg.gnomePageChance) {
 			rolledPage = candidates.get(level.getRandom().nextInt(candidates.size()));
 		}
-		boolean rolledNewPage = rolledPage != null && !known.contains(rolledPage);
-		boolean pityBoundary = !rolledNewPage
-				&& data.gnomeUnsuccessfulTrades() + 1 >= cfg.gnomePityTrades;
-		String pityPage = pityBoundary ? NpcTradeRules.pityPage(candidates, known) : null;
-		boolean pityAwarded = pityPage != null;
-		String selectedPage = pityAwarded ? pityPage : rolledPage;
+		NpcTradeRules.GnomeTradeDecision decision = NpcTradeRules.decideGnomeTrade(
+				candidates, known, data.gnomeUnsuccessfulTrades(), cfg.gnomePityTrades, rolledPage);
+		String selectedPage = decision.selectedPage();
 		ItemStack reward = ItemStack.EMPTY;
 		if (selectedPage != null) {
 			reward = TornPages.forSpell(selectedPage).map(ItemStack::new).orElse(ItemStack.EMPTY);
@@ -99,15 +96,15 @@ public final class GnomeTradeService {
 			held.shrink(1);
 		}
 		NpcPlayerData next = data.afterGnomeTrade(now, cfg.gnomeCooldownSeconds, cfg.gnomePityTrades,
-				rolledNewPage, pityAwarded);
+				decision.newPageType(), decision.pityAwarded());
 		if (selectedPage != null) {
 			next = next.withKnownPage(selectedPage);
 		}
 		player.setAttached(MageAttachments.NPC_DATA, next);
 		NpcInventory.give(level, player, reward);
-		if (pityAwarded) {
+		if (decision.pityAwarded()) {
 			player.sendSystemMessage(Component.translatable("mage_arena.npc.gnome.pity",
-					Component.translatable("mage_arena.spell." + pityPage + ".name")));
+					Component.translatable("mage_arena.spell." + selectedPage + ".name")));
 		} else if (selectedPage != null) {
 			player.sendSystemMessage(Component.translatable("mage_arena.npc.gnome.page",
 					Component.translatable("mage_arena.spell." + selectedPage + ".name")));
@@ -121,11 +118,14 @@ public final class GnomeTradeService {
 			player.sendSystemMessage(Component.translatable("mage_arena.npc.gnome.need_emeralds", cfg.flagCompassEmeralds));
 			return;
 		}
+		ItemStack compass = CompassItems.flagCompass();
+		if (compass.isEmpty()) {
+			return;
+		}
+		CompassItems.refresh(compass, player);
 		if (!NpcInventory.consume(player, Items.EMERALD, cfg.flagCompassEmeralds)) {
 			return;
 		}
-		ItemStack compass = CompassItems.flagCompass();
-		CompassItems.refresh(compass, player);
 		NpcInventory.give(level, player, compass);
 		player.sendSystemMessage(Component.translatable("mage_arena.npc.gnome.compass", cfg.flagCompassEmeralds));
 	}

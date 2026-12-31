@@ -7,7 +7,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /** Server-thread inventory helpers shared by S14 station and NPC transactions. */
@@ -84,26 +87,36 @@ public final class NpcInventory {
 		return remaining == 0;
 	}
 
-	/** Consumes a validated multi-item cost and refunds any partial consumption on failure. */
+	/** Consumes a validated multi-item cost and refunds every consumed cost if a later step fails. */
 	public static boolean consumeAll(ServerLevel level, ServerPlayer player, List<Cost> costs) {
+		Map<Item, Integer> required = new HashMap<>();
 		for (Cost cost : costs) {
-			if (cost.amount() < 0 || !has(player, cost.item(), cost.amount())) {
+			if (cost == null || cost.item() == null || cost.amount() < 0) {
+				return false;
+			}
+			required.merge(cost.item(), cost.amount(), Integer::sum);
+		}
+		for (Map.Entry<Item, Integer> entry : required.entrySet()) {
+			if (!has(player, entry.getKey(), entry.getValue())) {
 				return false;
 			}
 		}
 		if (player.getAbilities().instabuild) {
 			return true;
 		}
-		int consumed = 0;
+		List<Cost> consumed = new ArrayList<>();
 		for (Cost cost : costs) {
+			if (cost.amount() == 0) {
+				continue;
+			}
 			if (!consume(player, cost.item(), cost.amount())) {
-				for (int i = 0; i < consumed; i++) {
-					Cost previous = costs.get(i);
+				for (int i = consumed.size() - 1; i >= 0; i--) {
+					Cost previous = consumed.get(i);
 					give(level, player, previous.item(), previous.amount());
 				}
 				return false;
 			}
-			consumed++;
+			consumed.add(cost);
 		}
 		return true;
 	}

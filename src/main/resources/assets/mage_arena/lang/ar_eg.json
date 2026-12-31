@@ -25,12 +25,5 @@
 	"death.attack.mage_arena.magic_frost": "%1$s اتجمد بالسحر",
 	"death.attack.mage_arena.magic_dark": "%1$s اتضرب بالسحر الأسود",
 	"death.attack.mage_arena.magic_light": "%1$s اتضرب بسحر النور",
-	"death.attack.mage_arena.magic_lightning": "%1$s اتضرب بسحر البرق",
-	"mage_arena.mirror.open": "المرآة تهمس بهدوء: «الطريق مفتوح يا ساحر.»",
-	"mage_arena.mirror.locked": "المرآة تلمع ببرودة: «أمسك بـ %s قبل عبور البوابة.»",
-	"mage_arena.mirror.static": "المرآة تنظر إليك في صمت.",
-	"mage_arena.mirror.lore": "المرآة تهمس: «كل بوابة تتذكر الساحر الذي فتحها.»",
-	"mage_arena.mirror.voice_hint": "قل «مرآة، مرآة» قرب المرآة لسماع حكمة.",
-	"mage_arena.archmagus.captured": "الأركماجاس الغوبلن: %s استولى على %s!",
-	"mage_arena.archmagus.unknown_mage": "ساحر مجهول"
+	"death.attack.mage_arena.magic_lightning": "%1$s اتضرب بسحر البرق"
 }
