@@ -87,10 +87,21 @@ public class S14VillagersNpcsGameTests {
 		return null;
 	}
 
+	private static GameTestInfo testInfo(GameTestHelper h) {
+		try {
+			var field = GameTestHelper.class.getDeclaredField("testInfo");
+			field.setAccessible(true);
+			return (GameTestInfo) field.get(h);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			throw new IllegalStateException("Cannot access GameTestInfo for S14 cleanup", e);
+		}
+	}
+
 	private static void assertVillagerAcquiresProfession(GameTestHelper h,
 			net.minecraft.world.level.block.Block jobBlock, ResourceKey<VillagerProfession> professionKey,
 			boolean arcaneWizard) {
 		ServerLevel level = h.getLevel();
+		Villager[] spawned = new Villager[1];
 		// The shared empty structure is entirely air. Give the villager a real floor so
 		// vanilla gravity and brain/pathfinding run instead of dropping it out of the world.
 		for (int x = 0; x < 8; x++) {
@@ -106,7 +117,9 @@ public class S14VillagersNpcsGameTests {
 		// test-owned entity-ticking ticket and wait for readiness before spawning.
 		ChunkPos chunk = new ChunkPos(villagerPos);
 		ChunkPos jobChunk = new ChunkPos(jobPos);
-		boolean forced = level.setChunkForced(chunk.x, chunk.z, true);
+		long chunkKey = ChunkPos.pack(chunk.x(), chunk.z());
+		long jobChunkKey = ChunkPos.pack(jobChunk.x(), jobChunk.z());
+		boolean forced = level.setChunkForced(chunk.x(), chunk.z(), true);
 		boolean[] ticketActive = {false};
 		boolean[] cleaned = {false};
 		Runnable cleanup = () -> {
@@ -114,14 +127,24 @@ public class S14VillagersNpcsGameTests {
 				return;
 			}
 			cleaned[0] = true;
-			if (ticketActive[0]) {
-				level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, chunk, 2);
-			}
-			if (forced) {
-				level.setChunkForced(chunk.x, chunk.z, false);
+			try {
+				if (spawned[0] != null && !spawned[0].isRemoved()) {
+					spawned[0].discard();
+				}
+			} finally {
+				try {
+					if (ticketActive[0]) {
+						level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, chunk, 2);
+						ticketActive[0] = false;
+					}
+				} finally {
+					if (forced) {
+						level.setChunkForced(chunk.x(), chunk.z(), false);
+					}
+				}
 			}
 		};
-		h.testInfo.addListener(new GameTestListener() {
+		testInfo(h).addListener(new GameTestListener() {
 			@Override public void testStructureLoaded(GameTestInfo info) {}
 			@Override public void testPassed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
 			@Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
@@ -131,14 +154,13 @@ public class S14VillagersNpcsGameTests {
 		ticketActive[0] = true;
 
 		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
-		Villager[] spawned = new Villager[1];
 		h.succeedWhen(() -> {
 			Villager villager = spawned[0];
 			if (villager == null) {
-				boolean villagerReady = level.getChunkSource().isPositionTicking(ChunkPos.pack(chunk.x, chunk.z))
-						&& level.areEntitiesLoaded(ChunkPos.pack(chunk.x, chunk.z));
-				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(ChunkPos.pack(jobChunk.x, jobChunk.z))
-						&& level.areEntitiesLoaded(ChunkPos.pack(jobChunk.x, jobChunk.z)));
+				boolean villagerReady = level.getChunkSource().isPositionTicking(chunkKey)
+						&& level.areEntitiesLoaded(chunkKey);
+				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(jobChunkKey)
+						&& level.areEntitiesLoaded(jobChunkKey));
 				if (!villagerReady || !jobReady) {
 					throw new AssertionError("waiting for entity-ticking job-site chunks");
 				}
