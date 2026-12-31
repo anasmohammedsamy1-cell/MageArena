@@ -390,11 +390,15 @@ public class S05WorldGameTests {
 		boolean first = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		boolean second = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		int callsAfterCallbacks = scheduleCalls.get();
+		int requestsAfterCallbacks = deferredRequestCount();
+		int chunksAfterCallbacks = pendingChunkCount();
 		long callbackServerTick = server.getTickCount();
 		String stateAfterCallbacks = data.findFlagSite(1).orElseThrow().placementState();
 		// Even an explicit drain in the callback tick must not pass the ready-tick guard.
 		FlagSiteGenerator.onServerTickStart(server);
 		int callsAfterSameTickDrain = scheduleCalls.get();
+		int requestsAfterSameTickDrain = deferredRequestCount();
+		int chunksAfterSameTickDrain = pendingChunkCount();
 		h.runAfterDelay(4, () -> {
 			int callsBeforeManualDrain = scheduleCalls.get();
 			FlagSiteGenerator.onServerTickStart(server);
@@ -412,7 +416,13 @@ public class S05WorldGameTests {
 						+ ", placement=" + data.findFlagSite(1).orElseThrow().placementState()
 						+ ", active=" + FlagSiteGenerator.isJobActive(1)
 						+ ", savedQueue=" + data.findPlacementJob(jobName).isPresent()
-						+ ", deferredRequests=" + deferredRequestCount() + ", pendingChunks=" + pendingChunkCount());
+						+ ", requestsAfterCallbacks=" + requestsAfterCallbacks
+						+ ", chunksAfterCallbacks=" + chunksAfterCallbacks
+						+ ", requestsAfterSameTickDrain=" + requestsAfterSameTickDrain
+						+ ", chunksAfterSameTickDrain=" + chunksAfterSameTickDrain
+						+ ", deferredRequests=" + deferredRequestCount() + ", pendingChunks=" + pendingChunkCount()
+						+ ", testOrigin=" + testOrigin
+						+ ", currentSite=" + data.findFlagSite(1).orElseThrow());
 				h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
 						"Scheduling starts the persisted PLACING state");
 			} finally {
