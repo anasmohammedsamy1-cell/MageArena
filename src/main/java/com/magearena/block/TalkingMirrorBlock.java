@@ -27,12 +27,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.Optional;
 
-/**
- * Talking Mirror dungeon gate prop (spec 09).
- * Static interaction in S05; voice-phrase gate integration arrives in S14/S15.
- */
+/** Talking Mirror dungeon gate prop with right-click and optional voice interactions. */
 public class TalkingMirrorBlock extends Block {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final double VOICE_RANGE = 6.0;
 
 	public TalkingMirrorBlock(BlockBehaviour.Properties properties) {
 		super(properties);
@@ -55,21 +53,60 @@ public class TalkingMirrorBlock extends Block {
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.SUCCESS;
 		}
-		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.BLOCKS, 0.7F, 1.0F);
-		String dimId = serverLevel.dimension().identifier().toString();
-		Optional<DungeonState> opt = MageArenaWorldData.get(serverLevel.getServer()).findDungeonByMirrorPos(dimId, pos);
+		respond(serverPlayer, serverLevel, pos);
+		return InteractionResult.SUCCESS;
+	}
+
+	/** Finds the closest real mirror within voice range, without changing gate state. */
+	public static Optional<BlockPos> findNearbyMirror(ServerPlayer player, ServerLevel level) {
+		BlockPos center = player.blockPosition();
+		int radius = (int) Math.ceil(VOICE_RANGE);
+		BlockPos nearest = null;
+		double nearestDistance = VOICE_RANGE * VOICE_RANGE;
+		for (int x = -radius; x <= radius; x++) {
+			for (int y = -radius; y <= radius; y++) {
+				for (int z = -radius; z <= radius; z++) {
+					BlockPos pos = center.offset(x, y, z);
+					if (!(level.getBlockState(pos).getBlock() instanceof TalkingMirrorBlock)) {
+						continue;
+					}
+					double distance = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+					if (distance <= nearestDistance) {
+						nearestDistance = distance;
+						nearest = pos;
+					}
+				}
+			}
+		}
+		return Optional.ofNullable(nearest);
+	}
+
+	/** Handles the optional non-spell voice phrase only for a real nearby mirror. */
+	public static boolean handleVoice(ServerPlayer player, ServerLevel level) {
+		Optional<BlockPos> mirror = findNearbyMirror(player, level);
+		if (mirror.isEmpty()) {
+			return false;
+		}
+		respond(player, level, mirror.get());
+		return true;
+	}
+
+	/** Shared gate/lore response; no progress or unlock is granted by this method. */
+	public static void respond(ServerPlayer player, ServerLevel level, BlockPos pos) {
+		level.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.BLOCKS, 0.7F, 1.0F);
+		String dimId = level.dimension().identifier().toString();
+		Optional<DungeonState> opt = MageArenaWorldData.get(level.getServer()).findDungeonByMirrorPos(dimId, pos);
 		if (opt.isPresent()) {
 			DungeonState d = opt.get();
-			if (d.cleared() || FlagProgress.canEnter(serverPlayer, d.flagIndex())) {
-				serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.open"));
+			if (d.cleared() || FlagProgress.canEnter(player, d.flagIndex())) {
+				player.sendSystemMessage(Component.translatable("mage_arena.mirror.open"));
 			} else {
 				Component prevName = Component.translatable(FlagDefinition.byIndex(d.flagIndex() - 1).nameKey());
-				serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.locked", prevName));
+				player.sendSystemMessage(Component.translatable("mage_arena.mirror.locked", prevName));
 			}
-			return InteractionResult.SUCCESS;
+			return;
 		}
-		serverPlayer.sendSystemMessage(Component.translatable("mage_arena.mirror.static"));
-		return InteractionResult.SUCCESS;
+		player.sendSystemMessage(Component.translatable("mage_arena.mirror.lore"));
 	}
 
 	private static SoundEvent unwrap(SoundEvent event) {

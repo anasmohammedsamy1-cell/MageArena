@@ -366,11 +366,17 @@ public final class DungeonEngine {
 				worldData.updateFlagSite(site.withClearedOnce(true)));
 
 		// Grant per-player flag progress to everyone inside.
-		ServerPlayer primary = inside.isEmpty() ? null : inside.get(0);
+		ServerPlayer captor = null;
 		for (ServerPlayer p : inside) {
-			FlagProgress.grantFlag(p, cleared.flagIndex());
+			boolean granted = FlagProgress.grantFlag(p, cleared.flagIndex());
+			if (captor == null && granted) {
+				captor = p;
+			}
 		}
-		ArchmagusAnnouncer.announceFlagCaptured(server, primary, cleared.flagIndex());
+		if (captor == null && !inside.isEmpty()) {
+			captor = inside.get(0);
+		}
+		ArchmagusAnnouncer.announceFlagCaptured(server, captor, cleared.flagIndex());
 		return cleared;
 	}
 

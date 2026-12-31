@@ -879,6 +879,43 @@ public final class ConfigManager {
 		TUNABLES.register("items.compasses.netherFlagCompassChestChance", "Rare chance of a Nether Flag Compass in Nether chests",
 				defaults.items.compasses.netherFlagCompassChestChance, () -> get().items.compasses.netherFlagCompassChestChance);
 
+		TUNABLES.register("items.npcs.manaDustEmeralds", "Arcane Wizard Mana Dust price in emeralds",
+				defaults.items.npcs.manaDustEmeralds, () -> get().items.npcs.manaDustEmeralds);
+		TUNABLES.register("items.npcs.manaDustDailyStock", "Mana Dust uses per Arcane Wizard per in-game day",
+				defaults.items.npcs.manaDustDailyStock, () -> get().items.npcs.manaDustDailyStock);
+		TUNABLES.register("items.npcs.bookEmeralds", "Arcane Wizard Book price in emeralds",
+				defaults.items.npcs.bookEmeralds, () -> get().items.npcs.bookEmeralds);
+		TUNABLES.register("items.npcs.paperEmeralds", "Arcane Wizard Paper price in emeralds",
+				defaults.items.npcs.paperEmeralds, () -> get().items.npcs.paperEmeralds);
+		TUNABLES.register("items.npcs.emptySoupBowlEmeralds", "Soup Sweetie Empty Soup Bowl price in emeralds",
+				defaults.items.npcs.emptySoupBowlEmeralds, () -> get().items.npcs.emptySoupBowlEmeralds);
+		TUNABLES.register("items.npcs.logSoupEmeralds", "Soup Sweetie Log Soup price in emeralds",
+				defaults.items.npcs.logSoupEmeralds, () -> get().items.npcs.logSoupEmeralds);
+		TUNABLES.register("items.npcs.rockSoupEmeralds", "Soup Sweetie Rock Soup price in emeralds",
+				defaults.items.npcs.rockSoupEmeralds, () -> get().items.npcs.rockSoupEmeralds);
+		TUNABLES.register("items.npcs.crystalSoupEmeralds", "Soup Sweetie Crystal Soup price in emeralds",
+				defaults.items.npcs.crystalSoupEmeralds, () -> get().items.npcs.crystalSoupEmeralds);
+		TUNABLES.register("items.npcs.mushroomSoupEmeralds", "Soup Sweetie Mushroom Soup price in emeralds",
+				defaults.items.npcs.mushroomSoupEmeralds, () -> get().items.npcs.mushroomSoupEmeralds);
+		TUNABLES.register("items.npcs.frogSoupEmeralds", "Soup Sweetie Frog Soup price in emeralds",
+				defaults.items.npcs.frogSoupEmeralds, () -> get().items.npcs.frogSoupEmeralds);
+		TUNABLES.register("items.npcs.flagCompassEmeralds", "Gnome replacement Flag Compass price in emeralds",
+				defaults.items.npcs.flagCompassEmeralds, () -> get().items.npcs.flagCompassEmeralds);
+		TUNABLES.register("items.npcs.gnomeCooldownSeconds", "Per-player Gnome random-trade cooldown in seconds",
+				defaults.items.npcs.gnomeCooldownSeconds, () -> get().items.npcs.gnomeCooldownSeconds);
+		TUNABLES.register("items.npcs.gnomePityTrades", "Completed trades before guaranteed missing-page pity",
+				defaults.items.npcs.gnomePityTrades, () -> get().items.npcs.gnomePityTrades);
+		TUNABLES.register("items.npcs.gnomePageChance", "Chance a Gnome random trade awards a Torn Page instead of a resource",
+				defaults.items.npcs.gnomePageChance, () -> get().items.npcs.gnomePageChance);
+		TUNABLES.register("items.npcs.gnomeNaturalSpawnWeight", "Gnome Peddler natural spawn weight (0 disables spawning)",
+				defaults.items.npcs.gnomeNaturalSpawnWeight, () -> get().items.npcs.gnomeNaturalSpawnWeight);
+		TUNABLES.register("items.npcs.gnomeNaturalSpawnMinGroup", "Minimum natural Gnome Peddler group size",
+				defaults.items.npcs.gnomeNaturalSpawnMinGroup, () -> get().items.npcs.gnomeNaturalSpawnMinGroup);
+		TUNABLES.register("items.npcs.gnomeNaturalSpawnMaxGroup", "Maximum natural Gnome Peddler group size",
+				defaults.items.npcs.gnomeNaturalSpawnMaxGroup, () -> get().items.npcs.gnomeNaturalSpawnMaxGroup);
+		TUNABLES.register("items.npcs.gnomeNaturalSpawnAttemptsPerChunk", "Gnome Peddler spawn attempts per chunk",
+				defaults.items.npcs.gnomeNaturalSpawnAttemptsPerChunk, () -> get().items.npcs.gnomeNaturalSpawnAttemptsPerChunk);
+
 		TUNABLES.register("items.fruits.costLevel2", "Matching Spell Essence Fruit for Level I->II",
 				defaults.items.fruits.costLevel2, () -> get().items.fruits.costLevel2);
 		TUNABLES.register("items.fruits.costLevel3", "Matching Spell Essence Fruit for Level II->III",

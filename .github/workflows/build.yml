@@ -94,6 +94,30 @@ jobs:
             fi
           done
 
+      - name: Inspect Minecraft 26.4 API signatures
+        run: |
+          cat > /tmp/magearena-api-inspect.gradle <<'EOF'
+          allprojects {
+            afterEvaluate {
+              if (project == rootProject) {
+                tasks.register("printApiCompileClasspath") {
+                  doLast {
+                    println sourceSets.main.compileClasspath.asPath
+                  }
+                }
+              }
+            }
+          }
+          EOF
+          if CP=$(gradle -q -I /tmp/magearena-api-inspect.gradle printApiCompileClasspath --no-daemon | tail -n 1); then
+            for CLASS in net.minecraft.world.item.trading.MerchantOffer net.minecraft.world.item.trading.Merchant net.minecraft.world.inventory.MerchantMenu net.minecraft.world.entity.npc.villager.VillagerProfession; do
+              echo "=== $CLASS ==="
+              javap -classpath "$CP" "$CLASS" || true
+            done
+          else
+            echo "API classpath inspection unavailable; continuing to compiler diagnostics"
+          fi
+
       - name: Run JUnit unit tests
         run: |
           mkdir -p build
@@ -111,11 +135,11 @@ jobs:
             tail -n 60 build/junit-output.log || true
             echo "=== Annotations (JUnit diag) ==="
             {
-              grep -nE 'error:|symbol:' build/junit-output.log | head -n 3
+              grep -nE 'error:|symbol:|location:|required|found:|reason:' build/junit-output.log | head -n 60
               grep -h -m1 '<failure\|<error' build/test-results/test/*.xml 2>/dev/null | head -n 2
               grep -E 'FAILED|> Task :test' build/junit-output.log | head -n 3
-            } | head -n 8 | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | tr '\n\r' '  ' | cut -c1-220)
+            } | head -n 80 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr '\n\r' '  ' | cut -c1-500)
               echo "::error title=JUnit::${clean}"
             done || true
             exit 1
@@ -253,6 +277,7 @@ jobs:
               "assets/mage_arena/voice/keywords.tsv" \
               "data/mage_arena/tags/entity_type/bosses.json" \
               "data/mage_arena/tags/entity_type/nether_mobs.json" \
+              "data/minecraft/tags/point_of_interest_type/acquirable_job_site.json" \
               "data/mage_arena/tags/worldgen/structure/no_worm_hole.json" \
               "data/mage_arena/recipe/spell_book.json" \
               "assets/mage_arena/blockstates/flag_altar.json" \
@@ -627,9 +652,13 @@ jobs:
               "assets/mage_arena/items/sporecap_pendant.json" \
               "assets/mage_arena/items/storm_feather.json" \
               "assets/mage_arena/items/toad_kings_tongue_stone.json" \
+              "assets/mage_arena/blockstates/soup_pot.json" \
+              "assets/mage_arena/items/soup_pot.json" \
               "assets/mage_arena/models/block/arcane_altar.json" \
+              "assets/mage_arena/models/block/soup_pot.json" \
               "assets/mage_arena/models/block/binding_table.json" \
               "assets/mage_arena/models/item/arcane_altar.json" \
+              "assets/mage_arena/models/item/soup_pot.json" \
               "assets/mage_arena/models/item/binding_table.json" \
               "assets/mage_arena/models/item/ember_heart.json" \
               "assets/mage_arena/models/item/ghast_heart.json" \
@@ -652,6 +681,7 @@ jobs:
               "data/mage_arena/loot_table/blocks/arcane_altar.json" \
               "data/mage_arena/loot_table/blocks/binding_table.json" \
               "data/mage_arena/recipe/arcane_altar.json" \
+              "data/mage_arena/recipe/soup_pot.json" \
               "data/mage_arena/recipe/binding_table.json" \
               "assets/mage_arena/items/flag_compass.json" \
               "assets/mage_arena/items/nether_flag_compass.json" \
@@ -696,8 +726,8 @@ jobs:
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
-          test -f outputs/deliveries/S13/INSTALL.md
-          cp outputs/deliveries/S13/INSTALL.md delivery-out/INSTALL.md
+          test -f outputs/deliveries/S14/INSTALL.md
+          cp outputs/deliveries/S14/INSTALL.md delivery-out/INSTALL.md
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
@@ -709,8 +739,9 @@ jobs:
           cp docs/checklists/S11.md delivery-out/S11-checklist.md 2>/dev/null || true
           cp docs/checklists/S11-FEEDBACK-FIX.md delivery-out/S11-FEEDBACK-FIX-checklist.md 2>/dev/null || true
           cp docs/checklists/S12.md delivery-out/S12-checklist.md 2>/dev/null || true
-          test -f outputs/deliveries/S13/S13-checklist.md
-          cp outputs/deliveries/S13/S13-checklist.md delivery-out/S13-checklist.md
+          cp docs/checklists/S14.md delivery-out/S14-checklist.md
+          test -f outputs/deliveries/S14/S14-checklist.md
+          cp outputs/deliveries/S14/S14-checklist.md delivery-out/S14-checklist.md
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
@@ -757,11 +788,11 @@ jobs:
           path: delivery-out/*-arm-extra.jar
           if-no-files-found: warn
 
-      - name: Upload full S13 delivery bundle (all jars, checksums, docs, sheets)
+      - name: Upload full S14 delivery bundle (all jars, checksums, docs, sheets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S13-delivery-all-variants
+          name: S14-delivery-all-variants
           path: delivery-out/**
           if-no-files-found: warn
 
@@ -818,6 +849,8 @@ jobs:
             filter: "mage_arena_gametest:s12armor_levels_relics_game_tests_*"
           - name: S13CompassesLootUnlocksGameTests
             filter: "mage_arena_gametest:s13compasses_loot_unlocks_game_tests_*"
+          - name: S14VillagersNpcsGameTests
+            filter: "mage_arena_gametest:s14villagers_npcs_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4

@@ -17,7 +17,7 @@ class ConfigValidatorTest {
 		assertEquals(600, c.fx.particleBudgetLevel3, "particle budget level III must be 600 (spec 01)");
 		assertEquals(1000, c.chat.throttleMillis, "chat throttle must be 1 message/second (spec 03)");
 		assertEquals(5, c.voice.holeWindowSeconds, "hole window must be 5 s (spec 03)");
-		assertEquals(17, c.voice.spells.size(), "16 spells plus the \"hole\" phrase (worm_hole_exit, a phrase not a spell) expected");
+		assertEquals(18, c.voice.spells.size(), "16 spells, the hole phrase, and the S14 mirror phrase expected");
 		assertTrue(c.voice.spells.get("wisp").threshold > c.voice.spells.get("fire_ball").threshold,
 				"short words must have stricter thresholds (spec 03)");
 		assertTrue(ConfigValidator.sanitize(new MageArenaConfig()).isEmpty(), "defaults must pass validation");
@@ -364,6 +364,21 @@ class ConfigValidatorTest {
 		assertEquals(-1, bad.spells.darkBlast.manaCostLevel3);
 		assertEquals(4.0, bad.spells.magicMissile.damageMultLevel2, 1e-6);
 		assertEquals(-1.0, bad.spells.thunderbolt.damageMultLevel3, 1e-6);
+	}
+
+	@Test
+	void mirrorPhraseMigrationAddsOnlyAMissingEntry() {
+		MageArenaConfig old = new MageArenaConfig();
+		old.voice.voiceDefaultsVersion = 9;
+		old.voice.spells.remove("mirror_mirror");
+		old.voice.spells.get("fire_ball").threshold = 0.33;
+
+		List<String> warnings = ConfigValidator.migrateVoice(old);
+		assertEquals(1, warnings.size(), "only the missing S14 phrase should be reported");
+		assertTrue(old.voice.spells.containsKey("mirror_mirror"));
+		assertEquals(0.33, old.voice.spells.get("fire_ball").threshold, 1e-6,
+				"existing keyword calibration must be preserved");
+		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, old.voice.voiceDefaultsVersion);
 	}
 
 	private static MageArenaConfig withFireBallVoice(double threshold, double boost) {

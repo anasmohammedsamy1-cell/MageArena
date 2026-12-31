@@ -20,7 +20,7 @@ class KeywordTableTest {
 		assertTrue(ids.contains("magic_missile"));
 		assertTrue(ids.contains("worm_hole"));
 		assertTrue(ids.contains("worm_hole_exit"));
-		assertEquals(17, ids.size(), "tools/voice/phrases.tsv has 17 rows");
+		assertEquals(18, ids.size(), "17 spell/phrase ids plus the S14 mirror phrase");
 	}
 
 	@Test

@@ -20,11 +20,24 @@ public final class MageAttachments {
 					.initializer(() -> PlayerSoupData.EMPTY)
 					.persistent(PlayerSoupData.CODEC));
 
+	public static final AttachmentType<NpcPlayerData> NPC_DATA = AttachmentRegistry.create(
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "npc_data"),
+			builder -> builder
+					.initializer(() -> NpcPlayerData.EMPTY)
+					.persistent(NpcPlayerData.CODEC)
+					.copyOnDeath());
+
+	public static final AttachmentType<VillagerTradeData> VILLAGER_TRADE_DATA = AttachmentRegistry.create(
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "villager_trade_data"),
+			builder -> builder
+					.initializer(() -> VillagerTradeData.EMPTY)
+					.persistent(VillagerTradeData.CODEC));
+
 	private MageAttachments() {
 	}
 
 	/** Forces class initialization so the attachment is registered before any player loads. */
 	public static void register() {
-		MageArena.LOGGER.debug("Registered attachments {}, {}", PLAYER_DATA, SOUP_DATA);
+		MageArena.LOGGER.debug("Registered attachments {}, {}, {}, {}", PLAYER_DATA, SOUP_DATA, NPC_DATA, VILLAGER_TRADE_DATA);
 	}
 }

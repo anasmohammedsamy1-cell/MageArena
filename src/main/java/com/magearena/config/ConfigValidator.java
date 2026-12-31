@@ -11,7 +11,7 @@ public final class ConfigValidator {
 	/** Version of the book defaults, stored in the file as {@code fx.book.bookDefaultsVersion}. */
 	static final int BOOK_DEFAULTS_VERSION = 8;
 	/** Version of the voice defaults, stored in the file as {@code voice.voiceDefaultsVersion}. */
-	static final int VOICE_DEFAULTS_VERSION = 9;
+	static final int VOICE_DEFAULTS_VERSION = 10;
 	/** Version of Pixie Dust Level III defaults, stored as {@code spells.pixieDust.pixieDefaultsVersion}. */
 	static final int PIXIE_DEFAULTS_VERSION = 1;
 	/** Version of spell balance defaults, stored at root as {@code balanceDefaultsVersion}. */
@@ -107,6 +107,10 @@ public final class ConfigValidator {
 		}
 		if (fromVersion < 9 && c.voice.spells != null) {
 			migrateKeywordIfDefault(c.voice.spells, defaults, "doom", 0.20, 0.5, warnings);
+		}
+		if (fromVersion < 10 && c.voice.spells != null && !c.voice.spells.containsKey("mirror_mirror")) {
+			c.voice.spells.put("mirror_mirror", defaults.get("mirror_mirror"));
+			warnings.add("voice.spells.mirror_mirror added for the S14 Talking Mirror phrase");
 		}
 		return warnings;
 	}
@@ -242,6 +246,9 @@ public final class ConfigValidator {
 		}
 		if (c.voice.spells == null) {
 			c.voice.spells = MageArenaConfig.defaultSpells();
+		} else {
+			// S14 adds a non-spell prop phrase without disturbing existing player keyword choices.
+			c.voice.spells.putIfAbsent("mirror_mirror", MageArenaConfig.defaultSpells().get("mirror_mirror"));
 		}
 		if (c.world == null) {
 			c.world = new MageArenaConfig.World();
@@ -278,6 +285,9 @@ public final class ConfigValidator {
 		}
 		if (c.items.compasses == null) {
 			c.items.compasses = new MageArenaConfig.Compasses();
+		}
+		if (c.items.npcs == null) {
+			c.items.npcs = new MageArenaConfig.Npcs();
 		}
 		if (c.armor == null) {
 			c.armor = new MageArenaConfig.Armor();
@@ -728,6 +738,26 @@ public final class ConfigValidator {
 				compasses.flagCompassChestChance, 0.0, 1.0, warnings);
 		compasses.netherFlagCompassChestChance = clampDouble("items.compasses.netherFlagCompassChestChance",
 				compasses.netherFlagCompassChestChance, 0.0, 1.0, warnings);
+
+		MageArenaConfig.Npcs npc = c.items.npcs;
+		npc.manaDustEmeralds = clampInt("items.npcs.manaDustEmeralds", npc.manaDustEmeralds, 1, 64, warnings);
+		npc.manaDustDailyStock = clampInt("items.npcs.manaDustDailyStock", npc.manaDustDailyStock, 1, 64, warnings);
+		npc.bookEmeralds = clampInt("items.npcs.bookEmeralds", npc.bookEmeralds, 1, 64, warnings);
+		npc.paperEmeralds = clampInt("items.npcs.paperEmeralds", npc.paperEmeralds, 1, 64, warnings);
+		npc.emptySoupBowlEmeralds = clampInt("items.npcs.emptySoupBowlEmeralds", npc.emptySoupBowlEmeralds, 1, 64, warnings);
+		npc.logSoupEmeralds = clampInt("items.npcs.logSoupEmeralds", npc.logSoupEmeralds, 1, 64, warnings);
+		npc.rockSoupEmeralds = clampInt("items.npcs.rockSoupEmeralds", npc.rockSoupEmeralds, 1, 64, warnings);
+		npc.crystalSoupEmeralds = clampInt("items.npcs.crystalSoupEmeralds", npc.crystalSoupEmeralds, 1, 64, warnings);
+		npc.mushroomSoupEmeralds = clampInt("items.npcs.mushroomSoupEmeralds", npc.mushroomSoupEmeralds, 1, 64, warnings);
+		npc.frogSoupEmeralds = clampInt("items.npcs.frogSoupEmeralds", npc.frogSoupEmeralds, 1, 64, warnings);
+		npc.flagCompassEmeralds = clampInt("items.npcs.flagCompassEmeralds", npc.flagCompassEmeralds, 1, 256, warnings);
+		npc.gnomeCooldownSeconds = clampInt("items.npcs.gnomeCooldownSeconds", npc.gnomeCooldownSeconds, 1, 600, warnings);
+		npc.gnomePityTrades = clampInt("items.npcs.gnomePityTrades", npc.gnomePityTrades, 2, 64, warnings);
+		npc.gnomePageChance = clampDouble("items.npcs.gnomePageChance", npc.gnomePageChance, 0.0, 1.0, warnings);
+		npc.gnomeNaturalSpawnWeight = clampInt("items.npcs.gnomeNaturalSpawnWeight", npc.gnomeNaturalSpawnWeight, 0, 1_000, warnings);
+		npc.gnomeNaturalSpawnMinGroup = clampInt("items.npcs.gnomeNaturalSpawnMinGroup", npc.gnomeNaturalSpawnMinGroup, 1, 8, warnings);
+		npc.gnomeNaturalSpawnMaxGroup = clampInt("items.npcs.gnomeNaturalSpawnMaxGroup", npc.gnomeNaturalSpawnMaxGroup, npc.gnomeNaturalSpawnMinGroup, 8, warnings);
+		npc.gnomeNaturalSpawnAttemptsPerChunk = clampInt("items.npcs.gnomeNaturalSpawnAttemptsPerChunk", npc.gnomeNaturalSpawnAttemptsPerChunk, 0, 8, warnings);
 
 		MageArenaConfig.Fruits frt = c.items.fruits;
 		frt.costLevel2 = clampInt("items.fruits.costLevel2", frt.costLevel2, 1, 32, warnings);

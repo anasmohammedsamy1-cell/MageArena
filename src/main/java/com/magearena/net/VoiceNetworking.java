@@ -1,6 +1,7 @@
 package com.magearena.net;
 
 import com.magearena.MageArena;
+import com.magearena.block.TalkingMirrorBlock;
 import com.magearena.config.ConfigManager;
 import com.magearena.spell.CastResult;
 import com.magearena.spell.CastService;
@@ -43,6 +44,18 @@ public final class VoiceNetworking {
 	 * or too soon after the previous voice packet). Otherwise returns the cast result.
 	 */
 	public static Optional<CastResult> handle(ServerPlayer player, String spellId, long nowMillis) {
+		if ("mirror_mirror".equals(spellId)) {
+			if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+				return Optional.empty();
+			}
+			var mirror = TalkingMirrorBlock.findNearbyMirror(player, level);
+			if (mirror.isEmpty() || !LIMITER.tryAcquire(player.getUUID(), nowMillis,
+					ConfigManager.get().voice.serverMinIntervalMillis)) {
+				return Optional.empty();
+			}
+			TalkingMirrorBlock.respond(player, level, mirror.get());
+			return Optional.empty();
+		}
 		if (SpellRegistry.get(spellId).isEmpty()) {
 			MageArena.LOGGER.debug("Voice packet for unknown spell '{}' from {}", spellId, player.getName().getString());
 			return Optional.empty();
