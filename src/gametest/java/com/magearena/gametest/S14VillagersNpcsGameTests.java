@@ -161,17 +161,16 @@ public class S14VillagersNpcsGameTests {
 						&& level.areEntitiesLoaded(chunkKey);
 				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(jobChunkKey)
 						&& level.areEntitiesLoaded(jobChunkKey));
-				if (!villagerReady || !jobReady) {
-					throw new AssertionError("waiting for entity-ticking job-site chunks");
-				}
+				h.assertTrue(villagerReady && jobReady, "waiting for entity-ticking job-site chunks");
 				villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
 				spawned[0] = villager;
 				villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
 				villager.setPersistenceRequired();
 			}
-			if (villager.tickCount == 0) {
-				throw new AssertionError("waiting for villager entity ticking");
-			}
+			h.assertTrue(villager.tickCount > 0, "waiting for villager entity ticking; position="
+					+ villager.position() + ", ticketedChunk=" + chunk + ", chunkTicking="
+					+ level.getChunkSource().isPositionTicking(chunkKey) + ", entitiesLoaded="
+					+ level.areEntitiesLoaded(chunkKey) + ", helperTick=" + h.getTick());
 			if (!villager.getVillagerData().profession().is(professionKey)) {
 				var targetProfession = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION)
 						.getOrThrow(professionKey).value();
@@ -180,7 +179,7 @@ public class S14VillagersNpcsGameTests {
 						holder -> targetProfession.acquirableJobSite().test(holder),
 						villager.blockPosition(), 48,
 						net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
-				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
+				h.assertTrue(false, "waiting for vanilla job-site profession acquisition; alive="
 						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
 						+ ", jobState=" + level.getBlockState(jobPos) + ", poi="
 						+ level.getPoiManager().getType(jobPos) + ", noAi=" + villager.isNoAi()
@@ -189,6 +188,7 @@ public class S14VillagersNpcsGameTests {
 						+ ", foundPoi=" + foundPoi + ", ticks=" + villager.tickCount
 						+ ", baby=" + villager.isBaby() + ", age=" + villager.getAge()
 						+ ", profession=" + BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().profession().value()));
+				return;
 			}
 			// The entity-load event normally initializes the shop. Invoke the same server
 			// entry point after real vanilla acquisition to verify the resulting offers.
