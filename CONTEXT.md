@@ -1500,3 +1500,23 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Honest verification limits & open uncertainty:**
   - Container still has **no `.git` repo, no `gh` CLI, no JDK 25 (`java`/`javac`), no Gradle, and no `/tmp/mc-26.4.1.jar`**, and CI run `52987261020` logs are not accessible from here.
   - Because `S15MobsGameTests` is the only GameTest in the repo that invokes `FreezeManager.applyToTargetInternal` on a `ServerPlayer` (mock player from `makeMockServerPlayerInLevel()`) rather than a mob, if the immediate Freeze assertion still fails on CI after committing/pushing, the newly added diagnostics will immediately pinpoint whether `blockHit`, `targetAlive`/`targetSpectator`/`targetRemoved`, or `applyToTargetInternal` rejected it.
+
+### Run #223 Full CI Verification on `main` (`cc47075d8ec13855b1f9069ff0d118bf410a11de`, 2026-12-31)
+- **Workflow:** `Build, verify, and package` (`.github/workflows/build.yml`) — Run `#223` (`52989198486`), event `push`, `2026-12-31T15:18:18Z` → `15:22:30Z`, **`conclusion=success` (18/18 jobs green)**.
+  - URL: https://github.com/anasmohammedsamy1-cell/MageArena/actions/runs/52989198486
+  - Also green on same commit: `Visual rig (S03b)` Run `#91` (`52989198550`, `success`).
+- **Key job results (all `completed` / `success`):**
+  - `package-universal` (`164067206662`): GameTest env validation, JDK 25 / Gradle 9.8.2, voice assets & `keywords.tsv`, MC 26.4 API inspection, JUnit tests, Fire Ball & 4-spell recording reports, release-mode compile check (`DevBuildFlags.DEV_TOOLS = false`), all 5 variant JAR builds, variant verification + `SHA256SUMS` generation, and all artifact uploads succeeded.
+  - Focused GameTest batches: `S08SpellsGameTests` (`164067207077`) `success`; `S15MobsGameTests` (`164067207270`) `success`.
+  - All 16 S00–S15 GameTest batch jobs (`S00Bootstrap`, `S01Missile`, `S01Spell`, `S03Book`, `S04FireBall`, `S05World`, `S06Spells`, `S07Spells`, `S08Spells`, `S09Spells`, `S10CoopFusion`, `S11ItemsTools`, `S12ArmorLevelsRelics`, `S13CompassesLootUnlocks`, `S14VillagersNpcs`, `S15Mobs`): 16/16 `success`.
+  - `zombie-flakiness-10x` (`164067206264`): 10/10 runs passed (`success`).
+- **Uploaded artifact zip digests (GitHub Actions API `digest` field — inner `SHA256SUMS` inside zips requires auth, HTTP 401/403):**
+  - `S15-delivery-all-variants` (`94343106` B): `sha256:32269d12a9f92d763112585455d932db0a28fce2c89a220b3239eded7605f677`
+  - `mage-arena-universal` (`25529343` B): `sha256:0335a0bd8b0bdf56376aa63b1ad70c67e4beb0107e8bf14f2b35d06958f77371`
+  - `mage-arena-linux-x64` (`10597255` B): `sha256:aa731502fd524ac4550c782cf643db1c560afcf3977f9b5129cb40175a71fbd6`
+  - `mage-arena-win-x64` (`11253634` B): `sha256:4eb99ea0542bfcb257cfca01b329bc0c070d3e4828ddce90324f5e62dbd20bbc`
+  - `mage-arena-macos` (`15515732` B): `sha256:9c4b6f745756740de541a75fff756b83aff4fb519776b01e94e218f74d82c58c`
+  - `mage-arena-arm-extra` (`15456867` B): `sha256:a7f67272fdda3d028ab88d775aea56ddeb9d2131d09f8534716fecb0d834bec4`
+- **Local workspace note:** `src/main/java/com/magearena/world/build/*` (10 files) and `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java` are missing from this local sandbox snapshot, but GitHub confirms all 10 `src/main/java/com/magearena/world/build/*.java` files are present on remote `main` `cc47075d8ec13855b1f9069ff0d118bf410a11de`.
+- **Verification note:** Raw job logs (`HTTP 403`) and artifact zip downloads (`HTTP 401`) require GitHub authentication, so this container verified status/steps/artifact zip digests via the public GitHub Actions API without downloading the inner `SHA256SUMS` or re-dispatching a duplicate run.
+
