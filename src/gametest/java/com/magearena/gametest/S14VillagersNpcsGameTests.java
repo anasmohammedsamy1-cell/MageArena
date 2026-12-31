@@ -135,10 +135,10 @@ public class S14VillagersNpcsGameTests {
 		h.succeedWhen(() -> {
 			Villager villager = spawned[0];
 			if (villager == null) {
-				boolean villagerReady = level.getChunkSource().isPositionTicking(chunk.toLong())
-						&& level.areEntitiesLoaded(chunk.toLong());
-				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(jobChunk.toLong())
-						&& level.areEntitiesLoaded(jobChunk.toLong()));
+				boolean villagerReady = level.getChunkSource().isPositionTicking(ChunkPos.pack(chunk.x, chunk.z))
+						&& level.areEntitiesLoaded(ChunkPos.pack(chunk.x, chunk.z));
+				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(ChunkPos.pack(jobChunk.x, jobChunk.z))
+						&& level.areEntitiesLoaded(ChunkPos.pack(jobChunk.x, jobChunk.z)));
 				if (!villagerReady || !jobReady) {
 					throw new AssertionError("waiting for entity-ticking job-site chunks");
 				}
@@ -151,17 +151,18 @@ public class S14VillagersNpcsGameTests {
 				throw new AssertionError("waiting for villager entity ticking");
 			}
 			if (!villager.getVillagerData().profession().is(professionKey)) {
+				var targetProfession = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION)
+						.getOrThrow(professionKey);
 				var jobPoi = level.getPoiManager().getType(jobPos).orElse(null);
 				var foundPoi = level.getPoiManager().findClosest(
-						holder -> villager.getVillagerData().profession().value().acquirableJobSite().test(holder),
+						holder -> targetProfession.acquirableJobSite().test(holder),
 						villager.blockPosition(), 48,
 						net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
 				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
 						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
 						+ ", jobState=" + level.getBlockState(jobPos) + ", poi="
 						+ level.getPoiManager().getType(jobPos) + ", noAi=" + villager.isNoAi()
-						+ ", acceptsPoi=" + (jobPoi != null && villager.getVillagerData().profession().value()
-								.acquirableJobSite().test(jobPoi))
+						+ ", acceptsPoi=" + (jobPoi != null && targetProfession.acquirableJobSite().test(jobPoi))
 						+ ", activities=" + villager.getBrain().getActiveActivities()
 						+ ", foundPoi=" + foundPoi + ", ticks=" + villager.tickCount
 						+ ", baby=" + villager.isBaby() + ", age=" + villager.getAge()
