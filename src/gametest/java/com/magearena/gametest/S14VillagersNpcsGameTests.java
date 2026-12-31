@@ -2,9 +2,11 @@ package com.magearena.gametest;
 
 import com.magearena.block.MageBlocks;
 import com.magearena.block.TalkingMirrorBlock;
+import com.magearena.config.ConfigManager;
 import com.magearena.core.MageAttachments;
 import com.magearena.core.NpcPlayerData;
 import com.magearena.core.PlayerMageData;
+import com.magearena.core.VillagerTradeData;
 import com.magearena.items.S11Items;
 import com.magearena.items.TornPages;
 import com.magearena.npc.GnomePeddler;
@@ -20,6 +22,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -28,8 +31,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +68,45 @@ public class S14VillagersNpcsGameTests {
 			}
 		}
 		return count;
+	}
+
+	private static MerchantOffer manaDustOffer(Villager villager) {
+		for (MerchantOffer offer : villager.getOffers()) {
+			if (offer.getResult().is(S11Items.MANA_DUST)) {
+				return offer;
+			}
+		}
+		return null;
+	}
+
+	private static void assertVillagerAcquiresProfession(GameTestHelper h,
+			net.minecraft.world.level.block.Block jobBlock, ResourceKey<VillagerProfession> professionKey,
+			boolean arcaneWizard) {
+		ServerLevel level = h.getLevel();
+		BlockPos jobPos = h.absolutePos(new BlockPos(6, 2, 4));
+		level.setBlock(jobPos, jobBlock.defaultBlockState(), 3);
+		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
+		villager.setPos(h.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
+		var professions = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION);
+		var unemployed = professions.getOptional(VillagerProfession.NONE).orElseThrow();
+		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
+		villager.setPersistenceRequired();
+
+		h.succeedWhen(() -> {
+			if (!villager.getVillagerData().profession().is(professionKey)) {
+				throw new AssertionError("waiting for vanilla job-site profession acquisition");
+			}
+			// The entity-load event normally initializes the shop. Invoke the same server
+			// entry point after real vanilla acquisition to verify the resulting offers.
+			NpcVillagerService.onEntityLoad(villager, level);
+			if (arcaneWizard) {
+				h.assertTrue(manaDustOffer(villager) != null,
+						"An Arcane Wizard acquired by vanilla must receive its Mana Dust shop");
+			} else {
+				h.assertTrue(villager.getOffers().size() == 6,
+						"A Soup Sweetie acquired by vanilla must receive five soups and Empty Bowls");
+			}
+		});
 	}
 
 	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_custom_job_sites_and_professions_are_registered", maxTicks = 80)
@@ -147,6 +191,51 @@ public class S14VillagersNpcsGameTests {
 		h.assertTrue(NpcInventory.count(player, S11Items.EMPTY_SOUP_BOWL) == 1,
 				"A cooldown rejection must not consume the offered item");
 		h.assertTrue(pageCount(player, "blink") == 1, "A cooldown rejection must not duplicate the page");
+		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 300)
+	public void arcaneWizardAcquiresProfessionFromRealAltarAndInitializesShop(GameTestHelper h) {
+		assertVillagerAcquiresProfession(h, MageBlocks.ARCANE_ALTAR, NpcRegistrations.ARCANE_WIZARD, true);
+	}
+
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 300)
+	public void soupSweetieAcquiresProfessionFromRealPotAndInitializesShop(GameTestHelper h) {
+		assertVillagerAcquiresProfession(h, MageBlocks.SOUP_POT, NpcRegistrations.SOUP_SWEETIE, false);
+	}
+
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_daily_mana_dust_restock_and_next_day", maxTicks = 80)
+	public void dailyManaDustRestockDoesNotRefillAndNextDayResets(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
+		var professions = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION);
+		var arcane = professions.getOptional(NpcRegistrations.ARCANE_WIZARD).orElseThrow();
+		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), arcane, 1));
+		NpcVillagerService.onEntityLoad(villager, level);
+
+		MerchantOffer dust = manaDustOffer(villager);
+		h.assertTrue(dust != null, "Arcane Wizard must have a real Mana Dust offer");
+		int stock = ConfigManager.get().items.npcs.manaDustDailyStock;
+		for (int i = 0; i < stock; i++) {
+			dust.increaseUses();
+		}
+		h.assertTrue(dust.getUses() == stock, "Mana Dust must reach exactly its daily stock");
+		VillagerTradeData saved = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA);
+		h.assertTrue(saved.manaDustUses() == stock, "Each completed use must be persisted once");
+
+		dust.resetUses();
+		h.assertTrue(dust.getUses() == stock, "Same-day villager restock must not refill Mana Dust");
+		dust.increaseUses();
+		h.assertTrue(dust.getUses() == stock, "A stock-capped offer must not accept another use");
+
+		long today = Math.floorDiv(level.getServer().overworld().getGameTime(), 24_000L);
+		villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, new VillagerTradeData(today - 1, stock));
+		NpcVillagerService.onEntityLoad(villager, level);
+		MerchantOffer renewed = manaDustOffer(villager);
+		h.assertTrue(renewed != null && renewed.getUses() == 0, "A new in-game day must reset daily stock");
+		VillagerTradeData rolled = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA);
+		h.assertTrue(rolled.day() == today && rolled.manaDustUses() == 0,
+				"The next-day attachment must be reset with the offer");
 		h.succeed();
 	}
 

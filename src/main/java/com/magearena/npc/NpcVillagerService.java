@@ -98,7 +98,8 @@ public final class NpcVillagerService {
 		// A live daily offer already owns the authoritative vanilla use counter. Keeping it
 			// untouched also preserves the book/paper offers and any open merchant menu state.
 		if (sameDay && baseline && dust instanceof DailyManaDustOffer daily
-				&& daily.isForDay(day) && daily.getUses() >= previous.manaDustUses()) {
+				&& daily.isForDay(day) && daily.getUses() >= previous.manaDustUses()
+				&& daily.getUses() <= cfg.manaDustDailyStock) {
 			villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
 					new VillagerTradeData(day, Math.min(cfg.manaDustDailyStock, daily.getUses())));
 			return;
@@ -177,7 +178,7 @@ public final class NpcVillagerService {
 	/** A vanilla offer with a persistent daily-use callback; no removed Merchant API is overridden. */
 	private static final class DailyManaDustOffer extends MerchantOffer {
 		private final Villager villager;
-		private final long day;
+		private long day;
 		private final int dailyStock;
 		private boolean restoring;
 
@@ -194,6 +195,16 @@ public final class NpcVillagerService {
 			return day == expectedDay;
 		}
 
+		private long currentDay() {
+			return Math.floorDiv(villager.level().getServer().overworld().getGameTime(), 24_000L);
+		}
+
+		private int savedUses() {
+			VillagerTradeData data = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA);
+			int persisted = data.day() == day ? data.manaDustUses() : 0;
+			return Math.min(dailyStock, Math.max(0, Math.max(persisted, getUses())));
+		}
+
 		private void restoreUses(int count) {
 			restoring = true;
 			try {
@@ -206,7 +217,34 @@ public final class NpcVillagerService {
 		}
 
 		@Override
+		public void resetUses() {
+			long today = currentDay();
+			if (today != day) {
+				day = today;
+				super.resetUses();
+				villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, new VillagerTradeData(day, 0));
+				return;
+			}
+			int saved = savedUses();
+			super.resetUses();
+			// Villager job-site restocking must not refill this daily offer. Restore the
+			// authoritative saved/observed count instead of exposing extra uses.
+			restoreUses(saved);
+		}
+
+		@Override
 		public void increaseUses() {
+			long today = currentDay();
+			if (today != day) {
+				day = today;
+				super.resetUses();
+				villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, new VillagerTradeData(day, 0));
+			}
+			if (getUses() >= dailyStock) {
+				villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
+						new VillagerTradeData(day, dailyStock));
+				return;
+			}
 			super.increaseUses();
 			if (!restoring) {
 				villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA,
