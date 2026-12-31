@@ -173,6 +173,75 @@ jobs:
             javap -p -c -classpath "$CP" net.minecraft.client.renderer.entity.VillagerRenderer 2>&1 | head -500
             echo "=== VillagerProfession bytecode ==="
             javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.VillagerProfession 2>&1 | head -300
+            echo "=== VillagerProfessionLayer bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer 2>&1 | head -600
+            echo "=== MerchantMenu bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.world.inventory.MerchantMenu 2>&1 | head -500
+            echo "=== Villager trading bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.Villager 2>&1 | grep -A45 'void setOffers\|void startTrading\|InteractionResult mobInteract' | head -220
+            echo "=== PNG DIMS + ALPHA MAPS ==="
+            python3 - "$CLIENT_JAR" <<'PYEOF'
+            import sys, zipfile, struct, zlib
+            jar = zipfile.ZipFile(sys.argv[1])
+            def decode(png):
+                # minimal PNG decode for 8-bit RGBA non-interlaced
+                pos = 8; idat = b''; w = h = None; bitd = colort = None
+                while pos < len(png):
+                    ln = struct.unpack('>I', png[pos:pos+4])[0]; tag = png[pos+4:pos+8]
+                    data = png[pos+8:pos+8+ln]
+                    if tag == b'IHDR':
+                        w, h, bitd, colort = struct.unpack('>IIBB', data[:10])
+                    elif tag == b'IDAT':
+                        idat += data
+                    elif tag == b'IEND':
+                        break
+                    pos += 12 + ln
+                raw = zlib.decompress(idat)
+                ch = {0:1,2:3,3:1,4:2,6:4}[colort]
+                bpp = ch * (bitd // 8)
+                stride = w * bpp
+                out = bytearray(); prev = bytearray(stride); p = 0
+                for y in range(h):
+                    f = raw[p]; p += 1
+                    line = bytearray(raw[p:p+stride]); p += stride
+                    if f == 1:
+                        for i in range(bpp, stride): line[i] = (line[i] + line[i-bpp]) & 255
+                    elif f == 2:
+                        for i in range(stride): line[i] = (line[i] + prev[i]) & 255
+                    elif f == 3:
+                        for i in range(stride):
+                            a = line[i-bpp] if i >= bpp else 0
+                            line[i] = (line[i] + ((a + prev[i]) >> 1)) & 255
+                    elif f == 4:
+                        for i in range(stride):
+                            a = line[i-bpp] if i >= bpp else 0
+                            b = prev[i]
+                            c = prev[i-bpp] if i >= bpp else 0
+                            pa_, pb_, pc_ = abs(b-c), abs(a-c), abs(a+b-2*c)
+                            pr = a if (pa_ <= pb_ and pa_ <= pc_) else (b if pb_ <= pc_ else c)
+                            line[i] = (line[i] + pr) & 255
+                    out += line; prev = line
+                return w, h, colort, out
+            for name in ['assets/minecraft/textures/entity/villager/profession/armorer.png',
+                         'assets/minecraft/textures/entity/villager/profession/cleric.png',
+                         'assets/minecraft/textures/entity/villager/profession/farmer.png',
+                         'assets/minecraft/textures/entity/villager/type/plains.png',
+                         'assets/minecraft/textures/entity/villager/villager.png']:
+                data = jar.read(name)
+                w, h, ct, px = decode(data)
+                ch = {0:1,2:3,3:1,4:2,6:4}[ct]
+                print(f'--- {name} {w}x{h} colortype={ct}')
+                if ch == 4:
+                    for y in range(h):
+                        row = ''
+                        for x in range(w):
+                            a = px[(y*w+x)*4+3]
+                            row += '#' if a > 127 else '.'
+                        print(row)
+                meta = name + '.mcmeta'
+                if meta in jar.namelist():
+                    print('MCMETA:', jar.read(meta).decode('utf-8', 'replace').replace(chr(10), ' '))
+            PYEOF
           } > probe-out/probe.txt 2>&1
           echo "probe lines: $(wc -l < probe-out/probe.txt)"
       - name: Upload temporary API probe
