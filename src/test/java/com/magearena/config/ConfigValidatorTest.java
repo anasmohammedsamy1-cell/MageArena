@@ -366,6 +366,21 @@ class ConfigValidatorTest {
 		assertEquals(-1.0, bad.spells.thunderbolt.damageMultLevel3, 1e-6);
 	}
 
+	@Test
+	void mirrorPhraseMigrationAddsOnlyAMissingEntry() {
+		MageArenaConfig old = new MageArenaConfig();
+		old.voice.voiceDefaultsVersion = 9;
+		old.voice.spells.remove("mirror_mirror");
+		old.voice.spells.get("fire_ball").threshold = 0.33;
+
+		List<String> warnings = ConfigValidator.migrateVoice(old);
+		assertEquals(1, warnings.size(), "only the missing S14 phrase should be reported");
+		assertTrue(old.voice.spells.containsKey("mirror_mirror"));
+		assertEquals(0.33, old.voice.spells.get("fire_ball").threshold, 1e-6,
+				"existing keyword calibration must be preserved");
+		assertEquals(ConfigValidator.VOICE_DEFAULTS_VERSION, old.voice.voiceDefaultsVersion);
+	}
+
 	private static MageArenaConfig withFireBallVoice(double threshold, double boost) {
 		MageArenaConfig c = new MageArenaConfig();
 		c.voice.spells.get("fire_ball").threshold = threshold;
