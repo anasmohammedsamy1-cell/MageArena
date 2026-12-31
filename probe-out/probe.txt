@@ -1,6 +1,35 @@
+=== cp.txt head ===
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Initialization script '/tmp/probe.gradle' line: 6
+
+* What went wrong:
+Execution failed for task ':printProbeClasspath' (registered in initialization script '/tmp/probe.gradle').
+> Could not get unknown property 'sourceSets' for task ':printProbeClasspath' of type org.gradle.api.DefaultTask.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 6s
 MAIN_CP=
 CLIENT_CP=
 MCJAR=
+=== LOOM CACHE CANDIDATES ===
+/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common-deobf/26.4.1/minecraft-common-deobf-26.4.1.jar
+/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.4.1/minecraft-clientonly-deobf-26.4.1.jar
+/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-client.jar
+/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-common.jar
+/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-client-only.jar
+/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-extracted_server.jar
+/home/runner/.gradle/caches/fabric-loom/26.4.1/minecraft-server.jar
+/home/runner/work/MageArena/MageArena/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-11758013b2/26.4.1/minecraft-common-11758013b2-26.4.1.jar
+/home/runner/work/MageArena/MageArena/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-clientOnly-11758013b2/26.4.1/minecraft-clientOnly-11758013b2-26.4.1.jar
+FALLBACK MCJAR=
 === MC JAR VILLAGER/RECIPE/ADVANCEMENT/MERCHANT RESOURCES ===
 java.io.FileNotFoundException:  (No such file or directory)
 	at java.base/java.io.RandomAccessFile.open0(Native Method)
