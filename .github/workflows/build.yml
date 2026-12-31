@@ -141,10 +141,18 @@ jobs:
           CLIENT_CP=$(grep '^CLIENT_CP=' /tmp/cp.txt | head -1 | cut -d= -f2-)
           mkdir -p probe-out
           {
+            echo "=== cp.txt head ==="
+            head -20 /tmp/cp.txt
             echo "MAIN_CP=$CP"
             echo "CLIENT_CP=$CLIENT_CP"
             MCJAR=$(echo "$CP" | tr ':' '\n' | grep -E 'minecraft.*\.jar$' | head -1)
             echo "MCJAR=$MCJAR"
+            if [ -z "$MCJAR" ]; then
+              echo "=== LOOM CACHE CANDIDATES ==="
+              find "$HOME/.gradle" "$PWD/.gradle" -name '*.jar' 2>/dev/null | grep -iE 'minecraft|mapped' | head -40
+              MCJAR=$(find "$HOME/.gradle" "$PWD/.gradle" -name '*.jar' 2>/dev/null | grep -iE 'minecraft.*mapped|mc-.*intermediary.*\.jar|minecraft-merged' | head -1)
+              echo "FALLBACK MCJAR=$MCJAR"
+            fi
             echo "=== MC JAR VILLAGER/RECIPE/ADVANCEMENT/MERCHANT RESOURCES ==="
             jar tf "$MCJAR" | grep -iE 'villager|merchant|recipe|advancement|atlas' | sort | head -400
             echo "=== CLIENT CLASSES SEARCH ==="
