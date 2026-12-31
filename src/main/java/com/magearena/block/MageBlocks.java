@@ -81,6 +81,7 @@ public final class MageBlocks {
 			.setId(SOUP_POT_KEY)
 			.strength(2.5F, 4.0F)
 			.sound(BlockSoundSets.WOOD)
+			.noOcclusion()
 			.lightLevel(state -> 5));
 	public static final Item SOUP_POT_ITEM = new BlockItem(SOUP_POT, new Item.Properties().setId(SOUP_POT_ITEM_KEY));
 
