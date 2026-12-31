@@ -30,7 +30,11 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -42,13 +46,17 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * S08 GameTests covering Thunderbolt, Dark Blast, Wisp, Rock, Torn Page scrolls, and Binding Service API.
@@ -66,6 +74,16 @@ public class S08SpellsGameTests {
 		p.setXRot(0);
 		PlayerMana.setMana(p, 200);
 		return p;
+	}
+
+	private static GameTestInfo testInfo(GameTestHelper h) {
+		try {
+			var field = GameTestHelper.class.getDeclaredField("testInfo");
+			field.setAccessible(true);
+			return (GameTestInfo) field.get(h);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			throw new IllegalStateException("Cannot access GameTestInfo for S08 cleanup", e);
+		}
 	}
 
 	/** True once {@code mob} is returned by the same area query ThunderboltManager.strikeAt uses. */
@@ -390,34 +408,110 @@ public class S08SpellsGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY)
+	@GameTest(structure = EMPTY, maxTicks = 200)
 	public void wispLevel3TargetsEveryMobWithinThirtyBlocks(GameTestHelper h) {
 		var level = h.getLevel();
 		WispManager.clear();
 		ServerPlayer caster = casterWith(h, Map.of(WispSpell.ID, 3), 2.5, 4.5, -90.0F);
 		double[] insideX = {6.5, 10.5, 16.5, 22.5, 26.5};
-		java.util.List<Zombie> inside = new java.util.ArrayList<>();
-		for (double x : insideX) {
-			level.getChunkAt(h.absolutePos(BlockPos.containing(x, 2, 4.5)));
-			inside.add(spawnMob(h, EntityTypes.ZOMBIE, x, 4.5));
-		}
-		// Outside 30 blocks from the caster book position (~3.25, 2, 4.5).
-		level.getChunkAt(h.absolutePos(BlockPos.containing(36.5, 2, 4.5)));
-		Zombie outside = spawnMob(h, EntityTypes.ZOMBIE, 36.5, 4.5);
+		double outsideX = 36.5;
 
-		// Freshly spawned entities can be absent from the level's area query on tick 0.
-		// Wait for every mob (including the outside control) to be visible, then cast once.
+		// Distant chunks in GameTest are NOT guaranteed to be entity-ticking from getChunkAt(...) alone.
+		// Acquire test-owned entity-ticking tickets for every chunk spanning caster -> outside control,
+		// wait until all chunks report isPositionTicking && areEntitiesLoaded, then spawn and wait until queryable.
+		Set<ChunkPos> chunks = new LinkedHashSet<>();
+		BlockPos casterPos = h.absolutePos(BlockPos.containing(2.5, 2, 4.5));
+		chunks.add(new ChunkPos(casterPos.getX() >> 4, casterPos.getZ() >> 4));
+		for (double x : insideX) {
+			BlockPos p = h.absolutePos(BlockPos.containing(x, 2, 4.5));
+			chunks.add(new ChunkPos(p.getX() >> 4, p.getZ() >> 4));
+		}
+		BlockPos outsidePos = h.absolutePos(BlockPos.containing(outsideX, 2, 4.5));
+		chunks.add(new ChunkPos(outsidePos.getX() >> 4, outsidePos.getZ() >> 4));
+
+		Set<ChunkPos> forcedChunks = new LinkedHashSet<>();
+		Set<ChunkPos> ticketedChunks = new LinkedHashSet<>();
+		List<Zombie> inside = new ArrayList<>();
+		Zombie[] outsideRef = new Zombie[1];
+		boolean[] cleaned = {false};
+		Runnable cleanup = () -> {
+			if (cleaned[0]) {
+				return;
+			}
+			cleaned[0] = true;
+			try {
+				WispManager.clear();
+				for (Zombie z : inside) {
+					if (!z.isRemoved()) {
+						z.discard();
+					}
+				}
+				if (outsideRef[0] != null && !outsideRef[0].isRemoved()) {
+					outsideRef[0].discard();
+				}
+			} finally {
+				for (ChunkPos c : ticketedChunks) {
+					level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, c, 2);
+				}
+				ticketedChunks.clear();
+				for (ChunkPos c : forcedChunks) {
+					level.setChunkForced(c.x(), c.z(), false);
+				}
+				forcedChunks.clear();
+			}
+		};
+		testInfo(h).addListener(new GameTestListener() {
+			@Override public void testStructureLoaded(GameTestInfo info) {}
+			@Override public void testPassed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testAddedForRerun(GameTestInfo info, GameTestInfo retry, GameTestRunner runner) { cleanup.run(); }
+		});
+		for (ChunkPos c : chunks) {
+			if (level.setChunkForced(c.x(), c.z(), true)) {
+				forcedChunks.add(c);
+			}
+			level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, c, 2);
+			ticketedChunks.add(c);
+		}
+
+		boolean[] mobsSpawned = {false};
 		boolean[] castDone = {false};
 		int[] spawned = {0};
 		h.succeedWhen(() -> {
-			if (!castDone[0]) {
-				boolean allVisible = inside.stream().allMatch(z -> level.getEntitiesOfClass(
-						LivingEntity.class, new AABB(z.blockPosition()).inflate(2.0)).contains(z))
-						&& level.getEntitiesOfClass(LivingEntity.class,
-								new AABB(outside.blockPosition()).inflate(2.0)).contains(outside);
-				if (!allVisible) {
-					throw new AssertionError("waiting for Wisp targets to be queryable");
+			if (!mobsSpawned[0]) {
+				for (ChunkPos c : chunks) {
+					long key = ChunkPos.pack(c.x(), c.z());
+					boolean ticking = level.getChunkSource().isPositionTicking(key);
+					boolean loaded = level.areEntitiesLoaded(key);
+					h.assertTrue(ticking && loaded,
+							"waiting for entity-ticking Wisp chunk " + c + " (ticking=" + ticking
+									+ ", entitiesLoaded=" + loaded + ", helperTick=" + h.getTick() + ")");
 				}
+				for (double x : insideX) {
+					inside.add(spawnMob(h, EntityTypes.ZOMBIE, x, 4.5));
+				}
+				outsideRef[0] = spawnMob(h, EntityTypes.ZOMBIE, outsideX, 4.5);
+				mobsSpawned[0] = true;
+			}
+			Zombie outside = outsideRef[0];
+			if (!castDone[0]) {
+				List<String> notReady = new ArrayList<>();
+				for (Zombie z : inside) {
+					boolean loaded = level.isLoaded(z.blockPosition());
+					boolean visible = level.getEntitiesOfClass(LivingEntity.class,
+							new AABB(z.blockPosition()).inflate(2.0)).contains(z);
+					if (!loaded || !visible) {
+						notReady.add("inside@" + z.getX() + "(loaded=" + loaded + ",visible=" + visible + ")");
+					}
+				}
+				boolean outLoaded = level.isLoaded(outside.blockPosition());
+				boolean outVisible = level.getEntitiesOfClass(LivingEntity.class,
+						new AABB(outside.blockPosition()).inflate(2.0)).contains(outside);
+				if (!outLoaded || !outVisible) {
+					notReady.add("outside@" + outside.getX() + "(loaded=" + outLoaded + ",visible=" + outVisible + ")");
+				}
+				h.assertTrue(notReady.isEmpty(),
+						"waiting for Wisp targets to be queryable: " + notReady + ", helperTick=" + h.getTick());
 				spawned[0] = WispManager.cast(caster, SpellLevel.III);
 				castDone[0] = true;
 			}
@@ -432,7 +526,6 @@ public class S08SpellsGameTests {
 					"Level III Wisp must NOT target outside zombie beyond 30 blocks");
 			h.assertTrue(WispManager.activeCountFor(caster.getUUID()) == spawned[0],
 					"All " + spawned[0] + " Level III wisps must be actively tracked");
-			WispManager.clear();
 		});
 	}
 

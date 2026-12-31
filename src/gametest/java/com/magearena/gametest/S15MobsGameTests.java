@@ -22,16 +22,38 @@ import com.magearena.spell.missile.MissileManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /** S15 GameTests covering all 10 regular mobs, exact HP, spellcasting, immunity/weakness, and one-shot transitions. */
 public class S15MobsGameTests {
 	private static final String EMPTY = "fabric-gametest-api-v1:empty";
 	private static final String ENV = "mage_arena_gametest:s15_mobs";
+
+	private static GameTestInfo testInfo(GameTestHelper h) {
+		try {
+			var field = GameTestHelper.class.getDeclaredField("testInfo");
+			field.setAccessible(true);
+			return (GameTestInfo) field.get(h);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			throw new IllegalStateException("Cannot access GameTestInfo for S15 cleanup", e);
+		}
+	}
 
 	private static ServerPlayer survivalPlayer(GameTestHelper h, BlockPos rel) {
 		ServerPlayer player = h.makeMockServerPlayerInLevel();
@@ -85,29 +107,132 @@ public class S15MobsGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 100)
+	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 120)
 	public void s15_wizards_cast_real_spells_without_fake_players(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
-		BlockPos wPos = h.absolutePos(new BlockPos(2, 2, 2));
-		ShadowWizardEntity wizard = new ShadowWizardEntity(S15Mobs.SHADOW_WIZARD, level);
-		wizard.setPos(wPos.getX() + 0.5, wPos.getY(), wPos.getZ() + 0.5);
-		level.addFreshEntity(wizard);
+		BlockPos wRel = new BlockPos(2, 2, 2);
+		BlockPos tRel = new BlockPos(8, 2, 2);
+		BlockPos wPos = h.absolutePos(wRel);
+		BlockPos tPos = h.absolutePos(tRel);
 
-		ServerPlayer target = survivalPlayer(h, new BlockPos(8, 2, 2));
-		int beforeFb = FireBallManager.activeCountFor(wizard.getUUID());
-		h.assertTrue(wizard.castRealSpell(level, target, "fire_ball"), "fire_ball cast");
-		h.assertTrue(FireBallManager.activeCountFor(wizard.getUUID()) > beforeFb, "live fireball spawned for mob");
+		// Build a deterministic floor and clear the line-of-sight corridor in the empty test structure.
+		for (int x = 1; x <= 9; x++) {
+			for (int z = 1; z <= 3; z++) {
+				h.setBlock(new BlockPos(x, 1, z), Blocks.STONE.defaultBlockState());
+				for (int y = 2; y <= 5; y++) {
+					h.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
 
-		int beforeMm = MissileManager.activeCountFor(wizard.getUUID());
-		h.assertTrue(wizard.castRealSpell(level, target, "magic_missile"), "magic_missile cast");
-		h.assertTrue(MissileManager.activeCountFor(wizard.getUUID()) > beforeMm, "live missiles spawned for mob");
+		Set<ChunkPos> chunks = new LinkedHashSet<>();
+		chunks.add(new ChunkPos(wPos.getX() >> 4, wPos.getZ() >> 4));
+		chunks.add(new ChunkPos(tPos.getX() >> 4, tPos.getZ() >> 4));
+		Set<ChunkPos> forcedChunks = new LinkedHashSet<>();
+		Set<ChunkPos> ticketedChunks = new LinkedHashSet<>();
+		ShadowWizardEntity[] wizardRef = new ShadowWizardEntity[1];
+		boolean[] cleaned = {false};
+		Runnable cleanup = () -> {
+			if (cleaned[0]) {
+				return;
+			}
+			cleaned[0] = true;
+			try {
+				FireBallManager.clear(level.getServer());
+				MissileManager.clear();
+				FreezeManager.clear(level.getServer());
+				if (wizardRef[0] != null && !wizardRef[0].isRemoved()) {
+					wizardRef[0].discard();
+				}
+			} finally {
+				for (ChunkPos c : ticketedChunks) {
+					level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, c, 2);
+				}
+				ticketedChunks.clear();
+				for (ChunkPos c : forcedChunks) {
+					level.setChunkForced(c.x(), c.z(), false);
+				}
+				forcedChunks.clear();
+			}
+		};
+		testInfo(h).addListener(new GameTestListener() {
+			@Override public void testStructureLoaded(GameTestInfo info) {}
+			@Override public void testPassed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testAddedForRerun(GameTestInfo info, GameTestInfo retry, GameTestRunner runner) { cleanup.run(); }
+		});
+		for (ChunkPos c : chunks) {
+			if (level.setChunkForced(c.x(), c.z(), true)) {
+				forcedChunks.add(c);
+			}
+			level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, c, 2);
+			ticketedChunks.add(c);
+		}
 
-		wizard.castRealSpell(level, target, "freeze");
-		h.assertTrue(FreezeManager.isFrozen(target), "target frozen by wizard ray");
-		FireBallManager.clear(level.getServer());
-		MissileManager.clear();
-		FreezeManager.clear(level.getServer());
-		h.succeed();
+		boolean[] castDone = {false};
+		boolean[] fbCast = {false};
+		boolean[] fbSpawned = {false};
+		boolean[] mmCast = {false};
+		boolean[] mmSpawned = {false};
+		boolean[] freezeCast = {false};
+		String[] freezeDiag = {""};
+		ServerPlayer[] targetRef = new ServerPlayer[1];
+
+		h.succeedWhen(() -> {
+			for (ChunkPos c : chunks) {
+				long key = ChunkPos.pack(c.x(), c.z());
+				h.assertTrue(level.getChunkSource().isPositionTicking(key) && level.areEntitiesLoaded(key),
+						"waiting for wizard test chunk " + c + " to be entity-ticking (tick=" + h.getTick() + ")");
+			}
+			if (!castDone[0]) {
+				FireBallManager.clear(level.getServer());
+				MissileManager.clear();
+				FreezeManager.clear(level.getServer());
+
+				ShadowWizardEntity wizard = new ShadowWizardEntity(S15Mobs.SHADOW_WIZARD, level);
+				wizard.setPos(wPos.getX() + 0.5, wPos.getY(), wPos.getZ() + 0.5);
+				level.addFreshEntity(wizard);
+				wizardRef[0] = wizard;
+
+				ServerPlayer target = survivalPlayer(h, tRel);
+				targetRef[0] = target;
+
+				int beforeFb = FireBallManager.activeCountFor(wizard.getUUID());
+				fbCast[0] = wizard.castRealSpell(level, target, "fire_ball");
+				fbSpawned[0] = FireBallManager.activeCountFor(wizard.getUUID()) > beforeFb;
+
+				int beforeMm = MissileManager.activeCountFor(wizard.getUUID());
+				mmCast[0] = wizard.castRealSpell(level, target, "magic_missile");
+				mmSpawned[0] = MissileManager.activeCountFor(wizard.getUUID()) > beforeMm;
+
+				Vec3 eye = wizard.getEyePosition();
+				Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+				BlockHitResult preClip = level.clip(new ClipContext(eye, aim, ClipContext.Block.COLLIDER,
+						ClipContext.Fluid.NONE, wizard));
+				freezeCast[0] = wizard.castRealSpell(level, target, "freeze");
+				freezeDiag[0] = "castReturned=" + freezeCast[0]
+						+ ", frozen=" + FreezeManager.isFrozen(target)
+						+ ", freezeActive=" + FreezeManager.activeCount()
+						+ ", targetAlive=" + target.isAlive()
+						+ ", targetSpectator=" + target.isSpectator()
+						+ ", targetRemoved=" + target.isRemoved()
+						+ ", targetHp=" + target.getHealth()
+						+ ", wizardAlive=" + wizard.isAlive()
+						+ ", eye=" + eye
+						+ ", aim=" + aim
+						+ ", clipType=" + preClip.getType()
+						+ ", clipPos=" + preClip.getBlockPos()
+						+ ", clipBlock=" + level.getBlockState(preClip.getBlockPos())
+						+ ", tick=" + h.getTick();
+				castDone[0] = true;
+			}
+			h.assertTrue(fbCast[0], "fire_ball cast");
+			h.assertTrue(fbSpawned[0], "live fireball spawned for mob");
+			h.assertTrue(mmCast[0], "magic_missile cast");
+			h.assertTrue(mmSpawned[0], "live missiles spawned for mob");
+			h.assertTrue(freezeCast[0], "freeze cast must succeed: " + freezeDiag[0]);
+			h.assertTrue(FreezeManager.isFrozen(targetRef[0]), "target frozen by wizard ray: " + freezeDiag[0]);
+		});
 	}
 
 	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 100)

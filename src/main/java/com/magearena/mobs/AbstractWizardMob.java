@@ -164,10 +164,10 @@ public abstract class AbstractWizardMob extends Monster {
 				yield ok;
 			}
 			case "freeze" -> {
-				FreezeManager.castRayForMob(sl, this, target, level);
+				boolean ok = FreezeManager.castRayForMob(sl, this, target, level);
 				sl.playSound(null, this.getX(), this.getY(), this.getZ(),
 						SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 0.9F, 0.7F);
-				yield true;
+				yield ok;
 			}
 			default -> false;
 		};
