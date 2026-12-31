@@ -89,7 +89,7 @@ public class S05WorldGameTests {
 		};
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_flag_chain_persists_five_sites_with_nether_flag", maxTicks = 40)
 	public void flagChainPersistsFiveSitesWithNetherFlag(GameTestHelper h) {
 		var server = h.getLevel().getServer();
 		List<FlagSite> first = FlagChainService.ensureInitialized(server);
@@ -100,7 +100,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_gating_and_compass_target_follow_player_progress", maxTicks = 40)
 	public void gatingAndCompassTargetFollowPlayerProgress(GameTestHelper h) {
 		var server = h.getLevel().getServer();
 		FlagChainService.ensureInitialized(server);
@@ -125,7 +125,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 60)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_test_dungeon_places_altar_chest_mirror_and_gates", maxTicks = 60)
 	public void testDungeonPlacesAltarChestMirrorAndGates(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
@@ -140,7 +140,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 120)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_dungeon_completes_waves_boss_raises_flag_and_unlocks_chest", maxTicks = 120)
 	public void dungeonCompletesWavesBossRaisesFlagAndUnlocksChest(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -204,7 +204,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_empty_dungeon_reset_rule_preserves_cleared_state", maxTicks = 40)
 	public void emptyDungeonResetRulePreservesClearedState(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		BlockPos origin = h.absolutePos(new BlockPos(2, 2, 2));
@@ -225,7 +225,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_saved_data_and_attachment_codecs_are_non_null", maxTicks = 40)
 	public void savedDataAndAttachmentCodecsAreNonNull(GameTestHelper h) {
 		h.assertTrue(MageArenaWorldData.type() != null && MageArenaWorldData.type().codec() != null,
 				"MageArenaWorldData SavedDataType codec must never be null (static init order check)");
@@ -236,7 +236,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 80)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_world_data_round_trips_and_full_server_save_succeeds", maxTicks = 80)
 	public void worldDataRoundTripsAndFullServerSaveSucceeds(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -306,7 +306,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 80)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_flag_site_placement_is_idempotent_and_gated", maxTicks = 80)
 	public void flagSitePlacementIsIdempotentAndGated(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -354,7 +354,7 @@ public class S05WorldGameTests {
 		});
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_natural_chunk_load_defers_and_deduplicates", maxTicks = 40)
 	public void naturalChunkLoadDefersAndDeduplicates(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -447,7 +447,7 @@ public class S05WorldGameTests {
 		});
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_placement_budgets_are_deterministic", maxTicks = 40)
 	public void placementBudgetsAreDeterministic(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -507,7 +507,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 60)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_durable_placement_resumes_remaining_operations", maxTicks = 60)
 	public void durablePlacementResumesRemainingOperations(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -563,7 +563,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_foundation_cursor_honors_operation_budget", maxTicks = 40)
 	public void foundationCursorHonorsOperationBudget(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		BlockPos base = h.absolutePos(new BlockPos(90, 2, 90));
@@ -579,7 +579,7 @@ public class S05WorldGameTests {
 	}
 
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_unloaded_chunk_is_deferred_without_force_loading", maxTicks = 40)
 	public void unloadedChunkIsDeferredWithoutForceLoading(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -618,7 +618,7 @@ public class S05WorldGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_cleared_flag_site_never_regenerates", maxTicks = 40)
 	public void clearedFlagSiteNeverRegenerates(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		var server = level.getServer();
@@ -649,7 +649,7 @@ public class S05WorldGameTests {
 		});
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 40)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s05_per_flag_palettes_and_structure_ids_are_distinct", maxTicks = 40)
 	public void perFlagPalettesAndStructureIdsAreDistinct(GameTestHelper h) {
 		java.util.Set<String> themes = new java.util.HashSet<>();
 		java.util.Set<String> ids = new java.util.HashSet<>();
