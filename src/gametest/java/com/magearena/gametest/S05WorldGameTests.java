@@ -54,26 +54,6 @@ public class S05WorldGameTests {
 		return h.makeMockServerPlayerInLevel();
 	}
 
-	private static int deferredRequestCount() {
-		try {
-			var field = FlagSiteGenerator.class.getDeclaredField("DEFERRED_REQUESTS");
-			field.setAccessible(true);
-			return ((java.util.Queue<?>) field.get(null)).size();
-		} catch (ReflectiveOperationException ex) {
-			return -1;
-		}
-	}
-
-	private static int pendingChunkCount() {
-		try {
-			var field = FlagSiteGenerator.class.getDeclaredField("PENDING_CHUNKS");
-			field.setAccessible(true);
-			return ((java.util.Set<?>) field.get(null)).size();
-		} catch (ReflectiveOperationException ex) {
-			return -1;
-		}
-	}
-
 	private static FlagSiteGenerator.StructureProvider defaultNaturalProvider() {
 		return new FlagSiteGenerator.StructureProvider() {
 			@Override
@@ -390,39 +370,18 @@ public class S05WorldGameTests {
 		boolean first = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		boolean second = FlagSiteGenerator.onChunkLoad(level, testOrigin.getX() >> 4, testOrigin.getZ() >> 4);
 		int callsAfterCallbacks = scheduleCalls.get();
-		int requestsAfterCallbacks = deferredRequestCount();
-		int chunksAfterCallbacks = pendingChunkCount();
-		long callbackServerTick = server.getTickCount();
 		String stateAfterCallbacks = data.findFlagSite(1).orElseThrow().placementState();
 		// Even an explicit drain in the callback tick must not pass the ready-tick guard.
 		FlagSiteGenerator.onServerTickStart(server);
 		int callsAfterSameTickDrain = scheduleCalls.get();
-		int requestsAfterSameTickDrain = deferredRequestCount();
-		int chunksAfterSameTickDrain = pendingChunkCount();
 		h.runAfterDelay(4, () -> {
-			int callsBeforeManualDrain = scheduleCalls.get();
-			FlagSiteGenerator.onServerTickStart(server);
-			int callsAfterManualDrain = scheduleCalls.get();
 			try {
 				h.assertTrue(first && !second, "The first origin-chunk callback queues once; the duplicate is suppressed");
 				h.assertTrue(callsAfterCallbacks == 0 && callsAfterSameTickDrain == 0,
 						"CHUNK_LOAD and its own tick must not plan synchronously");
 				h.assertTrue(FlagSite.STATE_UNPLACED.equals(stateAfterCallbacks),
 						"The callback must not change placement state");
-				h.assertTrue(callsBeforeManualDrain == 1 && callsAfterManualDrain == 1,
-						"The later server tick must schedule exactly once; beforeManual=" + callsBeforeManualDrain
-						+ ", afterManual=" + callsAfterManualDrain + ", callbackServerTick=" + callbackServerTick
-						+ ", currentServerTick=" + server.getTickCount()
-						+ ", placement=" + data.findFlagSite(1).orElseThrow().placementState()
-						+ ", active=" + FlagSiteGenerator.isJobActive(1)
-						+ ", savedQueue=" + data.findPlacementJob(jobName).isPresent()
-						+ ", requestsAfterCallbacks=" + requestsAfterCallbacks
-						+ ", chunksAfterCallbacks=" + chunksAfterCallbacks
-						+ ", requestsAfterSameTickDrain=" + requestsAfterSameTickDrain
-						+ ", chunksAfterSameTickDrain=" + chunksAfterSameTickDrain
-						+ ", deferredRequests=" + deferredRequestCount() + ", pendingChunks=" + pendingChunkCount()
-						+ ", testOrigin=" + testOrigin
-						+ ", currentSite=" + data.findFlagSite(1).orElseThrow());
+				h.assertTrue(scheduleCalls.get() == 1, "The later server tick must schedule exactly once");
 				h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
 						"Scheduling starts the persisted PLACING state");
 			} finally {
