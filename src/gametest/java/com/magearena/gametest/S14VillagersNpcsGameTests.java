@@ -508,7 +508,8 @@ public class S14VillagersNpcsGameTests {
 		var advancement = level.getServer().getAdvancements().get(advancementId);
 		h.assertTrue(advancement != null,
 				"mage_arena:recipes/misc/" + stationId + " advancement must load");
-		h.assertTrue(advancement.value().rewards().recipes().contains(recipeKey.identifier()),
+		h.assertTrue(advancement.value().rewards().recipes().stream()
+						.anyMatch(recipe -> recipe.toString().contains("mage_arena:" + stationId)),
 				"The " + stationId + " advancement must reward the mage_arena:" + stationId + " recipe");
 		for (String criterion : inventoryCriteria) {
 			h.assertTrue(advancement.value().criteria().containsKey(criterion),

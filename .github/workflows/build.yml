@@ -183,7 +183,7 @@ jobs:
             echo "=== Villager trading bytecode ==="
             javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.Villager 2>&1 | grep -A45 'void setOffers\|void startTrading\|InteractionResult mobInteract' | head -220
             echo "=== PNG DIMS + ALPHA MAPS ==="
-            python3 tools/probe_png_alpha.py "$CLIENT_JAR" 2>&1
+            python3 tools/probe_png_alpha.py "$CLIENT_JAR" 2>&1 || echo "PNG ALPHA PROBE FAILED"
           } > probe-out/probe.txt 2>&1
           echo "probe lines: $(wc -l < probe-out/probe.txt)"
       - name: Upload temporary API probe
