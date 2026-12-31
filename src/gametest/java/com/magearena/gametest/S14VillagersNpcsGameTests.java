@@ -115,7 +115,7 @@ public class S14VillagersNpcsGameTests {
 			}
 			cleaned[0] = true;
 			if (ticketActive[0]) {
-				level.getChunkSource().removeRegionTicket(TicketType.PORTAL, chunk, 2, villagerPos, true);
+				level.getChunkSource().removeTicketWithRadius(TicketType.PORTAL, chunk, 2);
 			}
 			if (forced) {
 				level.setChunkForced(chunk.x, chunk.z, false);
@@ -127,7 +127,7 @@ public class S14VillagersNpcsGameTests {
 			@Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
 			@Override public void testAddedForRerun(GameTestInfo info, GameTestInfo retry, GameTestRunner runner) { cleanup.run(); }
 		});
-		level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 2, villagerPos, true);
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunk, 2);
 		ticketActive[0] = true;
 
 		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
@@ -152,7 +152,7 @@ public class S14VillagersNpcsGameTests {
 			}
 			if (!villager.getVillagerData().profession().is(professionKey)) {
 				var targetProfession = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION)
-						.getOrThrow(professionKey);
+						.getOrThrow(professionKey).value();
 				var jobPoi = level.getPoiManager().getType(jobPos).orElse(null);
 				var foundPoi = level.getPoiManager().findClosest(
 						holder -> targetProfession.acquirableJobSite().test(holder),
