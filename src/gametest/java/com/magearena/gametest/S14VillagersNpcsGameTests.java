@@ -93,6 +93,7 @@ public class S14VillagersNpcsGameTests {
 				h.setBlock(new BlockPos(x, 1, z), Blocks.STONE.defaultBlockState());
 			}
 		}
+		BlockPos jobPos = h.absolutePos(new BlockPos(6, 2, 4));
 		h.setBlock(new BlockPos(6, 2, 4), jobBlock.defaultBlockState());
 		Villager villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
 		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
@@ -102,8 +103,10 @@ public class S14VillagersNpcsGameTests {
 		h.succeedWhen(() -> {
 			if (!villager.getVillagerData().profession().is(professionKey)) {
 				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
-						+ villager.isAlive() + ", position=" + villager.position() + ", profession="
-						+ villager.getVillagerData().profession());
+						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
+						+ ", jobState=" + level.getBlockState(jobPos) + ", poi="
+						+ level.getPoiManager().getType(jobPos) + ", noAi=" + villager.isNoAi()
+						+ ", profession=" + BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().profession().value()));
 			}
 			// The entity-load event normally initializes the shop. Invoke the same server
 			// entry point after real vanilla acquisition to verify the resulting offers.
