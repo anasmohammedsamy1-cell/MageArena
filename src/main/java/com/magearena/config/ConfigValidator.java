@@ -295,6 +295,9 @@ public final class ConfigValidator {
 		if (c.relics == null) {
 			c.relics = new MageArenaConfig.Relics();
 		}
+		if (c.mobs == null) {
+			c.mobs = new MageArenaConfig.Mobs();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -854,6 +857,101 @@ public final class ConfigValidator {
 		rl.stormFeatherBlinkCooldownReduction = clampDouble("relics.stormFeatherBlinkCooldownReduction", rl.stormFeatherBlinkCooldownReduction, 0.0, 0.5, warnings);
 		rl.ghastHeartSecondPower = clampDouble("relics.ghastHeartSecondPower", rl.ghastHeartSecondPower, 0.1, 1.0, warnings);
 		rl.ghastHeartSpreadDegrees = clampDouble("relics.ghastHeartSpreadDegrees", rl.ghastHeartSpreadDegrees, 0.0, 30.0, warnings);
+
+		MageArenaConfig.Mobs mb = c.mobs;
+		mb.shadowWizardHp = clampDouble("mobs.shadowWizardHp", mb.shadowWizardHp, 4.0, 200.0, warnings);
+		mb.emberWizardHp = clampDouble("mobs.emberWizardHp", mb.emberWizardHp, 4.0, 200.0, warnings);
+		mb.skeletonArmyHp = clampDouble("mobs.skeletonArmyHp", mb.skeletonArmyHp, 4.0, 200.0, warnings);
+		mb.boneDogHp = clampDouble("mobs.boneDogHp", mb.boneDogHp, 4.0, 200.0, warnings);
+		mb.boggartHp = clampDouble("mobs.boggartHp", mb.boggartHp, 4.0, 200.0, warnings);
+		mb.frogWarriorHp = clampDouble("mobs.frogWarriorHp", mb.frogWarriorHp, 4.0, 200.0, warnings);
+		mb.thornTreantHp = clampDouble("mobs.thornTreantHp", mb.thornTreantHp, 4.0, 300.0, warnings);
+		mb.sporelingHp = clampDouble("mobs.sporelingHp", mb.sporelingHp, 2.0, 100.0, warnings);
+		mb.crystalGolemHp = clampDouble("mobs.crystalGolemHp", mb.crystalGolemHp, 10.0, 300.0, warnings);
+		mb.stormHawkHp = clampDouble("mobs.stormHawkHp", mb.stormHawkHp, 4.0, 150.0, warnings);
+
+		mb.shadowWizardSpawnWeight = clampInt("mobs.shadowWizardSpawnWeight", mb.shadowWizardSpawnWeight, 0, 100, warnings);
+		mb.shadowWizardMinGroup = clampInt("mobs.shadowWizardMinGroup", mb.shadowWizardMinGroup, 1, 6, warnings);
+		mb.shadowWizardMaxGroup = clampInt("mobs.shadowWizardMaxGroup", mb.shadowWizardMaxGroup, mb.shadowWizardMinGroup, 6, warnings);
+		mb.emberWizardSpawnWeight = clampInt("mobs.emberWizardSpawnWeight", mb.emberWizardSpawnWeight, 0, 100, warnings);
+		mb.emberWizardMinGroup = clampInt("mobs.emberWizardMinGroup", mb.emberWizardMinGroup, 1, 6, warnings);
+		mb.emberWizardMaxGroup = clampInt("mobs.emberWizardMaxGroup", mb.emberWizardMaxGroup, mb.emberWizardMinGroup, 6, warnings);
+		mb.skeletonArmySpawnWeight = clampInt("mobs.skeletonArmySpawnWeight", mb.skeletonArmySpawnWeight, 0, 100, warnings);
+		mb.skeletonArmyMinGroup = clampInt("mobs.skeletonArmyMinGroup", mb.skeletonArmyMinGroup, 1, 6, warnings);
+		mb.skeletonArmyMaxGroup = clampInt("mobs.skeletonArmyMaxGroup", mb.skeletonArmyMaxGroup, mb.skeletonArmyMinGroup, 6, warnings);
+		mb.boneDogSpawnWeight = clampInt("mobs.boneDogSpawnWeight", mb.boneDogSpawnWeight, 0, 100, warnings);
+		mb.boneDogMinGroup = clampInt("mobs.boneDogMinGroup", mb.boneDogMinGroup, 1, 6, warnings);
+		mb.boneDogMaxGroup = clampInt("mobs.boneDogMaxGroup", mb.boneDogMaxGroup, mb.boneDogMinGroup, 6, warnings);
+		mb.boggartSpawnWeight = clampInt("mobs.boggartSpawnWeight", mb.boggartSpawnWeight, 0, 100, warnings);
+		mb.boggartMinGroup = clampInt("mobs.boggartMinGroup", mb.boggartMinGroup, 1, 6, warnings);
+		mb.boggartMaxGroup = clampInt("mobs.boggartMaxGroup", mb.boggartMaxGroup, mb.boggartMinGroup, 6, warnings);
+		mb.frogWarriorSpawnWeight = clampInt("mobs.frogWarriorSpawnWeight", mb.frogWarriorSpawnWeight, 0, 100, warnings);
+		mb.frogWarriorMinGroup = clampInt("mobs.frogWarriorMinGroup", mb.frogWarriorMinGroup, 1, 6, warnings);
+		mb.frogWarriorMaxGroup = clampInt("mobs.frogWarriorMaxGroup", mb.frogWarriorMaxGroup, mb.frogWarriorMinGroup, 6, warnings);
+		mb.thornTreantSpawnWeight = clampInt("mobs.thornTreantSpawnWeight", mb.thornTreantSpawnWeight, 0, 100, warnings);
+		mb.thornTreantMinGroup = clampInt("mobs.thornTreantMinGroup", mb.thornTreantMinGroup, 1, 4, warnings);
+		mb.thornTreantMaxGroup = clampInt("mobs.thornTreantMaxGroup", mb.thornTreantMaxGroup, mb.thornTreantMinGroup, 4, warnings);
+		mb.sporelingSpawnWeight = clampInt("mobs.sporelingSpawnWeight", mb.sporelingSpawnWeight, 0, 100, warnings);
+		mb.sporelingMinGroup = clampInt("mobs.sporelingMinGroup", mb.sporelingMinGroup, 1, 6, warnings);
+		mb.sporelingMaxGroup = clampInt("mobs.sporelingMaxGroup", mb.sporelingMaxGroup, mb.sporelingMinGroup, 6, warnings);
+		mb.crystalGolemSpawnWeight = clampInt("mobs.crystalGolemSpawnWeight", mb.crystalGolemSpawnWeight, 0, 100, warnings);
+		mb.crystalGolemMinGroup = clampInt("mobs.crystalGolemMinGroup", mb.crystalGolemMinGroup, 1, 4, warnings);
+		mb.crystalGolemMaxGroup = clampInt("mobs.crystalGolemMaxGroup", mb.crystalGolemMaxGroup, mb.crystalGolemMinGroup, 4, warnings);
+		mb.stormHawkSpawnWeight = clampInt("mobs.stormHawkSpawnWeight", mb.stormHawkSpawnWeight, 0, 100, warnings);
+		mb.stormHawkMinGroup = clampInt("mobs.stormHawkMinGroup", mb.stormHawkMinGroup, 1, 6, warnings);
+		mb.stormHawkMaxGroup = clampInt("mobs.stormHawkMaxGroup", mb.stormHawkMaxGroup, mb.stormHawkMinGroup, 6, warnings);
+
+		mb.wizardCastRange = clampDouble("mobs.wizardCastRange", mb.wizardCastRange, 4.0, 32.0, warnings);
+		mb.wizardSpellCooldownTicks = clampInt("mobs.wizardSpellCooldownTicks", mb.wizardSpellCooldownTicks, 20, 400, warnings);
+		mb.wizardBlinkTriggerRange = clampDouble("mobs.wizardBlinkTriggerRange", mb.wizardBlinkTriggerRange, 1.5, 10.0, warnings);
+		mb.wizardBlinkDistance = clampDouble("mobs.wizardBlinkDistance", mb.wizardBlinkDistance, 2.0, 16.0, warnings);
+		mb.wizardBlinkCooldownTicks = clampInt("mobs.wizardBlinkCooldownTicks", mb.wizardBlinkCooldownTicks, 20, 600, warnings);
+		mb.skeletonPackRallyRange = clampDouble("mobs.skeletonPackRallyRange", mb.skeletonPackRallyRange, 4.0, 24.0, warnings);
+		mb.skeletonPackMaxAllies = clampInt("mobs.skeletonPackMaxAllies", mb.skeletonPackMaxAllies, 1, 8, warnings);
+		mb.skeletonPackAttackDamage = clampDouble("mobs.skeletonPackAttackDamage", mb.skeletonPackAttackDamage, 1.0, 20.0, warnings);
+		mb.boneDogSpeed = clampDouble("mobs.boneDogSpeed", mb.boneDogSpeed, 0.15, 0.6, warnings);
+		mb.boneDogAttackDamage = clampDouble("mobs.boneDogAttackDamage", mb.boneDogAttackDamage, 1.0, 20.0, warnings);
+		mb.boneDogCircleRange = clampDouble("mobs.boneDogCircleRange", mb.boneDogCircleRange, 2.0, 12.0, warnings);
+		mb.boneDogLeapRange = clampDouble("mobs.boneDogLeapRange", mb.boneDogLeapRange, 2.0, 12.0, warnings);
+		mb.boneDogLeapVelocity = clampDouble("mobs.boneDogLeapVelocity", mb.boneDogLeapVelocity, 0.2, 1.0, warnings);
+		mb.boneDogLeapCooldownTicks = clampInt("mobs.boneDogLeapCooldownTicks", mb.boneDogLeapCooldownTicks, 15, 200, warnings);
+		mb.boggartAttackDamage = clampDouble("mobs.boggartAttackDamage", mb.boggartAttackDamage, 1.0, 20.0, warnings);
+		mb.boggartAmbushRange = clampDouble("mobs.boggartAmbushRange", mb.boggartAmbushRange, 2.0, 16.0, warnings);
+		mb.boggartBurrowTicks = clampInt("mobs.boggartBurrowTicks", mb.boggartBurrowTicks, 10, 200, warnings);
+		mb.boggartSurfaceTicks = clampInt("mobs.boggartSurfaceTicks", mb.boggartSurfaceTicks, 20, 400, warnings);
+		mb.boggartBurrowCooldownTicks = clampInt("mobs.boggartBurrowCooldownTicks", mb.boggartBurrowCooldownTicks, 20, 400, warnings);
+		mb.frogWarriorAttackDamage = clampDouble("mobs.frogWarriorAttackDamage", mb.frogWarriorAttackDamage, 1.0, 20.0, warnings);
+		mb.frogWarriorTongueRange = clampDouble("mobs.frogWarriorTongueRange", mb.frogWarriorTongueRange, 2.0, 18.0, warnings);
+		mb.frogWarriorPullStrength = clampDouble("mobs.frogWarriorPullStrength", mb.frogWarriorPullStrength, 0.1, 1.2, warnings);
+		mb.frogWarriorTongueCooldownTicks = clampInt("mobs.frogWarriorTongueCooldownTicks", mb.frogWarriorTongueCooldownTicks, 20, 300, warnings);
+		mb.thornTreantAttackDamage = clampDouble("mobs.thornTreantAttackDamage", mb.thornTreantAttackDamage, 1.0, 30.0, warnings);
+		mb.thornTreantSpeed = clampDouble("mobs.thornTreantSpeed", mb.thornTreantSpeed, 0.1, 0.4, warnings);
+		mb.thornTreantRootRange = clampDouble("mobs.thornTreantRootRange", mb.thornTreantRootRange, 2.0, 16.0, warnings);
+		mb.thornTreantRootSlowTicks = clampInt("mobs.thornTreantRootSlowTicks", mb.thornTreantRootSlowTicks, 10, 300, warnings);
+		mb.thornTreantRootCooldownTicks = clampInt("mobs.thornTreantRootCooldownTicks", mb.thornTreantRootCooldownTicks, 20, 400, warnings);
+		mb.thornTreantFireWeaknessMultiplier = clampDouble("mobs.thornTreantFireWeaknessMultiplier", mb.thornTreantFireWeaknessMultiplier, 1.0, 4.0, warnings);
+		mb.sporelingSpeed = clampDouble("mobs.sporelingSpeed", mb.sporelingSpeed, 0.15, 0.6, warnings);
+		mb.sporelingBurstRange = clampDouble("mobs.sporelingBurstRange", mb.sporelingBurstRange, 1.0, 6.0, warnings);
+		mb.sporelingBurstRadius = clampDouble("mobs.sporelingBurstRadius", mb.sporelingBurstRadius, 1.5, 8.0, warnings);
+		mb.sporelingBurstDamage = clampDouble("mobs.sporelingBurstDamage", mb.sporelingBurstDamage, 0.0, 12.0, warnings);
+		mb.sporelingNauseaTicks = clampInt("mobs.sporelingNauseaTicks", mb.sporelingNauseaTicks, 0, 400, warnings);
+		mb.sporelingBlindTicks = clampInt("mobs.sporelingBlindTicks", mb.sporelingBlindTicks, 0, 400, warnings);
+		mb.crystalGolemAttackDamage = clampDouble("mobs.crystalGolemAttackDamage", mb.crystalGolemAttackDamage, 2.0, 30.0, warnings);
+		mb.crystalGolemArmor = clampDouble("mobs.crystalGolemArmor", mb.crystalGolemArmor, 0.0, 20.0, warnings);
+		mb.crystalGolemShatterHpFraction = clampDouble("mobs.crystalGolemShatterHpFraction", mb.crystalGolemShatterHpFraction, 0.05, 0.75, warnings);
+		mb.crystalGolemShatterRadius = clampDouble("mobs.crystalGolemShatterRadius", mb.crystalGolemShatterRadius, 1.5, 8.0, warnings);
+		mb.crystalGolemShatterDamage = clampDouble("mobs.crystalGolemShatterDamage", mb.crystalGolemShatterDamage, 0.0, 20.0, warnings);
+		mb.crystalGolemShatterShards = clampInt("mobs.crystalGolemShatterShards", mb.crystalGolemShatterShards, 0, 12, warnings);
+		mb.stormHawkAttackDamage = clampDouble("mobs.stormHawkAttackDamage", mb.stormHawkAttackDamage, 1.0, 20.0, warnings);
+		mb.stormHawkDiveSpeed = clampDouble("mobs.stormHawkDiveSpeed", mb.stormHawkDiveSpeed, 0.2, 1.1, warnings);
+		mb.stormHawkDiveTriggerRange = clampDouble("mobs.stormHawkDiveTriggerRange", mb.stormHawkDiveTriggerRange, 3.0, 24.0, warnings);
+		mb.stormHawkDiveCooldownTicks = clampInt("mobs.stormHawkDiveCooldownTicks", mb.stormHawkDiveCooldownTicks, 20, 300, warnings);
+		mb.stormHawkWindPushStrength = clampDouble("mobs.stormHawkWindPushStrength", mb.stormHawkWindPushStrength, 0.1, 1.2, warnings);
+		mb.stormHawkMaxLaunchVelocity = clampDouble("mobs.stormHawkMaxLaunchVelocity", mb.stormHawkMaxLaunchVelocity, 0.2, 1.2, warnings);
+		mb.swampFrogDamage = clampDouble("mobs.swampFrogDamage", mb.swampFrogDamage, 0.0, 8.0, warnings);
+		mb.swampFrogAggroRange = clampDouble("mobs.swampFrogAggroRange", mb.swampFrogAggroRange, 1.0, 8.0, warnings);
+		mb.swampFrogCooldownTicks = clampInt("mobs.swampFrogCooldownTicks", mb.swampFrogCooldownTicks, 10, 200, warnings);
+		mb.swampFrogMaxTracked = clampInt("mobs.swampFrogMaxTracked", mb.swampFrogMaxTracked, 1, 256, warnings);
 		return warnings;
 	}
 

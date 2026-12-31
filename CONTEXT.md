@@ -1440,3 +1440,51 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Tests:** new JUnit `S14FeedbackResourcesTest` (model/texture/PNG-size wiring, exact recipe patterns, both unlock advancements, both profession textures at layer paths — pure file checks); new GameTests in `S14VillagersNpcsGameTests` — merchant screen opens once and stays valid across repeated interactions + entity-load checks for **both** NPCs with offers/use-counters identity-preserved, vanilla librarian interaction untouched (`PASS`), both station recipes load with reward-wired unlock advancements. Full CI run `52930524242` green: JUnit, `compileClientJava` release check, all five variant jars with required-entry verification (12 new entries), all GameTest batches, `zombie-flakiness-10x`. (Two pre-existing profession-acquisition GameTests flaked once under parallel load during probe runs, then passed; no test was weakened.)
 - **Delivery:** `outputs/deliveries/S14-feedback-fix/INSTALL.md` + checklist copy; `docs/checklists/S14-FEEDBACK-FIX.md` (15 steps, explicitly requires confirming both merchant screens stay open in a real client). `build.yml` bundles them into `S14-delivery-all-variants`. Jar SHA-256 (run `52930524242`, commit `b76ece1`; the bundle's `SHA256SUMS.txt` is authoritative for the PR rebuild): universal `a6a89c980052fbb74a84c8c077fb7ef6aadd11be49a64cd58fde24aef418dfb8`, linux-x64 `3f1a6b12d546f2fdba9ebff419b9ddf552a43bdb006c3a7456b7724f40232a92`, win-x64 `1470c6cf4dd833012f9487897501fca5f616002681335a8faa1914ab783779be`, macos `77c39f1751c95d5f9a1a7934b7386bdb1c97c4cf683ae94434fcd80db5a5f0c5`, arm-extra `c1a02e23fe4e87fe4dcf08d32efb818111535477fe5be79052c0ed109db84506`.
 - **Verification limits (honest):** no local JDK 25 in the sandbox — compilation/JUnit/GameTests/packaging all ran in GitHub Actions (green, above). CI artifact ZIPs cannot be downloaded in this sandbox (blob-storage redirect blocked), so the delivery folder holds `INSTALL.md`/checklist and the jars/checksums come from the PR CI artifacts. NOT runtime-tested in a real client: villager outfits in all types, both merchant screens staying open (singleplayer + multiplayer), recipe-book discovery, Soup Pot appearance, restart persistence — all covered by the manual checklist steps 3–15.
+
+- **Human Decision (2026-12-31):** S14 and the S14 feedback fix were manually accepted by the human — all villager appearances, merchant screens, station crafting, and recipes work correctly in-game.
+
+## S15 — Regular Mobs & Natural Spawning (2026-12-31)
+- **Scope implemented (S15 only; no S16+, bosses, companions, custom dungeon structures, or Creative tab changes):**
+  - **10 regular mobs registered (`S15Mobs.java`) with exact spec 10 HPs:**
+    1. `mage_arena:shadow_wizard` (40 HP) — real Fire Ball / Magic Missile / Freeze rotation, bounded Blink retreat (`WormHoleManager.isForbiddenStructure` guard).
+    2. `mage_arena:ember_wizard` (55 HP) — real spell rotation + Blink retreat; intrinsic fire immunity (`fireImmune()` + `hurtServer` extinguishes and blocks `DamageTypeTags.IS_FIRE`); **not** in `#mage_arena:nether_mobs`.
+    3. `mage_arena:skeleton_army` (20 HP) — extends `net.minecraft.world.entity.monster.skeleton.Skeleton`, bounded pack rally (`rallyNearbyAllies`).
+    4. `mage_arena:bone_dog` (30 HP) — circle/strafe then leap attack (synced `LEAPING`).
+    5. `mage_arena:boggart` (25 HP) — persisted mud ambush/burrow cycle (synced `BURROWED`), zero block destruction.
+    6. `mage_arena:frog_warrior` (30 HP) — tongue-lash pull + cooldown (synced `TONGUE_TICKS`), drops `mage_arena:toad`.
+    7. `mage_arena:thorn_treant` (60 HP) — slow heavy hitter, root-entangle `MobEffects.SLOWNESS`, fire-weak via `DamageTypeTags.IS_FIRE` (includes `mage_arena:magic_fire`).
+    8. `mage_arena:sporeling` (12 HP) — persisted one-shot `burst(ServerLevel)` with `NAUSEA` + `BLINDNESS` + damage + `ParticleTypes.SPORE_BLOSSOM_AIR`, zero block destruction.
+    9. `mage_arena:crystal_golem` (80 HP) — innate armor, persisted one-shot `checkShatter(ServerLevel)` at low HP with AoE + `Items.AMETHYST_SHARD` drops (synced `SHATTERED`).
+    10. `mage_arena:storm_hawk` (24 HP) — dive + bounded `applyWindPush` (synced `DIVING`).
+  - **Spawn eggs:** 10 `MageSpawnEggItem` entries (`mage_arena:<mob>_spawn_egg`, direct `BiFunction` factory + `entityType()` getter avoiding version-sensitive `SpawnEggItem` constructors), added to `/mage give`.
+  - **Swamp Frog hazard (`SwampFrogHazardService.java`):** narrow retaliation for vanilla `minecraft:frog` (matched via `BuiltInRegistries.ENTITY_TYPE.getKey(...)`, no moved `Frog` class import) in `Biomes.SWAMP` / `Biomes.MANGROVE_SWAMP` only; nerfed contact damage, bounded tracked map, zero world scans, no duplicate Toad drop (distinct from `mage_arena:frog_warrior`).
+  - **Mob-caster spell hooks (no fake players):**
+    - `FireBall` / `FireBallManager`: `mobCaster` flag + `spawnForMob(...)` / `detonateForMob(...)` routing through `detonateInternal` so damage attributes to `Entity attacker`, ignores PvP only for `ignorePvp`, skips self-hit for `age <= 3`, skips player-only services when `caster == null`, and passes `attacker` to `ThawHook.trigger` and `level.explode`.
+    - `Bolt` / `MissileTargeting` / `MissileManager`: `mobCaster` flag (preserved across `splitInto`), `spawnForMob(...)`, mob targeting targets `ServerPlayer` (ignoring PvP) without `MONSTER`/boss friendly fire, preserves `ToolManager.interceptMagicMissile`, skips `RelicService` ricochet when `caster == null`.
+    - `FreezeManager`: `castRayForMob(...)` + `applyToTargetInternal(..., Entity attacker, boolean ignorePvp, ...)` preserving boss immunity, `TempBlocks`, `mobGriefing`, and `ThawHook`.
+  - **Natural spawning & tunables:** `BiomeModifications.addSpawn(...)` for all 10 mobs gated by `weight > 0` using verified `Biomes.*`, `BiomeTags.IS_FOREST`, and `BiomeSelectors.foundInOverworld()`. All HPs, spawn weights/min/max, AI/combat/cooldown/effect, and swamp-frog values live in `MageArenaConfig.Mobs` (`mobs.*`), validated in `ConfigValidator`, and registered in `ConfigManager.TUNABLES`. Pure math/roster logic in `MobBehaviorMath`.
+  - **Assets, loot & localization:**
+    - Generated via pure-stdlib `tools/art/generate_s15_mobs.py`: 10 `64×64` RGBA entity textures (`assets/mage_arena/textures/entity/mobs/<mob>.png`) and 10 `16×16` RGBA spawn egg textures (`assets/mage_arena/textures/item/<mob>_spawn_egg.png`).
+    - 10 item defs (`assets/mage_arena/items/<mob>_spawn_egg.json`), 10 item models (`assets/mage_arena/models/item/<mob>_spawn_egg.json`), 10 MC 26.4.1 entity loot tables (`data/mage_arena/loot_table/entities/<mob>.json`, singular `"modifier"`/`"condition"`/`"type"`).
+    - 20 `en_us.json` keys added (`entity.mage_arena.<mob>`, `item.mage_arena.<mob>_spawn_egg`); `ar_eg.json` untouched.
+    - `nether_mobs.json` and `bosses.json` untouched (zero S15 mobs added).
+    - Client models/renderers: `S15MobRenderState`, `S15MobModels` (10 distinct blocky `EntityModel`s matching UV layouts), `S15MobsClient` (registered via `BuiltInClientRegistries.ENTITY_RENDERER` in `MageArenaClient`).
+- **Decisions & Open Questions:**
+  - **Open Question (Boggart Dead Forest crafting material):** no Dead Forest crafting material item ID exists yet in the repository; conservative drop is `minecraft:mud` (1–2) + `mage_arena:mana_dust` (35% chance) until S21 defines the item.
+  - **Deferred (custom dungeon `spawn_overrides`):** zero custom S17–S22 dungeon structures exist yet; structure-level `spawn_overrides` are deferred to S17–S22.
+  - **Ember Wizard fire immunity:** kept intrinsic to `EmberWizardEntity` rather than adding it to `#mage_arena:nether_mobs`.
+  - **Spawn rules note for CI:** `S15Mobs.java` currently uses `Mob::checkMobSpawnRules` (verified in `GnomePeddler.java`) with `MobCategory.MONSTER` rather than unverified `Monster::checkMonsterSpawnRules` daylight gating — verify behavior in CI/in-game playtest.
+  - **Client model/renderer API note for CI:** `S15MobModels` / `S15MobsClient` use standard Mojmap `EntityModel<S>`, `MeshDefinition`, `LayerDefinition`, `CubeListBuilder`, `PartPose`, and `Mth.cos`/`sin` — must be verified by GitHub Actions `build.yml` because `/tmp/mc-26.4.1.jar` is absent in this container.
+- **Files added:**
+  - Server: `src/main/java/com/magearena/mobs/{MobBehaviorMath,MageSpawnEggItem,AbstractWizardMob,ShadowWizardEntity,EmberWizardEntity,SkeletonArmyEntity,BoneDogEntity,BoggartEntity,FrogWarriorEntity,ThornTreantEntity,SporelingEntity,CrystalGolemEntity,StormHawkEntity,SwampFrogHazardService,S15Mobs}.java`.
+  - Client: `src/client/java/com/magearena/client/mobs/{S15MobRenderState,S15MobModels,S15MobsClient}.java`.
+  - Art tool: `tools/art/generate_s15_mobs.py`.
+  - Resources (50 shipped files): 10 entity PNGs, 10 spawn egg PNGs, 10 item defs, 10 item models, 10 entity loot tables.
+  - Tests: `src/test/java/com/magearena/mobs/{MobBehaviorMathTest,S15MobResourcesTest}.java`, `src/gametest/java/com/magearena/gametest/S15MobsGameTests.java`, `src/gametest/resources/data/mage_arena_gametest/test_environment/s15_mobs.json`.
+  - Docs: `docs/checklists/S15.md`, `outputs/deliveries/S15/{INSTALL.md,S15-checklist.md}`.
+- **Files modified:**
+  - `MageArenaConfig.java`, `ConfigValidator.java`, `ConfigManager.java`, `FireBall.java`, `FireBallManager.java`, `Bolt.java`, `MissileTargeting.java`, `MissileManager.java`, `FreezeManager.java`, `MageArena.java`, `MageCommands.java`, `MageArenaClient.java`, `en_us.json`, `src/gametest/resources/fabric.mod.json`, `.github/workflows/build.yml` (50 new required jar entries, `S15` delivery/checklist copies, `S15-delivery-all-variants` artifact name, `S15MobsGameTests` batch).
+- **Verification limits (honest):**
+  - This container has **no `.git` repo, no `gh` CLI, no JDK 25 (`java`/`javac`), no Gradle, and no `/tmp/mc-26.4.1.jar`**.
+  - Local compilation, JUnit execution, GameTests, git branch/commit/PR creation, GitHub Actions monitoring, release jar packaging, and SHA-256 verification could **not** be performed here. Run static checks locally, then commit/push to a branch/PR and verify GitHub Actions `build.yml` goes green before merging or playtesting via `docs/checklists/S15.md`.
+

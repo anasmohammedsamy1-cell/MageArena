@@ -25,7 +25,8 @@
 			"com.magearena.gametest.S11ItemsToolsGameTests",
 			"com.magearena.gametest.S12ArmorLevelsRelicsGameTests",
 			"com.magearena.gametest.S13CompassesLootUnlocksGameTests",
-			"com.magearena.gametest.S14VillagersNpcsGameTests"
+			"com.magearena.gametest.S14VillagersNpcsGameTests",
+			"com.magearena.gametest.S15MobsGameTests"
 		]
 	},
 	"depends": {

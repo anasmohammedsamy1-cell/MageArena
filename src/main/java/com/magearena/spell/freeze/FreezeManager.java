@@ -130,6 +130,36 @@ public final class FreezeManager {
 		castAtFused(world, caster, impactPos, rawEffectiveLevel, hitTarget, blockBudget, areaMultiplier);
 	}
 
+	/** Fires a real Freeze ray from a hostile mob caster toward {@code target} (no fake player). */
+	public static void castRayForMob(ServerLevel world, LivingEntity mobCaster, LivingEntity target, int rawEffectiveLevel) {
+		if (world == null || mobCaster == null || target == null || !target.isAlive() || target.isSpectator()) {
+			return;
+		}
+		MageArenaConfig cfg = ConfigManager.get();
+		MageArenaConfig.Freeze fCfg = cfg.spells.freeze;
+		Vec3 eye = mobCaster.getEyePosition();
+		Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+		Vec3 delta = aim.subtract(eye);
+		double maxRange = Math.max(4.0, fCfg.rayRange);
+		Vec3 end = delta.lengthSqr() > maxRange * maxRange ? eye.add(delta.normalize().scale(maxRange)) : aim;
+		BlockHitResult blockHit = world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, mobCaster));
+		boolean hitTarget = blockHit.getType() == HitResult.Type.MISS;
+		Vec3 impactPos = hitTarget ? aim : blockHit.getLocation();
+		WormHoleManager.freezeCloseAlongRay(world, eye, impactPos, fCfg.portalCloseRadius);
+		int level = FreezeMath.clampLevel(rawEffectiveLevel);
+		double durationSec = FreezeMath.durationSeconds(level, fCfg.durationLevel1, fCfg.durationLevel2, fCfg.durationLevel3);
+		int durationTicks = FreezeMath.secondsToTicks(durationSec);
+		double dmgMult = com.magearena.spell.SpellBalance.effectiveDamageMultiplier(FreezeSpell.ID, level, cfg);
+		double dmg = FreezeMath.damage(fCfg.baseDamage, dmgMult, cfg.combat.damageMultiplierCap);
+		boolean mobGriefing = world.getGameRules().get(GameRules.MOB_GRIEFING);
+		CastBudget budget = new CastBudget(cfg.fx.tempBlockCapPerCast);
+		if (hitTarget) {
+			applyToTargetInternal(world, null, mobCaster, true, target, dmg, durationTicks, mobGriefing, budget);
+		}
+		FxSync.sendFreezeImpact(world, level, impactPos);
+	}
+
 	/**
 	 * Executes Freeze impact at {@code pos} (public for deterministic GameTests).
 	 */
@@ -209,6 +239,11 @@ public final class FreezeManager {
 	/** Directly freezes a single entity (public for deterministic GameTests). */
 	public static boolean applyToTarget(ServerLevel world, ServerPlayer caster, LivingEntity target,
 			double damage, int durationTicks, boolean mobGriefing, CastBudget budget) {
+		return applyToTargetInternal(world, caster, caster, false, target, damage, durationTicks, mobGriefing, budget);
+	}
+
+	private static boolean applyToTargetInternal(ServerLevel world, ServerPlayer caster, Entity attacker, boolean ignorePvp,
+			LivingEntity target, double damage, int durationTicks, boolean mobGriefing, CastBudget budget) {
 		if (target == null || !target.isAlive() || target.isSpectator()) {
 			return false;
 		}
@@ -219,12 +254,12 @@ public final class FreezeManager {
 			}
 			return false;
 		}
-		if (target instanceof ServerPlayer && !SpellRules.mayDamage(world, target)) {
+		if (target instanceof ServerPlayer && !ignorePvp && !SpellRules.mayDamage(world, target)) {
 			return false;
 		}
 
 		if (damage > 0.0) {
-			DamageSource source = SpellDamage.source(world, SpellDamage.MAGIC_FROST, caster);
+			DamageSource source = SpellDamage.source(world, SpellDamage.MAGIC_FROST, attacker);
 			target.hurtServer(world, source, (float) damage);
 		}
 

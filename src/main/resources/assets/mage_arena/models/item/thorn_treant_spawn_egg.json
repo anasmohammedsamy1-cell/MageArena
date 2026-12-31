@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mage_arena:item/thorn_treant_spawn_egg"
+  }
+}

@@ -93,6 +93,7 @@ public final class MageArena implements ModInitializer {
 		com.magearena.items.CompassItems.register();
 		com.magearena.npc.NpcRegistrations.register();
 		com.magearena.npc.GnomePeddler.register();
+		com.magearena.mobs.S15Mobs.register();
 		com.magearena.core.MageArenaTriggers.register();
 		com.magearena.relic.RelicItems.register();
 		com.magearena.net.RelicNetworking.register();
@@ -150,6 +151,7 @@ public final class MageArena implements ModInitializer {
 				PolymorphManager.onDamaged(entity, damageTaken, sl.getServer());
 			}
 			com.magearena.relic.RelicService.onAfterDamage(entity, source, baseDamageTaken, damageTaken, blocked);
+			com.magearena.mobs.SwampFrogHazardService.onAfterDamage(entity, source, damageTaken, blocked);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) newPlayer.level()).getServer();
@@ -259,6 +261,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.SoupService.clearAll();
 			com.magearena.items.ToolManager.clearAll(server);
 			com.magearena.relic.RelicService.clearAll();
+			com.magearena.mobs.SwampFrogHazardService.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();
@@ -335,6 +338,7 @@ public final class MageArena implements ModInitializer {
 		com.magearena.items.ToolManager.tick(server);
 		com.magearena.armor.ArcaneRankService.tick(server);
 		com.magearena.relic.RelicService.tick(server);
+		com.magearena.mobs.SwampFrogHazardService.tick(server);
 		TestDungeonBuilder.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);

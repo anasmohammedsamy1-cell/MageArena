@@ -102,13 +102,47 @@ public final class FireBallManager {
 		ACTIVE.add(fireBall);
 		MageArenaConfig rootCfg = ConfigManager.get();
 		// Rock Soup violet tier is derived from authoritative server-side soup data (visuals only).
-		fireBall.rockTier = rockStacksOf(fireBall);
+		fireBall.rockTier = fireBall.mobCaster ? 0 : rockStacksOf(fireBall);
 		spawnDisplays(fireBall, rootCfg);
 		FxSync.sendFireBallVisual(fireBall.level, fireBall.id, fireBall.spellLevel, fireBall.rockTier, fireBall.pos, fireBall.velocity, true);
 		int lightLevel = rootCfg.fx.projectileLightLevel <= 0 ? 0
 				: (fireBall.spellLevel >= 3 ? Math.max(rootCfg.fx.projectileLightLevel, 15) : rootCfg.fx.projectileLightLevel);
 		ProjectileDynamicLight.update(fireBall.level, fireBall.id, BlockPos.containing(fireBall.pos), lightLevel);
 		return true;
+	}
+
+	/** Spawns a real Fire Ball projectile cast directly by a hostile mob (no fake player). */
+	public static synchronized boolean spawnForMob(ServerLevel level, LivingEntity mobCaster,
+			Vec3 origin, Vec3 direction, int rawSpellLevel) {
+		if (level == null || mobCaster == null || direction == null || direction.lengthSqr() < 1e-6) {
+			return false;
+		}
+		MageArenaConfig rootCfg = ConfigManager.get();
+		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
+		int spellLevel = Math.max(1, Math.min(3, rawSpellLevel));
+		boolean level3Plus = spellLevel >= 3;
+		double speed = level3Plus ? fb.level3SpeedBlocksPerTick : fb.speedBlocksPerTick;
+		Vec3 dir = direction.normalize();
+		double[] vel = FireBallMath.launchVelocity(dir.x, dir.y, dir.z, speed, level3Plus ? 0.0 : fb.upwardBoost * 0.5);
+		int particleCap = Math.max(1, spellLevel >= 3 ? rootCfg.fx.particleBudgetLevel3 : rootCfg.fx.particleBudgetLevel1);
+		int blockCap = Math.max(1, rootCfg.fx.tempBlockCapPerCast);
+		FireBall projectile = new FireBall(
+				nextId(),
+				level,
+				mobCaster.getUUID(),
+				spellLevel,
+				origin,
+				new Vec3(vel[0], vel[1], vel[2]),
+				level3Plus ? Math.max(fb.lifetimeTicks, 140) : fb.lifetimeTicks,
+				new CastBudget(particleCap),
+				new CastBudget(blockCap),
+				level3Plus,
+				speed,
+				null,
+				1.0,
+				1.0,
+				true);
+		return spawn(projectile);
 	}
 
 	public static synchronized void clear() {
@@ -176,7 +210,8 @@ public final class FireBallManager {
 			fb.velocity = new Vec3(nextVel[0], nextVel[1], nextVel[2]);
 		}
 		Vec3 nextPos = fb.pos.add(fb.velocity);
-		ServerPlayer caster = server.getPlayerList().getPlayer(fb.caster);
+		ServerPlayer caster = fb.mobCaster ? null : server.getPlayerList().getPlayer(fb.caster);
+		Entity attacker = fb.mobCaster ? level.getEntity(fb.caster) : caster;
 
 		// Entity hit check along the step segment.
 		AABB sweep = new AABB(fb.pos, nextPos).inflate(cfg.hitMargin);
@@ -186,7 +221,7 @@ public final class FireBallManager {
 			if (!candidate.isAlive() || candidate.isSpectator()) {
 				continue;
 			}
-			if (caster != null && candidate.getUUID().equals(caster.getUUID()) && fb.age <= 3) {
+			if (fb.caster != null && candidate.getUUID().equals(fb.caster) && fb.age <= 3) {
 				continue;
 			}
 			double d = candidate.position().distanceToSqr(fb.pos);
@@ -197,7 +232,8 @@ public final class FireBallManager {
 		}
 		if (hitEntity != null) {
 			endProjectile(server, fb);
-			detonate(level, caster, nextPos, fb.spellLevel, hitEntity, fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
+			detonateInternal(level, caster, attacker, fb.mobCaster, nextPos, fb.spellLevel, hitEntity,
+					fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
 			return false;
 		}
 
@@ -209,7 +245,8 @@ public final class FireBallManager {
 		}
 		if (!level.getBlockState(nextBlock).getCollisionShape(level, nextBlock).isEmpty()) {
 			endProjectile(server, fb);
-			detonate(level, caster, fb.pos, fb.spellLevel, null, fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
+			detonateInternal(level, caster, attacker, fb.mobCaster, fb.pos, fb.spellLevel, null,
+					fb.blockBudget, fb.areaMultiplier, fb.rockTier, fb.powerMultiplier);
 			return false;
 		}
 
@@ -356,6 +393,20 @@ public final class FireBallManager {
 	private static void detonate(ServerLevel level, ServerPlayer caster, Vec3 pos, int rawSpellLevel,
 			LivingEntity directHit, CastBudget blockBudgetOverride, double areaMultiplier, int rockTier,
 			double powerMultiplier) {
+		detonateInternal(level, caster, caster, false, pos, rawSpellLevel, directHit, blockBudgetOverride,
+				areaMultiplier, rockTier, powerMultiplier);
+	}
+
+	/** Public overload for mob-cast Fire Ball detonations (used by mobs and deterministic GameTests). */
+	public static void detonateForMob(ServerLevel level, LivingEntity mobCaster, Vec3 pos, int rawSpellLevel,
+			LivingEntity directHit, CastBudget blockBudgetOverride) {
+		detonateInternal(level, null, mobCaster, true, pos, rawSpellLevel, directHit, blockBudgetOverride,
+				1.0, 0, 1.0);
+	}
+
+	private static void detonateInternal(ServerLevel level, ServerPlayer caster, Entity attacker, boolean ignorePvp,
+			Vec3 pos, int rawSpellLevel, LivingEntity directHit, CastBudget blockBudgetOverride,
+			double areaMultiplier, int rockTier, double powerMultiplier) {
 		long startNanos = System.nanoTime();
 		MageArenaConfig rootCfg = ConfigManager.get();
 		MageArenaConfig.FireBall fb = rootCfg.spells.fireBall;
@@ -381,7 +432,7 @@ public final class FireBallManager {
 		BlockPos centerBlock = BlockPos.containing(pos);
 
 		// Hook for Freeze (S06): notify thaw listeners on every Fire Ball impact.
-		ThawHook.trigger(level, caster, centerBlock, radius);
+		ThawHook.trigger(level, attacker, centerBlock, radius);
 
 		boolean explosionShakeSent = false;
 
@@ -399,7 +450,7 @@ public final class FireBallManager {
 		}
 
 		// 2. Entity effects: direct + splash damage, burn, Nether immunity, boss 50%, self -70%, Creeper escalation.
-		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_FIRE, caster);
+		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_FIRE, attacker);
 		AABB blastBox = AABB.ofSize(pos, radius * 2.0 + 1.0, radius * 2.0 + 1.0, radius * 2.0 + 1.0);
 		List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, blastBox);
 		if (directHit != null && directHit.isAlive() && !nearby.contains(directHit)) {
@@ -422,8 +473,8 @@ public final class FireBallManager {
 				creepersToExplode.add(creeper);
 				continue;
 			}
-			boolean isSelf = caster != null && target.getUUID().equals(caster.getUUID());
-			if (!isSelf && !SpellRules.mayDamage(level, target)) {
+			boolean isSelf = attacker != null && target.getUUID().equals(attacker.getUUID());
+			if (!isSelf && !ignorePvp && !SpellRules.mayDamage(level, target)) {
 				continue;
 			}
 			if (SpellRules.isNetherMob(target)) {
@@ -467,7 +518,7 @@ public final class FireBallManager {
 			Level.ExplosionInteraction interaction = mobGriefing
 					? Level.ExplosionInteraction.TNT
 					: Level.ExplosionInteraction.NONE;
-			level.explode(caster, source, null, cp.x, cp.y, cp.z, (float) power, false, interaction);
+			level.explode(attacker, source, null, cp.x, cp.y, cp.z, (float) power, false, interaction);
 			FxSync.sendExplosionShake(level, cp, (float) power, rootCfg.fx.explosionShakeMaxDistance);
 			explosionShakeSent = true;
 		}

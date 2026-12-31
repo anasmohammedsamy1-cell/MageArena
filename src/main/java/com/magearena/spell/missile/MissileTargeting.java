@@ -30,10 +30,24 @@ final class MissileTargeting {
 	private MissileTargeting() {
 	}
 
-	/** Whether this living entity may be a Magic Missile target for this caster right now. */
+	/** Whether this living entity may be a Magic Missile target for this player caster right now. */
 	static boolean isValid(ServerLevel level, ServerPlayer caster, LivingEntity e) {
-		if (!e.isAlive() || e == caster) {
+		return isValid(level, caster, e, false);
+	}
+
+	/** Whether this living entity may be a Magic Missile target for this caster right now. */
+	static boolean isValid(ServerLevel level, Entity caster, LivingEntity e, boolean mobCaster) {
+		if (!e.isAlive() || e.isSpectator() || (caster != null && e.getUUID().equals(caster.getUUID()))) {
 			return false;
+		}
+		if (mobCaster) {
+			if (e instanceof ServerPlayer) {
+				return true;
+			}
+			if (e.getType().getCategory() == MobCategory.MONSTER || SpellRules.isBoss(e)) {
+				return false;
+			}
+			return e instanceof Mob mob && caster != null && mob.getTarget() == caster;
 		}
 		MageArenaConfig.MagicMissile mm = ConfigManager.get().spells.magicMissile;
 		if (e instanceof ServerPlayer) {
@@ -66,11 +80,16 @@ final class MissileTargeting {
 
 	/** Valid targets within {@code range} of {@code origin} that are not behind a wall, nearest first. */
 	static List<LivingEntity> nearest(ServerLevel level, ServerPlayer caster, Vec3 origin, double range) {
+		return nearest(level, caster, origin, range, false);
+	}
+
+	/** Valid targets within {@code range} of {@code origin} that are not behind a wall, nearest first. */
+	static List<LivingEntity> nearest(ServerLevel level, Entity caster, Vec3 origin, double range, boolean mobCaster) {
 		AABB box = AABB.ofSize(origin, range * 2, range * 2, range * 2);
 		double maxDistSq = range * range;
 		return level.getEntitiesOfClass(LivingEntity.class, box, e ->
 						e.position().distanceToSqr(origin) <= maxDistSq
-						&& isValid(level, caster, e)
+						&& isValid(level, caster, e, mobCaster)
 						&& hasLineOfSight(level, origin, e))
 				.stream()
 				.sorted(Comparator.comparingDouble(e -> e.distanceToSqr(origin)))
@@ -79,6 +98,11 @@ final class MissileTargeting {
 
 	/** Resolves a locked target. Returns null if it died, left the range, or is no longer valid. */
 	static LivingEntity resolve(ServerLevel level, ServerPlayer caster, UUID id, Vec3 origin, double range) {
+		return resolve(level, caster, id, origin, range, false);
+	}
+
+	/** Resolves a locked target. Returns null if it died, left the range, or is no longer valid. */
+	static LivingEntity resolve(ServerLevel level, Entity caster, UUID id, Vec3 origin, double range, boolean mobCaster) {
 		if (id == null) {
 			return null;
 		}
@@ -88,7 +112,7 @@ final class MissileTargeting {
 		if (living.position().distanceToSqr(origin) > range * range) {
 			return null;
 		}
-		return isValid(level, caster, living) && hasLineOfSight(level, origin, living) ? living : null;
+		return isValid(level, caster, living, mobCaster) && hasLineOfSight(level, origin, living) ? living : null;
 	}
 
 	static Vec3 aimPoint(LivingEntity e) {

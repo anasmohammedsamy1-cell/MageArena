@@ -531,6 +531,17 @@ public final class MageCommands {
 		for (var relicEntry : com.magearena.relic.RelicItems.all().entrySet()) {
 			items.put(relicEntry.getKey().id(), relicEntry.getValue());
 		}
+		// S15 mob spawn eggs
+		items.put("shadow_wizard_spawn_egg", com.magearena.mobs.S15Mobs.SHADOW_WIZARD_SPAWN_EGG);
+		items.put("ember_wizard_spawn_egg", com.magearena.mobs.S15Mobs.EMBER_WIZARD_SPAWN_EGG);
+		items.put("skeleton_army_spawn_egg", com.magearena.mobs.S15Mobs.SKELETON_ARMY_SPAWN_EGG);
+		items.put("bone_dog_spawn_egg", com.magearena.mobs.S15Mobs.BONE_DOG_SPAWN_EGG);
+		items.put("boggart_spawn_egg", com.magearena.mobs.S15Mobs.BOGGART_SPAWN_EGG);
+		items.put("frog_warrior_spawn_egg", com.magearena.mobs.S15Mobs.FROG_WARRIOR_SPAWN_EGG);
+		items.put("thorn_treant_spawn_egg", com.magearena.mobs.S15Mobs.THORN_TREANT_SPAWN_EGG);
+		items.put("sporeling_spawn_egg", com.magearena.mobs.S15Mobs.SPORELING_SPAWN_EGG);
+		items.put("crystal_golem_spawn_egg", com.magearena.mobs.S15Mobs.CRYSTAL_GOLEM_SPAWN_EGG);
+		items.put("storm_hawk_spawn_egg", com.magearena.mobs.S15Mobs.STORM_HAWK_SPAWN_EGG);
 		for (var entry : items.entrySet()) {
 			String key = entry.getKey();
 			net.minecraft.world.item.Item item = entry.getValue();

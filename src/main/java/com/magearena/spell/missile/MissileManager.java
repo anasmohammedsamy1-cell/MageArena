@@ -3,12 +3,14 @@ package com.magearena.spell.missile;
 import com.magearena.config.ConfigManager;
 import com.magearena.config.MageArenaConfig;
 import com.magearena.net.FxSync;
+import com.magearena.spell.CastBudget;
 import com.magearena.spell.SpellDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,6 +68,48 @@ public final class MissileManager {
 		return true;
 	}
 
+	/** Spawns real Magic Missile projectiles cast directly by a hostile mob (no fake player). */
+	public static synchronized boolean spawnForMob(ServerLevel level, LivingEntity mobCaster,
+			LivingEntity target, int rawSpellLevel) {
+		if (level == null || mobCaster == null || target == null || !target.isAlive()) {
+			return false;
+		}
+		MageArenaConfig rootCfg = ConfigManager.get();
+		MageArenaConfig.MagicMissile mm = rootCfg.spells.magicMissile;
+		int spellLevel = Math.max(1, Math.min(3, rawSpellLevel));
+		int count = switch (spellLevel) {
+			case 1 -> mm.missilesLevel1;
+			case 2 -> mm.missilesLevel2;
+			default -> mm.missilesLevel3;
+		};
+		float damage = (float) mm.missileDamage;
+		Vec3 start = mobCaster.getEyePosition();
+		Vec3 aim = MissileTargeting.aimPoint(target).subtract(start);
+		if (aim.lengthSqr() < 1e-6) {
+			aim = new Vec3(0.0, 0.0, 1.0);
+		} else {
+			aim = aim.normalize();
+		}
+		CastBudget budget = new CastBudget(Math.max(1, spellLevel >= 3
+				? rootCfg.fx.particleBudgetLevel3
+				: rootCfg.fx.particleBudgetLevel1));
+		boolean spawned = false;
+		for (int i = 0; i < count; i++) {
+			double offset = (i - (count - 1) / 2.0) * mm.spreadDegrees;
+			double rad = Math.toRadians(offset);
+			double cos = Math.cos(rad);
+			double sin = Math.sin(rad);
+			Vec3 dir = new Vec3(aim.x * cos - aim.z * sin, aim.y, aim.x * sin + aim.z * cos).normalize();
+			Bolt bolt = new Bolt(level, mobCaster.getUUID(), false, start, dir.scale(mm.speedBlocksPerTick),
+					target.getUUID(), mm.lifetimeTicks, List.of(new Missile(damage, 0.0)), budget, spellLevel, true);
+			if (!spawn(bolt)) {
+				break;
+			}
+			spawned = true;
+		}
+		return spawned;
+	}
+
 	public static synchronized void clear() {
 		ACTIVE.clear();
 	}
@@ -92,15 +136,16 @@ public final class MissileManager {
 			return List.of();
 		}
 		MageArenaConfig.MagicMissile mm = ConfigManager.get().spells.magicMissile;
-		ServerPlayer caster = server.getPlayerList().getPlayer(b.caster);
+		ServerPlayer caster = b.mobCaster ? null : server.getPlayerList().getPlayer(b.caster);
+		Entity attacker = b.mobCaster ? level.getEntity(b.caster) : caster;
 
 		// 1. Target upkeep. A lost target is replaced at once; with no target, search every retargetInterval ticks.
 		boolean hadTarget = b.target != null;
-		LivingEntity target = MissileTargeting.resolve(level, caster, b.target, b.center, mm.targetRange);
+		LivingEntity target = MissileTargeting.resolve(level, attacker, b.target, b.center, mm.targetRange, b.mobCaster);
 		if (target == null) {
 			b.target = null;
 			if (hadTarget || b.retargetCooldown <= 0) {
-				List<LivingEntity> found = MissileTargeting.nearest(level, caster, b.center, mm.targetRange);
+				List<LivingEntity> found = MissileTargeting.nearest(level, attacker, b.center, mm.targetRange, b.mobCaster);
 				if (!found.isEmpty()) {
 					target = found.get(0);
 					b.target = target.getUUID();
@@ -114,7 +159,7 @@ public final class MissileManager {
 		// 2. Level III unified bolt splits once, after splitDistance blocks, toward the valid targets in range.
 		if (b.canSplit && b.members.size() > 1 && b.travelled >= mm.splitDistance) {
 			b.canSplit = false;
-			List<LivingEntity> targets = MissileTargeting.nearest(level, caster, b.center, mm.targetRange);
+			List<LivingEntity> targets = MissileTargeting.nearest(level, attacker, b.center, mm.targetRange, b.mobCaster);
 			if (targets.size() >= 2) {
 				return split(b, targets);
 			}
@@ -154,7 +199,7 @@ public final class MissileManager {
 				continue;
 			}
 			if (target != null && target.isAlive() && target.getBoundingBox().inflate(mm.hitMargin).contains(pos)) {
-				hit(level, caster, target, m.damage, pos, b.spellLevel);
+				hit(level, attacker, target, m.damage, pos, b.spellLevel);
 				if (b.canRicochet && caster != null
 						&& com.magearena.relic.RelicService.hasRelic(caster, com.magearena.relic.RelicType.PRISM_CORE)) {
 					Bolt bounce = createRicochetBolt(level, caster, target, m.damage, pos, b.spellLevel, mm, b.budget);
@@ -212,10 +257,8 @@ public final class MissileManager {
 	 * window would merge simultaneous missiles into one (spec 05: each missile keeps its own damage).
 	 * No blast or area damage — only a small non-damaging hit puff and chime.
 	 */
-	private static void hit(ServerLevel level, ServerPlayer caster, LivingEntity target, float damage, Vec3 pos, int spellLevel) {
-		DamageSource source = caster == null
-				? SpellDamage.source(level, SpellDamage.MAGIC_DARK, null)
-				: SpellDamage.source(level, SpellDamage.MAGIC_DARK, caster);
+	private static void hit(ServerLevel level, Entity attacker, LivingEntity target, float damage, Vec3 pos, int spellLevel) {
+		DamageSource source = SpellDamage.source(level, SpellDamage.MAGIC_DARK, attacker);
 		target.damageCooldownTime = 0;
 		target.hurtServer(level, source, damage);
 		FxSync.sendHit(level, MagicMissileSpell.ID, spellLevel, pos);

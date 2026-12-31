@@ -35,14 +35,20 @@ final class Bolt {
 	final List<Missile> members;
 	final CastBudget budget;
 	final int spellLevel;
+	final boolean mobCaster;
 
 	Bolt(ServerLevel level, UUID caster, boolean canSplit, Vec3 center, Vec3 velocity, UUID target,
 			int ticksLeft, List<Missile> members, CastBudget budget) {
-		this(level, caster, canSplit, center, velocity, target, ticksLeft, members, budget, canSplit ? 3 : 1);
+		this(level, caster, canSplit, center, velocity, target, ticksLeft, members, budget, canSplit ? 3 : 1, false);
 	}
 
 	Bolt(ServerLevel level, UUID caster, boolean canSplit, Vec3 center, Vec3 velocity, UUID target,
 			int ticksLeft, List<Missile> members, CastBudget budget, int spellLevel) {
+		this(level, caster, canSplit, center, velocity, target, ticksLeft, members, budget, spellLevel, false);
+	}
+
+	Bolt(ServerLevel level, UUID caster, boolean canSplit, Vec3 center, Vec3 velocity, UUID target,
+			int ticksLeft, List<Missile> members, CastBudget budget, int spellLevel, boolean mobCaster) {
 		this.level = level;
 		this.caster = caster;
 		this.canSplit = canSplit;
@@ -53,11 +59,12 @@ final class Bolt {
 		this.members = new ArrayList<>(members); // mutable: hits and walls remove members
 		this.budget = budget;
 		this.spellLevel = Math.max(1, Math.min(3, spellLevel));
+		this.mobCaster = mobCaster;
 	}
 
 	/** Copy for a split: same centre, direction and age, its own target and members. */
 	Bolt splitInto(UUID newTarget, List<Missile> newMembers) {
-		Bolt b = new Bolt(level, caster, false, center, velocity, newTarget, ticksLeft, newMembers, budget, spellLevel);
+		Bolt b = new Bolt(level, caster, false, center, velocity, newTarget, ticksLeft, newMembers, budget, spellLevel, mobCaster);
 		b.age = age;
 		b.travelled = travelled;
 		b.canRicochet = canRicochet;
