@@ -87,6 +87,12 @@ public final class NpcVillagerService {
 			return;
 		}
 		ensureShop(villager, level);
+		// Mirror vanilla Villager.startTrading: the trading player must be set
+		// BEFORE opening the screen. MerchantMenu.stillValid delegates to
+		// trader.stillValid(player), which requires getTradingPlayer() == player;
+		// without it the server closes the brand-new container on the next tick
+		// and the client screen flashes open and shut.
+		villager.setTradingPlayer(player);
 		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
 	}
 

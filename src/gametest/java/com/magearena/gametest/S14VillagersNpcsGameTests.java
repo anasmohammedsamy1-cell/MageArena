@@ -501,7 +501,7 @@ public class S14VillagersNpcsGameTests {
 			String stationId, List<String> inventoryCriteria) {
 		var recipeKey = ResourceKey.create(Registries.RECIPE,
 				Identifier.fromNamespaceAndPath("mage_arena", stationId));
-		h.assertTrue(level.getRecipeManager().byKey(recipeKey).isPresent(),
+		h.assertTrue(level.getServer().getRecipeManager().byKey(recipeKey).isPresent(),
 				"mage_arena:" + stationId + " must load in the recipe manager");
 
 		var advancementId = Identifier.fromNamespaceAndPath("mage_arena", "recipes/misc/" + stationId);

@@ -25,6 +25,8 @@ NAMES = [
 def decode(png: bytes):
     pos = 8
     idat = b""
+    palette = None
+    trns = b""
     width = height = bit_depth = color_type = None
     while pos < len(png):
         length = struct.unpack(">I", png[pos : pos + 4])[0]
@@ -32,6 +34,10 @@ def decode(png: bytes):
         data = png[pos + 8 : pos + 8 + length]
         if tag == b"IHDR":
             width, height, bit_depth, color_type = struct.unpack(">IIBB", data[:10])
+        elif tag == b"PLTE":
+            palette = [tuple(data[i : i + 3]) for i in range(0, len(data), 3)]
+        elif tag == b"tRNS":
+            trns = data
         elif tag == b"IDAT":
             idat += data
         elif tag == b"IEND":
@@ -79,12 +85,23 @@ def main() -> None:
         if name not in names:
             print(f"--- {name} MISSING")
             continue
-        w, h, ct, ch, px = decode(jar.read(name))
-        print(f"--- {name} {w}x{h} colortype={ct}")
-        if ch == 4:
-            for y in range(h):
-                row = "".join("#" if px[(y * w + x) * 4 + 3] > 127 else "." for x in range(w))
-                print(row)
+        w, h, bd, ct, ch, palette, trns, px = decode(jar.read(name))
+        print(f"--- {name} {w}x{h} colortype={ct} bitdepth={bd}")
+
+        def alpha_at(index: int) -> int:
+            if ct == 3:
+                pi = px[index]
+                return trns[pi] if pi < len(trns) else 255
+            if ch == 4:
+                return px[index * 4 + 3]
+            return 255
+
+        for y in range(h):
+            row = "".join("#" if alpha_at(y * w + x) > 127 else "." for x in range(w))
+            print(row)
+        if ct == 3 and palette:
+            used = sorted({px[i] for i in range(w * h) if alpha_at(i) > 127})
+            print("PALETTE:", {i: "#%02x%02x%02x" % palette[i] for i in used if i < len(palette)})
         meta = name + ".mcmeta"
         if meta in names:
             print("MCMETA:", jar.read(meta).decode("utf-8", "replace").replace("\n", " "))

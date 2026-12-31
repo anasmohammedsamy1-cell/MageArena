@@ -177,6 +177,9 @@ jobs:
             javap -p -c -classpath "$CP" net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer 2>&1 | head -600
             echo "=== MerchantMenu bytecode ==="
             javap -p -c -classpath "$CP" net.minecraft.world.inventory.MerchantMenu 2>&1 | head -500
+            echo "=== Merchant + AbstractVillager trading bytecode ==="
+            javap -p -c -classpath "$CP" net.minecraft.world.item.trading.Merchant 2>&1 | head -200
+            javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.AbstractVillager 2>&1 | grep -A35 'stillValid\|stopTrading\|setTradingPlayer' | head -140
             echo "=== Villager trading bytecode ==="
             javap -p -c -classpath "$CP" net.minecraft.world.entity.npc.villager.Villager 2>&1 | grep -A45 'void setOffers\|void startTrading\|InteractionResult mobInteract' | head -220
             echo "=== PNG DIMS + ALPHA MAPS ==="
