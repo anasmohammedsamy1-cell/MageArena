@@ -126,10 +126,11 @@ public class S14VillagersNpcsGameTests {
 		known.remove("doom");
 		known.remove("blink");
 		player.setAttached(MageAttachments.NPC_DATA, new NpcPlayerData(0L, 5, List.copyOf(known)));
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(S11Items.EMPTY_SOUP_BOWL, 1));
+		// Keep the offered item in the offhand so the page reward cannot share/alias the hand slot.
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(S11Items.EMPTY_SOUP_BOWL, 1));
 		long now = level.getServer().overworld().getGameTime();
 
-		GnomeTradeService.interact(level, player, gnome, InteractionHand.MAIN_HAND);
+		GnomeTradeService.interact(level, player, gnome, InteractionHand.OFF_HAND);
 		NpcPlayerData after = player.getAttachedOrCreate(MageAttachments.NPC_DATA);
 		h.assertTrue(after.knownPageIds().contains("blink"),
 				"The sixth unsuccessful trade must guarantee the only missing ordinary page");
@@ -139,8 +140,8 @@ public class S14VillagersNpcsGameTests {
 				"The eligible bowl must be consumed by the completed trade");
 		h.assertTrue(pageCount(player, "blink") == 1, "The pity reward must be a Blink Torn Page");
 
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(S11Items.EMPTY_SOUP_BOWL, 1));
-		GnomeTradeService.interact(level, player, gnome, InteractionHand.MAIN_HAND);
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(S11Items.EMPTY_SOUP_BOWL, 1));
+		GnomeTradeService.interact(level, player, gnome, InteractionHand.OFF_HAND);
 		NpcPlayerData rejected = player.getAttachedOrCreate(MageAttachments.NPC_DATA);
 		h.assertTrue(rejected.equals(after), "A cooldown rejection must not advance pity or cooldown state");
 		h.assertTrue(NpcInventory.count(player, S11Items.EMPTY_SOUP_BOWL) == 1,

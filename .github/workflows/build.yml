@@ -652,9 +652,13 @@ jobs:
               "assets/mage_arena/items/sporecap_pendant.json" \
               "assets/mage_arena/items/storm_feather.json" \
               "assets/mage_arena/items/toad_kings_tongue_stone.json" \
+              "assets/mage_arena/blockstates/soup_pot.json" \
+              "assets/mage_arena/items/soup_pot.json" \
               "assets/mage_arena/models/block/arcane_altar.json" \
+              "assets/mage_arena/models/block/soup_pot.json" \
               "assets/mage_arena/models/block/binding_table.json" \
               "assets/mage_arena/models/item/arcane_altar.json" \
+              "assets/mage_arena/models/item/soup_pot.json" \
               "assets/mage_arena/models/item/binding_table.json" \
               "assets/mage_arena/models/item/ember_heart.json" \
               "assets/mage_arena/models/item/ghast_heart.json" \
@@ -677,6 +681,7 @@ jobs:
               "data/mage_arena/loot_table/blocks/arcane_altar.json" \
               "data/mage_arena/loot_table/blocks/binding_table.json" \
               "data/mage_arena/recipe/arcane_altar.json" \
+              "data/mage_arena/recipe/soup_pot.json" \
               "data/mage_arena/recipe/binding_table.json" \
               "assets/mage_arena/items/flag_compass.json" \
               "assets/mage_arena/items/nether_flag_compass.json" \

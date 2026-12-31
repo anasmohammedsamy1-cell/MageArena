@@ -17,7 +17,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -95,7 +97,9 @@ public final class TornPages {
 	}
 
 	public static Set<String> registeredSpellIds() {
-		return Set.copyOf(BY_SPELL.keySet());
+		// Keep registration order: pity selection and tests must not depend on Set.copyOf's
+		// unspecified iteration order.
+		return Collections.unmodifiableSet(new LinkedHashSet<>(BY_SPELL.keySet()));
 	}
 
 	public static boolean isPage(ItemStack stack) {
