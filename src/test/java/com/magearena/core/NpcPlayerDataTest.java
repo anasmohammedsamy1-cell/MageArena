@@ -18,7 +18,7 @@ class NpcPlayerDataTest {
 
 		NpcPlayerData sixth = new NpcPlayerData(0L, 5, List.of()).afterGnomeTrade(100L, 35, 6, false, true);
 		assertEquals(0, sixth.gnomeUnsuccessfulTrades());
-		assertEquals(500L, sixth.gnomeCooldownUntilGameTick());
+		assertEquals(800L, sixth.gnomeCooldownUntilGameTick());
 	}
 
 	@Test

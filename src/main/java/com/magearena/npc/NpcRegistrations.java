@@ -20,8 +20,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.trading.TradeSet;
 
-import java.util.Set;
-
 /** S14 villager profession and job-site registry entries for Minecraft 26.4. */
 public final class NpcRegistrations {
 	public static final Identifier ARCANE_ALTAR_POI_ID = id("arcane_altar");
@@ -53,9 +51,9 @@ public final class NpcRegistrations {
 		}
 		registered = true;
 		PoiTypes.register(ARCANE_ALTAR_POI,
-				Set.of(MageBlocks.ARCANE_ALTAR.defaultBlockState()), 1, 48);
+				ImmutableSet.copyOf(MageBlocks.ARCANE_ALTAR.getStateDefinition().getPossibleStates()), 1, 48);
 		PoiTypes.register(SOUP_POT_POI,
-				Set.of(MageBlocks.SOUP_POT.defaultBlockState()), 1, 48);
+				ImmutableSet.copyOf(MageBlocks.SOUP_POT.getStateDefinition().getPossibleStates()), 1, 48);
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, ARCANE_WIZARD,
 				profession("mage_arena.profession.arcane_wizard", ARCANE_ALTAR_POI, sound(SoundEvents.BOOK_PAGE_TURN)));
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, SOUP_SWEETIE,

@@ -277,6 +277,7 @@ jobs:
               "assets/mage_arena/voice/keywords.tsv" \
               "data/mage_arena/tags/entity_type/bosses.json" \
               "data/mage_arena/tags/entity_type/nether_mobs.json" \
+              "data/minecraft/tags/point_of_interest_type/acquirable_job_site.json" \
               "data/mage_arena/tags/worldgen/structure/no_worm_hole.json" \
               "data/mage_arena/recipe/spell_book.json" \
               "assets/mage_arena/blockstates/flag_altar.json" \
@@ -842,6 +843,8 @@ jobs:
             filter: "mage_arena_gametest:s12armor_levels_relics_game_tests_*"
           - name: S13CompassesLootUnlocksGameTests
             filter: "mage_arena_gametest:s13compasses_loot_unlocks_game_tests_*"
+          - name: S14VillagersNpcsGameTests
+            filter: "mage_arena_gametest:s14villagers_npcs_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4

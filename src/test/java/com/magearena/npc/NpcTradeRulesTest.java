@@ -75,6 +75,21 @@ class NpcTradeRulesTest {
 	}
 
 	@Test
+	void knownRollIsUnsuccessfulAndAllKnownBoundaryCannotInventAPage() {
+		NpcTradeRules.GnomeTradeDecision known = NpcTradeRules.decideGnomeTrade(
+				List.of("blink", "wisp"), Set.of("blink"), 2, 6, "blink");
+		assertNull(known.selectedPage(), "A known page roll must not grant a duplicate page");
+		assertFalse(known.newPageType());
+		assertFalse(known.pityAwarded());
+
+		NpcTradeRules.GnomeTradeDecision allKnown = NpcTradeRules.decideGnomeTrade(
+				List.of("blink", "wisp", "doom"), Set.of("blink", "wisp", "doom"), 5, 6, "blink");
+		assertNull(allKnown.selectedPage(), "The all-known boundary must fall back to a resource");
+		assertFalse(allKnown.newPageType());
+		assertFalse(allKnown.pityAwarded(), "DOOM is not an ordinary pity reward");
+	}
+
+	@Test
 	void cooldownNeverShortensAnExistingDeadline() {
 		NpcTradeRules.TradeState state = new NpcTradeRules.TradeState(100L, 5_000L, 2)
 				.afterCompletedTrade(false, 6, 35);

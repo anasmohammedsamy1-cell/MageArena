@@ -81,8 +81,10 @@ public final class NpcTradeRules {
 
 	/**
 	 * Decides one random Gnome trade. A null/invalid roll is a resource roll; a page roll that
-	 * is already known is an unsuccessful trade. At the pity boundary, a missing ordinary page
-	 * overrides the roll. DOOM is never a candidate, including when called by another caller.
+	 * is already known is also an unsuccessful trade and produces a resource reward, never a
+	 * duplicate page. At the pity boundary, a missing ordinary page overrides the roll. If all
+	 * ordinary candidates are known, the boundary closes with a resource reward instead of
+	 * inventing a page. DOOM is never a candidate, including when called by another caller.
 	 */
 	public static GnomeTradeDecision decideGnomeTrade(List<String> candidatePageIds, Set<String> knownPageIds,
 			int unsuccessfulTrades, int pityTrades, String rolledPage) {
@@ -93,7 +95,7 @@ public final class NpcTradeRules {
 		boolean pityBoundary = !rolledNewPage
 				&& Math.max(0, unsuccessfulTrades) + 1 >= Math.max(1, pityTrades);
 		String pityPage = pityBoundary ? pityPage(candidates, knownPageIds) : null;
-		String selectedPage = pityPage != null ? pityPage : validRoll;
+		String selectedPage = pityPage != null ? pityPage : rolledNewPage ? validRoll : null;
 		boolean newPageType = selectedPage != null
 				&& (knownPageIds == null || !knownPageIds.contains(selectedPage));
 		return new GnomeTradeDecision(selectedPage, newPageType, pityPage != null);
