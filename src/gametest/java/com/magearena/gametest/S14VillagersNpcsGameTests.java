@@ -22,10 +22,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -37,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashSet;
@@ -83,17 +86,24 @@ public class S14VillagersNpcsGameTests {
 			net.minecraft.world.level.block.Block jobBlock, ResourceKey<VillagerProfession> professionKey,
 			boolean arcaneWizard) {
 		ServerLevel level = h.getLevel();
-		BlockPos jobPos = h.absolutePos(new BlockPos(6, 2, 4));
-		level.setBlock(jobPos, jobBlock.defaultBlockState(), 3);
-		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 4.5));
-		villager.setPos(h.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
+		// The shared empty structure is entirely air. Give the villager a real floor so
+		// vanilla gravity and brain/pathfinding run instead of dropping it out of the world.
+		for (int x = 0; x < 8; x++) {
+			for (int z = 0; z < 8; z++) {
+				h.setBlock(new BlockPos(x, 1, z), Blocks.STONE.defaultBlockState());
+			}
+		}
+		h.setBlock(new BlockPos(6, 2, 4), jobBlock.defaultBlockState());
+		Villager villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
 		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
 		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
 		villager.setPersistenceRequired();
 
 		h.succeedWhen(() -> {
 			if (!villager.getVillagerData().profession().is(professionKey)) {
-				throw new AssertionError("waiting for vanilla job-site profession acquisition");
+				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
+						+ villager.isAlive() + ", position=" + villager.position() + ", profession="
+						+ villager.getVillagerData().profession());
 			}
 			// The entity-load event normally initializes the shop. Invoke the same server
 			// entry point after real vanilla acquisition to verify the resulting offers.
@@ -125,6 +135,20 @@ public class S14VillagersNpcsGameTests {
 				"Soup Pot must resolve to its custom job-site POI");
 		h.assertTrue(BuiltInRegistries.POINT_OF_INTEREST_TYPE.getOptional(NpcRegistrations.ARCANE_ALTAR_POI.identifier()).isPresent(),
 				"Arcane Altar POI registry entry must exist");
+		TagKey<PoiType> acquirable = TagKey.create(Registries.POINT_OF_INTEREST_TYPE,
+				Identifier.fromNamespaceAndPath("minecraft", "acquirable_job_site"));
+		var poiLookup = level.registryAccess().lookupOrThrow(Registries.POINT_OF_INTEREST_TYPE);
+		var tag = poiLookup.get(acquirable);
+		boolean altarTagged = false;
+		boolean potTagged = false;
+		if (tag.isPresent()) {
+			for (Holder<PoiType> holder : tag.get()) {
+				altarTagged |= holder.is(NpcRegistrations.ARCANE_ALTAR_POI);
+				potTagged |= holder.is(NpcRegistrations.SOUP_POT_POI);
+			}
+		}
+		h.assertTrue(altarTagged && potTagged,
+				"Both custom POIs must be in minecraft:acquirable_job_site for unemployed villagers");
 		h.succeed();
 	}
 
@@ -193,12 +217,12 @@ public class S14VillagersNpcsGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 300)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 600)
 	public void arcaneWizardAcquiresProfessionFromRealAltarAndInitializesShop(GameTestHelper h) {
 		assertVillagerAcquiresProfession(h, MageBlocks.ARCANE_ALTAR, NpcRegistrations.ARCANE_WIZARD, true);
 	}
 
-	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 300)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 600)
 	public void soupSweetieAcquiresProfessionFromRealPotAndInitializesShop(GameTestHelper h) {
 		assertVillagerAcquiresProfession(h, MageBlocks.SOUP_POT, NpcRegistrations.SOUP_SWEETIE, false);
 	}
