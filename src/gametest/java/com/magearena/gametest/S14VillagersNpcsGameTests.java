@@ -22,10 +22,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -38,6 +42,7 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -86,10 +91,6 @@ public class S14VillagersNpcsGameTests {
 			net.minecraft.world.level.block.Block jobBlock, ResourceKey<VillagerProfession> professionKey,
 			boolean arcaneWizard) {
 		ServerLevel level = h.getLevel();
-		// A registered player supplies the normal entity-ticking chunk ticket. Merely loading
-		// the GameTest structure does not tick entities in its far-away chunk.
-		ServerPlayer player = survivalPlayer(h);
-		player.setPos(h.absoluteVec(new Vec3(2.5, 2.0, 4.5)));
 		// The shared empty structure is entirely air. Give the villager a real floor so
 		// vanilla gravity and brain/pathfinding run instead of dropping it out of the world.
 		for (int x = 0; x < 8; x++) {
@@ -98,22 +99,63 @@ public class S14VillagersNpcsGameTests {
 			}
 		}
 		BlockPos jobPos = h.absolutePos(new BlockPos(6, 2, 4));
+		BlockPos villagerPos = h.absolutePos(new BlockPos(4, 2, 4));
 		h.setBlock(new BlockPos(6, 2, 4), jobBlock.defaultBlockState());
-		Villager villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
-		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
-		villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
-		villager.setPersistenceRequired();
 
+		// Loading a far-away GameTest chunk does not tick its entities. Acquire a
+		// test-owned entity-ticking ticket and wait for readiness before spawning.
+		ChunkPos chunk = new ChunkPos(villagerPos);
+		ChunkPos jobChunk = new ChunkPos(jobPos);
+		boolean forced = level.setChunkForced(chunk.x, chunk.z, true);
+		boolean[] ticketActive = {false};
+		boolean[] cleaned = {false};
+		Runnable cleanup = () -> {
+			if (cleaned[0]) {
+				return;
+			}
+			cleaned[0] = true;
+			if (ticketActive[0]) {
+				level.getChunkSource().removeRegionTicket(TicketType.PORTAL, chunk, 2, villagerPos, true);
+			}
+			if (forced) {
+				level.setChunkForced(chunk.x, chunk.z, false);
+			}
+		};
+		h.testInfo.addListener(new GameTestListener() {
+			@Override public void testStructureLoaded(GameTestInfo info) {}
+			@Override public void testPassed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup.run(); }
+			@Override public void testAddedForRerun(GameTestInfo info, GameTestInfo retry, GameTestRunner runner) { cleanup.run(); }
+		});
+		level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 2, villagerPos, true);
+		ticketActive[0] = true;
+
+		var unemployed = BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE);
+		Villager[] spawned = new Villager[1];
 		h.succeedWhen(() -> {
-			var jobPoi = level.getPoiManager().getType(jobPos).orElse(null);
-			var foundPoi = level.getPoiManager().findClosest(
-					holder -> villager.getVillagerData().profession().value().acquirableJobSite().test(holder),
-					villager.blockPosition(), 48,
-					net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
+			Villager villager = spawned[0];
+			if (villager == null) {
+				boolean villagerReady = level.getChunkSource().isPositionTicking(chunk.toLong())
+						&& level.areEntitiesLoaded(chunk.toLong());
+				boolean jobReady = chunk.equals(jobChunk) || (level.getChunkSource().isPositionTicking(jobChunk.toLong())
+						&& level.areEntitiesLoaded(jobChunk.toLong()));
+				if (!villagerReady || !jobReady) {
+					throw new AssertionError("waiting for entity-ticking job-site chunks");
+				}
+				villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(4, 2, 4));
+				spawned[0] = villager;
+				villager.setVillagerData(new VillagerData(villager.getVillagerData().type(), unemployed, 1));
+				villager.setPersistenceRequired();
+			}
 			if (villager.tickCount == 0) {
-				throw new AssertionError("waiting for villager entity ticking; player=" + player.position());
+				throw new AssertionError("waiting for villager entity ticking");
 			}
 			if (!villager.getVillagerData().profession().is(professionKey)) {
+				var jobPoi = level.getPoiManager().getType(jobPos).orElse(null);
+				var foundPoi = level.getPoiManager().findClosest(
+						holder -> villager.getVillagerData().profession().value().acquirableJobSite().test(holder),
+						villager.blockPosition(), 48,
+						net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
 				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
 						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
 						+ ", jobState=" + level.getBlockState(jobPos) + ", poi="
