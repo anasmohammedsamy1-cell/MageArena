@@ -94,6 +94,30 @@ jobs:
             fi
           done
 
+      - name: Inspect Minecraft 26.4 API signatures
+        run: |
+          cat > /tmp/magearena-api-inspect.gradle <<'EOF'
+          allprojects {
+            afterEvaluate {
+              if (project == rootProject) {
+                tasks.register("printApiCompileClasspath") {
+                  doLast {
+                    println sourceSets.main.compileClasspath.asPath
+                  }
+                }
+              }
+            }
+          }
+          EOF
+          if CP=$(gradle -q -I /tmp/magearena-api-inspect.gradle printApiCompileClasspath --no-daemon | tail -n 1); then
+            for CLASS in net.minecraft.world.item.trading.MerchantOffer net.minecraft.world.item.trading.Merchant net.minecraft.world.inventory.MerchantMenu net.minecraft.world.entity.npc.villager.VillagerProfession; do
+              echo "=== $CLASS ==="
+              javap -classpath "$CP" "$CLASS" || true
+            done
+          else
+            echo "API classpath inspection unavailable; continuing to compiler diagnostics"
+          fi
+
       - name: Run JUnit unit tests
         run: |
           mkdir -p build

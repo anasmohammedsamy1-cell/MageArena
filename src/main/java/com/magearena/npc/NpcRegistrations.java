@@ -5,6 +5,7 @@ import com.magearena.block.MageBlocks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -55,17 +56,25 @@ public final class NpcRegistrations {
 		PoiTypes.register(SOUP_POT_POI,
 				Set.of(MageBlocks.SOUP_POT.defaultBlockState()), 1, 48);
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, ARCANE_WIZARD,
-				profession("mage_arena.profession.arcane_wizard", ARCANE_ALTAR_POI, SoundEvents.BOOK_PAGE_TURN));
+				profession("mage_arena.profession.arcane_wizard", ARCANE_ALTAR_POI, sound(SoundEvents.BOOK_PAGE_TURN)));
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, SOUP_SWEETIE,
-				profession("mage_arena.profession.soup_sweetie", SOUP_POT_POI, SoundEvents.AMETHYST_BLOCK_CHIME));
+				profession("mage_arena.profession.soup_sweetie", SOUP_POT_POI, sound(SoundEvents.AMETHYST_BLOCK_CHIME)));
 		ServerEntityEvents.ENTITY_LOAD.register(NpcVillagerService::onEntityLoad);
 		UseEntityCallback.EVENT.register(NpcVillagerService::onUseEntity);
 		MageArena.LOGGER.debug("Registered S14 villager professions and job sites");
 	}
 
+	private static SoundEvent sound(SoundEvent event) {
+		return event;
+	}
+
+	private static SoundEvent sound(Holder<SoundEvent> event) {
+		return event.value();
+	}
+
 	private static VillagerProfession profession(String nameKey, ResourceKey<PoiType> jobSite, SoundEvent workSound) {
 		return new VillagerProfession(Component.translatable(nameKey),
 				holder -> holder.is(jobSite), holder -> holder.is(jobSite),
-				Set.of(), Set.of(), workSound, new Int2ObjectOpenHashMap<Integer, ResourceKey<TradeSet>>());
+				Set.of(), Set.of(), workSound, new Int2ObjectOpenHashMap<ResourceKey<TradeSet>>());
 	}
 }

@@ -74,7 +74,7 @@ public final class NpcVillagerService {
 			return InteractionResult.SUCCESS;
 		}
 		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getName(), true);
+		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
 		return InteractionResult.SUCCESS;
 	}
 
@@ -86,7 +86,7 @@ public final class NpcVillagerService {
 			return InteractionResult.SUCCESS;
 		}
 		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getName(), true);
+		villager.openTradingScreen(player, villager.getName(), villager.getVillagerData().level());
 		return InteractionResult.SUCCESS;
 	}
 
@@ -101,14 +101,72 @@ public final class NpcVillagerService {
 	private static void ensureArcaneOffers(Villager villager, ServerLevel level) {
 		MageArenaConfig.Npcs cfg = ConfigManager.get().items.npcs;
 		long day = Math.floorDiv(level.getServer().overworld().getGameTime(), 24_000L);
-		VillagerTradeData data = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA)
-				.forDay(day, cfg.manaDustDailyStock);
+		VillagerTradeData previous = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA);
+		boolean sameDay = previous.day() == day;
+		MerchantOffers existing = villager.getOffers();
+		boolean baseline = hasArcaneShopBaseline(existing);
+		int observedUses = sameDay && baseline ? manaDustUses(existing) : 0;
+		int uses = sameDay ? Math.min(cfg.manaDustDailyStock, previous.manaDustUses() + observedUses) : 0;
+		VillagerTradeData data = new VillagerTradeData(day, uses);
+		int remaining = Math.max(0, cfg.manaDustDailyStock - uses);
+
+		MerchantOffers updated = new MerchantOffers();
+		if (!sameDay || !baseline) {
+			if (remaining > 0) {
+				updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
+			}
+			updated.add(offer(Items.BOOK, cfg.bookEmeralds));
+			updated.add(offer(Items.PAPER, cfg.paperEmeralds));
+		} else {
+			boolean manaDustAdded = false;
+			for (MerchantOffer current : existing) {
+				if (isManaDustOffer(current)) {
+					if (!manaDustAdded && remaining > 0) {
+						updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
+						manaDustAdded = true;
+					}
+				} else {
+					updated.add(current);
+				}
+			}
+			if (!manaDustAdded && remaining > 0) {
+				updated.add(offer(S11Items.MANA_DUST, cfg.manaDustEmeralds, remaining));
+			}
+		}
 		villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, data);
-		MerchantOffers offers = new MerchantOffers();
-		offers.add(new DailyManaDustOffer(villager, day, data.manaDustUses(), cfg));
-		offers.add(offer(Items.BOOK, cfg.bookEmeralds));
-		offers.add(offer(Items.PAPER, cfg.paperEmeralds));
-		villager.setOffers(offers);
+		villager.setOffers(updated);
+	}
+
+	private static boolean hasArcaneShopBaseline(MerchantOffers offers) {
+		if (offers == null) {
+			return false;
+		}
+		boolean book = false;
+		boolean paper = false;
+		for (MerchantOffer offer : offers) {
+			if (offer == null) {
+				continue;
+			}
+			book |= offer.getResult().is(Items.BOOK);
+			paper |= offer.getResult().is(Items.PAPER);
+		}
+		return book && paper;
+	}
+
+	private static int manaDustUses(MerchantOffers offers) {
+		if (offers == null) {
+			return 0;
+		}
+		for (MerchantOffer offer : offers) {
+			if (isManaDustOffer(offer)) {
+				return Math.max(0, offer.getUses());
+			}
+		}
+		return 0;
+	}
+
+	private static boolean isManaDustOffer(MerchantOffer offer) {
+		return offer != null && offer.getResult().is(S11Items.MANA_DUST);
 	}
 
 	private static void ensureSoupOffers(Villager villager) {
@@ -125,31 +183,8 @@ public final class NpcVillagerService {
 		return new MerchantOffer(new ItemCost(Items.EMERALD, emeraldPrice), new ItemStack(result), SHOP_STOCK, 1, 0.0F);
 	}
 
-	/** A normal merchant offer whose completed uses are persisted as the villager's daily stock. */
-	private static final class DailyManaDustOffer extends MerchantOffer {
-		private final Villager villager;
-		private final long day;
-		private final int previousUses;
-		private final int stock;
-
-		private DailyManaDustOffer(Villager villager, long day, int previousUses, MageArenaConfig.Npcs cfg) {
-			super(new ItemCost(Items.EMERALD, cfg.manaDustEmeralds), new ItemStack(S11Items.MANA_DUST),
-					Math.max(1, cfg.manaDustDailyStock - previousUses), 1, 0.0F);
-			this.villager = villager;
-			this.day = day;
-			this.previousUses = previousUses;
-			this.stock = cfg.manaDustDailyStock;
-			if (previousUses >= stock) {
-				disable();
-			}
-		}
-
-		@Override
-		public void use() {
-			super.use();
-			int total = Math.min(stock, previousUses + getUses());
-			villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, new VillagerTradeData(day, total));
-		}
+	private static MerchantOffer offer(Item result, int emeraldPrice, int maxUses) {
+		return new MerchantOffer(new ItemCost(Items.EMERALD, emeraldPrice), new ItemStack(result), maxUses, 1, 0.0F);
 	}
 
 	private static boolean isArcaneWizard(Villager villager) {
