@@ -9,17 +9,23 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
-/**
- * Goblin Archmagus announcement hook (spec 09).
- * Placeholder in S05: broadcasts a server-wide chat message plus a distinct beacon sound
- * when a dungeon flag is raised. Full NPC entity/dialogue arrives in S14/S15.
- */
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/** Server-wide, exactly-once Goblin Archmagus flag-capture announcements. */
 public final class ArchmagusAnnouncer {
+	/* A server can be replaced without retaining old worlds; flag indices are unique capture keys. */
+	private static final Map<MinecraftServer, Set<Integer>> ANNOUNCED =
+			Collections.synchronizedMap(new WeakHashMap<>());
+
 	private ArchmagusAnnouncer() {
 	}
 
 	public static void announceFlagCaptured(MinecraftServer server, ServerPlayer captor, int flagIndex) {
-		if (server == null) {
+		if (server == null || !markCaptured(server, flagIndex)) {
 			return;
 		}
 		Component playerName = captor != null ? captor.getDisplayName() : Component.translatable("mage_arena.archmagus.unknown_mage");
@@ -28,6 +34,13 @@ public final class ArchmagusAnnouncer {
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			p.sendSystemMessage(msg);
 			p.level().playSound(null, p.blockPosition(), unwrap(SoundEvents.BEACON_ACTIVATE), SoundSource.PLAYERS, 0.9F, 1.0F);
+		}
+	}
+
+	private static boolean markCaptured(MinecraftServer server, int flagIndex) {
+		synchronized (ANNOUNCED) {
+			Set<Integer> flags = ANNOUNCED.computeIfAbsent(server, ignored -> new HashSet<>());
+			return flags.add(flagIndex);
 		}
 	}
 

@@ -902,6 +902,8 @@ public final class MageArenaConfig {
 		m.put("blink", new SpellKeyword("blink", shortWord));
 		m.put("doom", new SpellKeyword("doom", 0.16, 0.6));
 		m.put("bubble", new SpellKeyword("bubble", shortWord));
+		// Non-spell prop phrase; VoiceNetworking validates a nearby Talking Mirror before responding.
+		m.put("mirror_mirror", new SpellKeyword("mirror mirror", normal, 1.0));
 		return m;
 	}
 
@@ -912,6 +914,29 @@ public final class MageArenaConfig {
 		public Soups soups = new Soups();
 		public Tools tools = new Tools();
 		public Compasses compasses = new Compasses();
+		public Npcs npcs = new Npcs();
+	}
+
+	/** S14 villager and Gnome Peddler economy, persistence, and spawning tunables. */
+	public static final class Npcs {
+		public int manaDustEmeralds = 12;
+		public int manaDustDailyStock = 3;
+		public int bookEmeralds = 4;
+		public int paperEmeralds = 1;
+		public int emptySoupBowlEmeralds = 2;
+		public int logSoupEmeralds = 8;
+		public int rockSoupEmeralds = 8;
+		public int crystalSoupEmeralds = 12;
+		public int mushroomSoupEmeralds = 8;
+		public int frogSoupEmeralds = 10;
+		public int flagCompassEmeralds = 30;
+		public int gnomeCooldownSeconds = 35;
+		public int gnomePityTrades = 6;
+		public double gnomePageChance = 0.65;
+		public int gnomeNaturalSpawnWeight = 12;
+		public int gnomeNaturalSpawnMinGroup = 1;
+		public int gnomeNaturalSpawnMaxGroup = 1;
+		public int gnomeNaturalSpawnAttemptsPerChunk = 1;
 	}
 
 	/** S13 chest injection rates; probabilities are fractions in the range 0..1. */

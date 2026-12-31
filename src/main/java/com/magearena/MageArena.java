@@ -91,6 +91,8 @@ public final class MageArena implements ModInitializer {
 		com.magearena.armor.ArcaneArmorData.registerComponent();
 		com.magearena.items.S11Items.register();
 		com.magearena.items.CompassItems.register();
+		com.magearena.npc.NpcRegistrations.register();
+		com.magearena.npc.GnomePeddler.register();
 		com.magearena.core.MageArenaTriggers.register();
 		com.magearena.relic.RelicItems.register();
 		com.magearena.net.RelicNetworking.register();

@@ -73,6 +73,17 @@ public final class MageBlocks {
 			.lightLevel(state -> 9));
 	public static final Item ARCANE_ALTAR_ITEM = new BlockItem(ARCANE_ALTAR, new Item.Properties().setId(ARCANE_ALTAR_ITEM_KEY));
 
+	// S14 Soup Pot job block for the Soup Sweetie profession.
+	public static final Identifier SOUP_POT_ID = id("soup_pot");
+	public static final ResourceKey<Block> SOUP_POT_KEY = ResourceKey.create(Registries.BLOCK, SOUP_POT_ID);
+	public static final ResourceKey<Item> SOUP_POT_ITEM_KEY = ResourceKey.create(Registries.ITEM, SOUP_POT_ID);
+	public static final Block SOUP_POT = new SoupPotBlock(BlockBehaviour.Properties.of()
+			.setId(SOUP_POT_KEY)
+			.strength(2.5F, 4.0F)
+			.sound(BlockSoundSets.WOOD)
+			.lightLevel(state -> 5));
+	public static final Item SOUP_POT_ITEM = new BlockItem(SOUP_POT, new Item.Properties().setId(SOUP_POT_ITEM_KEY));
+
 	// S12 Binding Table (binds Torn Pages permanently & upgrades page spells via BindingService).
 	public static final Identifier BINDING_TABLE_ID = id("binding_table");
 	public static final ResourceKey<Block> BINDING_TABLE_KEY = ResourceKey.create(Registries.BLOCK, BINDING_TABLE_ID);
@@ -145,6 +156,8 @@ public final class MageBlocks {
 		Registry.register(BuiltInRegistries.ITEM, MAGIC_ORE_ID, MAGIC_ORE_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, ARCANE_ALTAR_ID, ARCANE_ALTAR);
 		Registry.register(BuiltInRegistries.ITEM, ARCANE_ALTAR_ID, ARCANE_ALTAR_ITEM);
+		Registry.register(BuiltInRegistries.BLOCK, SOUP_POT_ID, SOUP_POT);
+		Registry.register(BuiltInRegistries.ITEM, SOUP_POT_ID, SOUP_POT_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, BINDING_TABLE_ID, BINDING_TABLE);
 		Registry.register(BuiltInRegistries.ITEM, BINDING_TABLE_ID, BINDING_TABLE_ITEM);
 		Registry.register(BuiltInRegistries.BLOCK, EMBER_BERRY_CROP_ID, EMBER_BERRY_CROP);

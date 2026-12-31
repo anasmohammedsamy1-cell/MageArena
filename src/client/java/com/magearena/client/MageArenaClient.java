@@ -26,6 +26,7 @@ public final class MageArenaClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		com.magearena.client.npc.GnomePeddlerClient.register();
 		ClientPlayNetworking.registerGlobalReceiver(ManaSyncPayload.TYPE,
 				(payload, context) -> {
 					ClientMana.set(payload.mana(), payload.max());
