@@ -74,7 +74,7 @@ public final class NpcVillagerService {
 			return InteractionResult.SUCCESS;
 		}
 		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getVillagerData().level(), true);
+		villager.openTradingScreen(player, villager.getName(), true);
 		return InteractionResult.SUCCESS;
 	}
 
@@ -86,7 +86,7 @@ public final class NpcVillagerService {
 			return InteractionResult.SUCCESS;
 		}
 		ensureShop(villager, level);
-		villager.openTradingScreen(player, villager.getVillagerData().level(), true);
+		villager.openTradingScreen(player, villager.getName(), true);
 		return InteractionResult.SUCCESS;
 	}
 
@@ -100,7 +100,7 @@ public final class NpcVillagerService {
 
 	private static void ensureArcaneOffers(Villager villager, ServerLevel level) {
 		MageArenaConfig.Npcs cfg = ConfigManager.get().items.npcs;
-		long day = Math.floorDiv(level.getServer().overworld().getDayTime(), 24_000L);
+		long day = Math.floorDiv(level.getServer().overworld().getGameTime(), 24_000L);
 		VillagerTradeData data = villager.getAttachedOrCreate(MageAttachments.VILLAGER_TRADE_DATA)
 				.forDay(day, cfg.manaDustDailyStock);
 		villager.setAttached(MageAttachments.VILLAGER_TRADE_DATA, data);

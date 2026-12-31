@@ -24,7 +24,8 @@ public final class MageAttachments {
 			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "npc_data"),
 			builder -> builder
 					.initializer(() -> NpcPlayerData.EMPTY)
-					.persistent(NpcPlayerData.CODEC));
+					.persistent(NpcPlayerData.CODEC)
+					.copyOnDeath());
 
 	public static final AttachmentType<VillagerTradeData> VILLAGER_TRADE_DATA = AttachmentRegistry.create(
 			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "villager_trade_data"),

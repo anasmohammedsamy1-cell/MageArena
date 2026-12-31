@@ -23,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
@@ -31,16 +32,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** Passive wandering-trader Gnome Peddler with a persistent resident variant for future use. */
 public class GnomePeddler extends WanderingTrader {
 	public static final Identifier TYPE_ID = Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "gnome_peddler");
-	public static final ResourceKey<EntityType<?>> TYPE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, TYPE_ID);
 	private static final EntityDataAccessor<Boolean> RESIDENT =
 			SynchedEntityData.defineId(GnomePeddler.class, EntityDataSerializers.BOOLEAN);
 
 	public static final EntityType<GnomePeddler> TYPE = FabricEntityType.Builder.createMob(
 			GnomePeddler::new, MobCategory.CREATURE, mob -> mob
 					.spawnPlacement(SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-							(type, level, reason, pos, random) -> true)
+							Mob::checkMobSpawnRules)
 					.defaultAttributes(GnomePeddler::attributes))
-			.build(TYPE_KEY);
+			.build(ResourceKey.create(Registries.ENTITY_TYPE, TYPE_ID));
 
 	private static boolean registered;
 
@@ -60,6 +60,7 @@ public class GnomePeddler extends WanderingTrader {
 		}
 		registered = true;
 		Registry.register(BuiltInRegistries.ENTITY_TYPE, TYPE_ID, TYPE);
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(GnomePeddler::onUseEntity);
 		var cfg = ConfigManager.get().items.npcs;
 		if (cfg.gnomeNaturalSpawnWeight > 0) {
 			BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.CREATURE, TYPE,
@@ -96,16 +97,16 @@ public class GnomePeddler extends WanderingTrader {
 		setResident(input.getBooleanOr("MageArenaResident", false));
 	}
 
-	@Override
-	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-		if (hand != InteractionHand.MAIN_HAND) {
+	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand,
+			net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.EntityHitResult hit) {
+		if (hand != InteractionHand.MAIN_HAND || !(entity instanceof GnomePeddler gnome)) {
 			return InteractionResult.PASS;
 		}
-		if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)
-				|| !(player instanceof net.minecraft.server.level.ServerPlayer sp)) {
+		if (!(level instanceof net.minecraft.server.level.ServerLevel sl)
+				|| !(player instanceof ServerPlayer sp)) {
 			return InteractionResult.SUCCESS;
 		}
-		GnomeTradeService.interact(sl, sp, this, hand);
+		GnomeTradeService.interact(sl, sp, gnome, hand);
 		return InteractionResult.SUCCESS;
 	}
 }
