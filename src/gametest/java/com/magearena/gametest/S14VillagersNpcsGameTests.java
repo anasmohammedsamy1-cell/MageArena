@@ -102,6 +102,10 @@ public class S14VillagersNpcsGameTests {
 
 		h.succeedWhen(() -> {
 			var jobPoi = level.getPoiManager().getType(jobPos).orElse(null);
+			var foundPoi = level.getPoiManager().findClosest(
+					holder -> villager.getVillagerData().profession().value().acquirableJobSite().test(holder),
+					villager.blockPosition(), 48,
+					net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
 			if (!villager.getVillagerData().profession().is(professionKey)) {
 				throw new AssertionError("waiting for vanilla job-site profession acquisition; alive="
 						+ villager.isAlive() + ", position=" + villager.position() + ", job=" + jobPos
@@ -110,6 +114,8 @@ public class S14VillagersNpcsGameTests {
 						+ ", acceptsPoi=" + (jobPoi != null && villager.getVillagerData().profession().value()
 								.acquirableJobSite().test(jobPoi))
 						+ ", activities=" + villager.getBrain().getActiveActivities()
+						+ ", foundPoi=" + foundPoi + ", ticks=" + villager.tickCount
+						+ ", baby=" + villager.isBaby() + ", age=" + villager.getAge()
 						+ ", profession=" + BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().profession().value()));
 			}
 			// The entity-load event normally initializes the shop. Invoke the same server
