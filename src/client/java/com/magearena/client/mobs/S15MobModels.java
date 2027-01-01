@@ -926,7 +926,7 @@ public final class S15MobModels {
 			super.setupAnim(s);
 			this.head.yRot = yawRad(s) * 0.7F;
 			if (s.diving) {
-				this.rootGroup.xRot = Mth.clamp(s.flightPitch + 0.55F, 0.35F, 0.95F);
+				this.rootGroup.xRot = Math.clamp(s.flightPitch + 0.55F, 0.35F, 0.95F);
 				this.rootGroup.zRot = s.flightBank;
 				this.rightWingInner.zRot = -0.35F;
 				this.leftWingInner.zRot = 0.35F;
@@ -935,7 +935,7 @@ public final class S15MobModels {
 				this.talonsR.xRot = -0.75F;
 				this.talonsL.xRot = -0.75F;
 			} else if (s.airborne) {
-				this.rootGroup.xRot = Mth.clamp(s.flightPitch, -0.45F, 0.45F);
+				this.rootGroup.xRot = Math.clamp(s.flightPitch, -0.45F, 0.45F);
 				this.rootGroup.zRot = s.flightBank;
 				float flap = Mth.sin(s.ageInTicks * 0.48F) * 0.58F;
 				float outerLag = Mth.sin(s.ageInTicks * 0.48F - 0.75F) * 0.42F;
