@@ -188,6 +188,11 @@ public class S14VillagersNpcsGameTests {
 						+ level.getPoiManager().getType(jobPos) + ", noAi=" + villager.isNoAi()
 						+ ", acceptsPoi=" + (jobPoi != null && targetProfession.acquirableJobSite().test(jobPoi))
 						+ ", activities=" + villager.getBrain().getActiveActivities()
+						+ ", potential=" + villager.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.POTENTIAL_JOB_SITE)
+						+ ", jobSite=" + villager.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE)
+						+ ", walk=" + villager.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET)
+						+ ", cantReachSince=" + villager.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
+						+ ", onGround=" + villager.onGround()
 						+ ", foundPoi=" + foundPoi + ", ticks=" + villager.tickCount
 						+ ", baby=" + villager.isBaby() + ", age=" + villager.getAge()
 						+ ", profession=" + BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().profession().value()));
