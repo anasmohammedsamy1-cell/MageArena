@@ -134,6 +134,8 @@ public class S14VillagersNpcsGameTests {
 				if (spawned[0] != null && !spawned[0].isRemoved()) {
 					spawned[0].discard();
 				}
+				// Remove the job-site POI so the other acquisition test's villager cannot claim it.
+				level.setBlockAndUpdate(jobPos, Blocks.AIR.defaultBlockState());
 			} finally {
 				try {
 					if (ticketActive[0]) {
@@ -310,12 +312,12 @@ public class S14VillagersNpcsGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 600)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_arcane_wizard_profession_acquisition", maxTicks = 600)
 	public void arcaneWizardAcquiresProfessionFromRealAltarAndInitializesShop(GameTestHelper h) {
 		assertVillagerAcquiresProfession(h, MageBlocks.ARCANE_ALTAR, NpcRegistrations.ARCANE_WIZARD, true);
 	}
 
-	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_villager_profession_acquisition", maxTicks = 600)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s14_soup_sweetie_profession_acquisition", maxTicks = 600)
 	public void soupSweetieAcquiresProfessionFromRealPotAndInitializesShop(GameTestHelper h) {
 		assertVillagerAcquiresProfession(h, MageBlocks.SOUP_POT, NpcRegistrations.SOUP_SWEETIE, false);
 	}
