@@ -47,6 +47,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -461,5 +463,24 @@ public class S15MobsGameTests {
 				"spawn egg must reject solid collision spawn");
 
 		h.succeed();
+	}
+
+	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 100)
+	public void s15_powered_dispenser_spawns_mob_and_consumes_one_egg(GameTestHelper h) {
+		BlockPos dispenserRel = new BlockPos(2, 2, 2);
+		BlockPos frontRel = dispenserRel.east();
+		h.setBlock(frontRel.below(), Blocks.STONE.defaultBlockState());
+		h.setBlock(frontRel, Blocks.AIR.defaultBlockState());
+		h.setBlock(dispenserRel, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+		DispenserBlockEntity dispenser = (DispenserBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(dispenserRel));
+		dispenser.setItem(0, new ItemStack(S15Mobs.SPORELING_SPAWN_EGG, 2));
+		h.setBlock(dispenserRel.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+
+		h.succeedWhen(() -> {
+			h.assertTrue(dispenser.getItem(0).getCount() == 1, "dispenser must consume exactly one egg");
+			h.assertTrue(!h.getLevel().getEntitiesOfClass(SporelingEntity.class,
+					new net.minecraft.world.phys.AABB(h.absolutePos(frontRel)).inflate(2.0)).isEmpty(),
+					"dispenser must spawn a sporeling");
+		});
 	}
 }

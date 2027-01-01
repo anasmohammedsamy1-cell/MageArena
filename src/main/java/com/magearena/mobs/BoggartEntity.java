@@ -202,7 +202,7 @@ public class BoggartEntity extends Monster {
 						sl.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(),
 								8, 0.35, 0.1, 0.35, 0.03);
 						sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-								SoundEvents.STONE_HIT, SoundSource.HOSTILE, 0.8F, 0.55F);
+								MobSounds.stoneHit(), SoundSource.HOSTILE, 0.8F, 0.55F);
 					}
 					case BURROWED -> enterPhase(next, cfg.boggartBurrowTicks);
 					case EMERGING -> {

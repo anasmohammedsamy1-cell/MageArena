@@ -121,7 +121,7 @@ public class CrystalGolemEntity extends Monster {
 			target.hurtServer(sl, sl.damageSources().mobAttack(this), (float) cfg.crystalGolemAttackDamage);
 			this.attackCooldownTicks = cfg.crystalGolemAttackCooldownTicks;
 			sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-					SoundEvents.STONE_HIT, SoundSource.HOSTILE, 1.1F, 0.55F);
+					MobSounds.stoneHit(), SoundSource.HOSTILE, 1.1F, 0.55F);
 			return;
 		}
 		this.getNavigation().moveTo(target, 1.0);
