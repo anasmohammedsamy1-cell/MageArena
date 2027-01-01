@@ -1557,3 +1557,13 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Deferred decision (S17–S22):** Restricting dungeon-exclusive mobs strictly to custom dungeon `spawn_overrides` is **explicitly deferred to S17–S22**; continuous biome spawning remains active throughout S15.
 - **MC 26.4.1 APIs added to `build.yml` `javap` probe (pending CI confirmation):** `FlyingMoveControl`, `FlyingPathNavigation`, `Attributes`, `EntitySpawnReason`, `DispenserBlock`, `DefaultDispenseItemBehavior`, `GameEvent`, `UseOnContext`.
 - **Honest verification limits:** container has no `.git`, no `gh`/token, no JDK 25, no Gradle, and binary PNGs written by `python3 tools/art/generate_s15_mobs.py` may need to be regenerated or explicitly committed before pushing to GitHub Actions. **S15 remains NOT accepted until CI is green and the human completes manual playtesting.**
+
+### S15 compile and API recovery (2027-01-01, NOT YET ACCEPTED)
+- **Repair commit:** `e8d63876982051ac2e66e2a3e454645448095846`. Build run `#231` https://github.com/anasmohammedsamy1-cell/MageArena/actions/runs/53099652804 : 18/18 jobs green on attempt 2.
+- **26.4 API note, dispensers:** `DispenserBlock.registerBehavior` and `DefaultDispenseItemBehavior` do not exist in 26.4.1. Behaviors implement `net.minecraft.core.dispenser.DispenseBehavior` (`DispenseResult execute(BlockSource, ItemStack)` + `codec()`), their MapCodec goes in `BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE`, lists live in `data/<ns>/dispense_behavior/<name>.json`, and items select one with `Item.Properties#dispensed(ResourceKey)`.
+- **Implementation:** `MageSpawnEggDispenseBehavior` (`mage_arena:spawn_egg`) shared by all ten eggs, reusing `MageSpawnEggItem.spawnEntity`. A failed spawn keeps the egg and plays the dispenser failure sound. Vanilla `minecraft:spawn_mob` was not used, to keep the world-border and collision checks.
+- **26.4 API note, sounds:** no `SoundEvents.STONE_HIT`; resolved by id in `MobSounds.stoneHit()`.
+- **26.4 API note, math:** no `Mth.clamp(float, float, float)`; `S15MobModels` uses `Math.clamp`.
+- **Tests:** S15 GameTests 7/7 (new: powered dispenser spawns a mob and consumes one egg). Zombie 10x 10/10. The CI filter is `s15mobs_game_tests_*` (not `s15_mobs_...`).
+- **Known issue (flaky):** on attempt 1 of run `#231`, both S14 profession-acquisition GameTests timed out after 600 ticks (`arcane_wizard_acquires_profession...`, `soup_sweetie_acquires_profession...`). They passed on the same code on the branch run and on the rerun. Cause not investigated; test unchanged.
+- **Delivery:** CI artifact `S15-delivery-all-variants`. Jars were not downloaded into the repo, and no real-client smoke test was run.
