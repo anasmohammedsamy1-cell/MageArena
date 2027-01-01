@@ -35,6 +35,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Server-authoritative lifecycle manager for S16 player-owned companions.
@@ -211,8 +212,18 @@ public final class CompanionService {
 	 * Preserves all stored XP and level.
 	 */
 	public static AbstractCompanionEntity summonForPlayer(ServerLevel level, ServerPlayer player, CompanionType type) {
-		CompanionPlayerData current = data(player);
-		CompanionPlayerData.CompanionSlot slot = current.slotFor(type);
+		return summonWithInserter(level, player, type, level::addFreshEntity);
+	}
+
+	/**
+	 * Core summon sequence shared by production and regression tests: persists the authoritative
+	 * deployed slot <b>before</b> entity insertion so synchronous {@code ServerEntityEvents.ENTITY_LOAD}
+	 * accepts the new entity, and rolls back cleanly if insertion fails or discards the entity.
+	 */
+	public static AbstractCompanionEntity summonWithInserter(ServerLevel level, ServerPlayer player,
+			CompanionType type, Predicate<AbstractCompanionEntity> inserter) {
+		CompanionPlayerData previousData = data(player);
+		CompanionPlayerData.CompanionSlot slot = previousData.slotFor(type);
 		// Discard any existing loaded copy so repeated use or stale pointers never duplicate.
 		discardLoadedByUuid(level.getServer(), slot.activeEntityUuid());
 
@@ -222,12 +233,32 @@ public final class CompanionService {
 		entity.setOwnerUuid(player.getUUID());
 		entity.setProgression(slot.xp(), slot.level(), true);
 		entity.setPersistenceRequired();
-		level.addFreshEntity(entity);
 
+		// Register the authoritative deployed slot BEFORE inserting the entity so synchronous
+		// ServerEntityEvents.ENTITY_LOAD -> validateLoadedEntity() accepts this entity.
 		String dimId = level.dimension().identifier().toString();
 		CompanionPlayerData.CompanionSlot nextSlot =
 				slot.withDeployed(entity.getStringUUID(), dimId, pos[0], pos[1], pos[2]);
-		setData(player, current.withSlot(type, nextSlot));
+		setData(player, data(player).withSlot(type, nextSlot));
+
+		boolean added;
+		try {
+			added = inserter.test(entity);
+		} catch (RuntimeException ex) {
+			setData(player, data(player).withSlot(type, slot.withStored()));
+			if (!entity.isRemoved()) {
+				entity.discard();
+			}
+			throw ex;
+		}
+		if (!added || entity.isRemoved()) {
+			// Roll back so no ghost deployed UUID remains, and do NOT emit summon FX or success chat.
+			setData(player, data(player).withSlot(type, slot.withStored()));
+			if (!entity.isRemoved()) {
+				entity.discard();
+			}
+			return null;
+		}
 
 		if (!ConfigManager.get().accessibility.reduceMotion) {
 			level.sendParticles(ParticleTypes.ENCHANT, pos[0], pos[1] + 0.9, pos[2], 14, 0.4, 0.5, 0.4, 0.05);

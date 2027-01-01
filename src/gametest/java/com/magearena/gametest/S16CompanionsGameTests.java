@@ -408,4 +408,133 @@ public class S16CompanionsGameTests {
 
 		h.succeed();
 	}
+
+	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 80)
+	public void s16_charm_use_survives_entity_load_and_failed_insert_rolls_back(GameTestHelper h) {
+		List<Entity> spawned = new ArrayList<>();
+		registerCleanup(h, spawned);
+		ServerLevel level = h.getLevel();
+		MageArenaConfig.Companions cfg = ConfigManager.get().companions;
+		ServerPlayer owner = playerAt(h, 4, 2, 4);
+
+		// Right-click both reusable charms: entities must exist live beside owner immediately
+		ItemStack golemCharm = new ItemStack(S16Companions.GOLEM_CHARM, 1);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, golemCharm);
+		h.assertTrue(S16Companions.GOLEM_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"golem charm right-click succeeds");
+		h.assertTrue(golemCharm.getCount() == 1, "golem charm remains reusable (count 1)");
+
+		ItemStack mushCharm = new ItemStack(S16Companions.MUSHROOM_MAN_CHARM, 1);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, mushCharm);
+		h.assertTrue(S16Companions.MUSHROOM_MAN_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"mushroom man charm right-click succeeds");
+		h.assertTrue(mushCharm.getCount() == 1, "mushroom man charm remains reusable (count 1)");
+
+		CompanionPlayerData data = CompanionService.data(owner);
+		h.assertTrue(data.golem().deployed() && !data.golem().activeEntityUuid().isBlank(),
+				"golem slot marked deployed with UUID");
+		h.assertTrue(data.mushroomMan().deployed() && !data.mushroomMan().activeEntityUuid().isBlank(),
+				"mushroom man slot marked deployed with UUID");
+
+		AbstractCompanionEntity golem = CompanionService.findLoadedByUuid(level.getServer(), data.golem().activeEntityUuid());
+		AbstractCompanionEntity mush = CompanionService.findLoadedByUuid(level.getServer(), data.mushroomMan().activeEntityUuid());
+		h.assertTrue(golem instanceof GolemCompanionEntity && golem.isAlive() && !golem.isRemoved(),
+				"summoned golem is live and not discarded after addFreshEntity/ENTITY_LOAD");
+		h.assertTrue(mush instanceof MushroomManCompanionEntity && mush.isAlive() && !mush.isRemoved(),
+				"summoned mushroom man is live and not discarded after addFreshEntity/ENTITY_LOAD");
+		spawned.add(golem);
+		spawned.add(mush);
+
+		h.assertTrue(golem.getStringUUID().equals(data.golem().activeEntityUuid()) && golem.isOwnedBy(owner.getUUID()),
+				"golem UUID matches authoritative slot and owner");
+		h.assertTrue(mush.getStringUUID().equals(data.mushroomMan().activeEntityUuid()) && mush.isOwnedBy(owner.getUUID()),
+				"mushroom man UUID matches authoritative slot and owner");
+		h.assertTrue(golem.distanceTo(owner) < 6.0 && mush.distanceTo(owner) < 6.0,
+				"both companions appear beside owner");
+
+		// Explicit ENTITY_LOAD check accepts both authoritative companions
+		CompanionService.onEntityLoad(golem, level);
+		CompanionService.onEntityLoad(mush, level);
+		h.assertTrue(golem.isAlive() && !golem.isRemoved(), "ENTITY_LOAD keeps authoritative golem");
+		h.assertTrue(mush.isAlive() && !mush.isRemoved(), "ENTITY_LOAD keeps authoritative mushroom man");
+
+		// Anti-duplication check stays strict: bogus duplicate with a different UUID is discarded on ENTITY_LOAD
+		MushroomManCompanionEntity bogusDupe = new MushroomManCompanionEntity(S16Companions.MUSHROOM_MAN_COMPANION, level);
+		bogusDupe.setOwnerUuid(owner.getUUID());
+		bogusDupe.setPos(mush.getX() + 1.0, mush.getY(), mush.getZ());
+		spawned.add(bogusDupe);
+		CompanionService.onEntityLoad(bogusDupe, level);
+		h.assertTrue(bogusDupe.isRemoved(), "ENTITY_LOAD discards bogus duplicate companion");
+
+		// Reusing both charms while deployed reuses the exact same live UUIDs (no duplication)
+		UUID golemUuid = golem.getUUID();
+		UUID mushUuid = mush.getUUID();
+		owner.setItemInHand(InteractionHand.MAIN_HAND, golemCharm);
+		h.assertTrue(S16Companions.GOLEM_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"golem charm reuse succeeds");
+		owner.setItemInHand(InteractionHand.MAIN_HAND, mushCharm);
+		h.assertTrue(S16Companions.MUSHROOM_MAN_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"mushroom man charm reuse succeeds");
+		h.assertTrue(CompanionService.data(owner).golem().activeEntityUuid().equals(golemUuid.toString())
+				&& CompanionService.data(owner).mushroomMan().activeEntityUuid().equals(mushUuid.toString()),
+				"charm reuse keeps both existing UUIDs independently");
+		h.assertTrue(golemCharm.getCount() == 1 && mushCharm.getCount() == 1,
+				"charms are never consumed on reuse");
+
+		// Award XP, then sneak + right-click each charm to recall while preserving XP & rank
+		CompanionService.awardXp(level, owner, CompanionType.GOLEM, cfg.adeptXpThreshold, golem);
+		CompanionService.awardXp(level, owner, CompanionType.MUSHROOM_MAN, cfg.adeptXpThreshold, mush);
+		int savedGolemXp = CompanionService.data(owner).golem().xp();
+		int savedGolemLevel = CompanionService.data(owner).golem().level();
+		int savedMushXp = CompanionService.data(owner).mushroomMan().xp();
+		int savedMushLevel = CompanionService.data(owner).mushroomMan().level();
+
+		owner.setShiftKeyDown(true);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, golemCharm);
+		h.assertTrue(S16Companions.GOLEM_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"golem charm sneak+right-click recall succeeds");
+		owner.setItemInHand(InteractionHand.MAIN_HAND, mushCharm);
+		h.assertTrue(S16Companions.MUSHROOM_MAN_CHARM.use(level, owner, InteractionHand.MAIN_HAND) == InteractionResult.SUCCESS,
+				"mushroom man charm sneak+right-click recall succeeds");
+		owner.setShiftKeyDown(false);
+
+		CompanionPlayerData afterRecall = CompanionService.data(owner);
+		h.assertTrue(golem.isRemoved() && !afterRecall.golem().deployed() && afterRecall.golem().activeEntityUuid().isBlank(),
+				"golem recalled cleanly with cleared UUID");
+		h.assertTrue(mush.isRemoved() && !afterRecall.mushroomMan().deployed() && afterRecall.mushroomMan().activeEntityUuid().isBlank(),
+				"mushroom man recalled cleanly with cleared UUID");
+		h.assertTrue(afterRecall.golem().xp() == savedGolemXp && afterRecall.golem().level() == savedGolemLevel,
+				"golem recall preserves XP and rank");
+		h.assertTrue(afterRecall.mushroomMan().xp() == savedMushXp && afterRecall.mushroomMan().level() == savedMushLevel,
+				"mushroom man recall preserves XP and rank");
+		h.assertTrue(golemCharm.getCount() == 1 && mushCharm.getCount() == 1,
+				"charms remain count 1 after recall");
+
+		// Failed insertion (returns false) rolls back cleanly with no ghost UUID and preserves XP/level
+		AbstractCompanionEntity failedInsert = CompanionService.summonWithInserter(
+				level, owner, CompanionType.GOLEM, e -> false);
+		h.assertTrue(failedInsert == null, "failed insertion returns null");
+		CompanionPlayerData afterFailedInsert = CompanionService.data(owner);
+		h.assertTrue(!afterFailedInsert.golem().deployed() && afterFailedInsert.golem().activeEntityUuid().isBlank(),
+				"failed insertion leaves no ghost golem UUID");
+		h.assertTrue(afterFailedInsert.golem().xp() == savedGolemXp && afterFailedInsert.golem().level() == savedGolemLevel,
+				"failed insertion preserves golem XP and rank");
+
+		// Discarded-during-insertion rolls back cleanly with no ghost UUID and preserves XP/level
+		AbstractCompanionEntity discardedInsert = CompanionService.summonWithInserter(
+				level, owner, CompanionType.MUSHROOM_MAN, e -> {
+					e.discard();
+					return true;
+				});
+		h.assertTrue(discardedInsert == null, "discarded-during-insert returns null");
+		CompanionPlayerData afterDiscardedInsert = CompanionService.data(owner);
+		h.assertTrue(!afterDiscardedInsert.mushroomMan().deployed()
+				&& afterDiscardedInsert.mushroomMan().activeEntityUuid().isBlank(),
+				"discarded-during-insert leaves no ghost mushroom man UUID");
+		h.assertTrue(afterDiscardedInsert.mushroomMan().xp() == savedMushXp
+				&& afterDiscardedInsert.mushroomMan().level() == savedMushLevel,
+				"discarded-during-insert preserves mushroom man XP and rank");
+
+		h.succeed();
+	}
 }

@@ -29,12 +29,13 @@
 - [ ] Test all 3 mushroom combinations (red+red, brown+brown, red+brown) — each crafts `mage_arena:mushroom_man_charm` with its custom `16×16` icon.
 
 ## 4. Summon, Teleport, Recall & Anti-Duplication
-- [ ] Right-click `mage_arena:golem_charm` → Golem spawns beside you (charm is **not** consumed).
-- [ ] Right-click `mage_arena:mushroom_man_charm` → Mushroom Man spawns beside you (charm is **not** consumed).
+- [ ] Right-click `mage_arena:golem_charm` → Golem visibly spawns beside you and **remains in the world** (does not disappear after the summon message; charm is **not** consumed, count stays `1`).
+- [ ] Right-click `mage_arena:mushroom_man_charm` → Mushroom Man visibly spawns beside you and **remains in the world** (does not disappear after the summon message; charm is **not** consumed, count stays `1`).
+- [ ] Both companions stay alive together beside you simultaneously; `/mage companion status` shows `Deployed: true` for both.
 - [ ] Walk 25+ blocks away — both companions follow or teleport near you.
 - [ ] Right-click either charm while deployed → teleports the existing companion beside you without creating a duplicate.
-- [ ] Sneak + right-click a charm (or sneak + right-click your own companion) → recalls/stores it cleanly; `/mage companion status` shows `Deployed: false` with XP and rank preserved.
-- [ ] Summon again → only **one** Golem and **one** Mushroom Man exist per player.
+- [ ] Sneak + right-click a charm (or sneak + right-click your own companion) → recalls/stores it cleanly; `/mage companion status` shows `Deployed: false` with XP and rank preserved, and charms stay count `1`.
+- [ ] Summon again → only **one** Golem and **one** Mushroom Man exist per player, and both stay visibly present.
 - [ ] Log out and rejoin (and test entering/leaving Nether or End if convenient) → deployed companions return cleanly without duplicating.
 
 ## 5. Two-Player Ownership Isolation (LAN or dedicated server, optional if solo)

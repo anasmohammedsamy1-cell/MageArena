@@ -35,7 +35,15 @@ public class CompanionCharmItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		boolean recall = sp.isShiftKeyDown();
-		CompanionService.interactCharm(sl, sp, this.companionType, recall);
+		if (recall) {
+			CompanionService.interactCharm(sl, sp, this.companionType, true);
+			sp.getCooldowns().addCooldown(sp.getItemInHand(hand), 10);
+			return InteractionResult.SUCCESS;
+		}
+		AbstractCompanionEntity result = CompanionService.interactCharm(sl, sp, this.companionType, false);
+		if (result == null) {
+			return InteractionResult.FAIL;
+		}
 		sp.getCooldowns().addCooldown(sp.getItemInHand(hand), 10);
 		return InteractionResult.SUCCESS;
 	}
