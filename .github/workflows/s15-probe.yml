@@ -1,0 +1,46 @@
+name: S15 API probe (temporary)
+on:
+  push:
+    branches: ['probe/**']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.8.2 }
+      - name: Probe
+        run: |
+          cat > /tmp/cp.gradle <<'G'
+          gradle.rootProject { r -> r.afterEvaluate { p ->
+            def cp = p.extensions.getByType(org.gradle.api.tasks.SourceSetContainer).named("main").get().compileClasspath
+            p.tasks.register("printCp") { doLast { println cp.asPath } } } }
+          G
+          CP="$(gradle -q -I /tmp/cp.gradle printCp --no-daemon | tail -n 1)"
+          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
+            echo "### $j"; jar tf "$j" | grep -E 'core/dispenser/|SpawnEggItem'
+          done
+          for c in net.minecraft.world.level.block.DispenserBlock \
+                   net.minecraft.core.dispenser.DispenseItemBehavior \
+                   net.minecraft.world.item.SpawnEggItem; do
+            echo "### $c"; javap -p -classpath "$CP" "$c" || true
+          done
+          echo "### dispenser package"
+          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
+            for c in $(jar tf "$j" | grep -E '^net/minecraft/core/dispenser/.*(Default|Dispense|SpawnEgg).*\.class$' | sed 's/\.class$//;s#/#.#g'); do
+              echo "### $c"; javap -p -classpath "$CP" "$c"
+            done
+          done
+          echo "### vanilla registration"
+          javap -c -p -classpath "$CP" net.minecraft.core.dispenser.DispenseItemBehavior | grep -n -B3 -A12 -i 'spawnegg' | head -150 || true
+          echo "### SpawnEgg dispense bytecode"
+          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
+            for c in $(jar tf "$j" | grep -iE '^net/minecraft/core/dispenser/.*spawnegg.*\.class$' | sed 's/\.class$//;s#/#.#g'); do
+              javap -c -p -classpath "$CP" "$c"
+            done
+          done
