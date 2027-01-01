@@ -1531,4 +1531,11 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Honest verification limits:**
   - Container still has **no `.git` repo, no `gh` CLI / GitHub token, no JDK 25 (`java`/`javac`), and no Gradle**, so Stages A–C (production/test compilation, JUnit, S05/S13/all S00–S15 GameTests, `zombie-flakiness-10x`, release compile check, 5 variant JARs, `SHA256SUMS`), git commit/push, and triggering/watching a new `build.yml` run could **not** be executed here. Push these 13 modified/restored files (11 restored Java files + `.github/workflows/build.yml` + `CONTEXT.md`) to `main` and watch `build.yml` complete green.
 
+### Build Run #226 Follow-Up (`b52e3bda`, 2026-12-31)
+- **Run #226 (`53087781953`):** `Inspect Minecraft 26.4 API signatures` **passed** (`SourceSetContainer` fix confirmed working on GitHub Actions).
+- **Why Build #226 still failed:** remote commit `b52e3bda05e1f453d307e674ee15bcfecd4252b9` only contained `.github/workflows/build.yml` and `CONTEXT.md`; the 11 `com.magearena.world.build` files were missing (`HTTP 404` on remote `main`) because the prior pass wrote them via a shell script instead of the workspace file tool.
+- **Fix applied:** all 11 files (`src/main/java/com/magearena/world/build/*.java` + `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java`) were re-written via `write_to_file` byte-for-byte identical to `cc47075d8ec13855b1f9069ff0d118bf410a11de` so the next commit/push includes all 11 files. `.github/workflows/build.yml` was left intact.
+- **Remaining limit:** this container has no `.git` / `gh` / GitHub token / JDK 25 / Gradle, so I cannot push directly, verify the post-push remote `main` tree, or mark CI green. After pushing these 11 newly tracked files (+ `CONTEXT.md`) to `main`, verify remote `main` lists all 11 files and wait for `.github/workflows/build.yml` to go green.
+
+
 
