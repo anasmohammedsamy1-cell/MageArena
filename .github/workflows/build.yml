@@ -97,26 +97,30 @@ jobs:
       - name: Inspect Minecraft 26.4 API signatures
         run: |
           cat > /tmp/magearena-api-inspect.gradle <<'EOF'
-          allprojects {
-            afterEvaluate {
-              if (project == rootProject) {
-                tasks.register("printApiCompileClasspath") {
-                  doLast {
-                    println sourceSets.main.compileClasspath.asPath
-                  }
+          gradle.rootProject { rootProj ->
+            rootProj.afterEvaluate { p ->
+              def mainCompileClasspath = p.extensions
+                .getByType(org.gradle.api.tasks.SourceSetContainer)
+                .named("main")
+                .get()
+                .compileClasspath
+              p.tasks.register("printApiCompileClasspath") {
+                doLast {
+                  println mainCompileClasspath.asPath
                 }
               }
             }
           }
           EOF
-          if CP=$(gradle -q -I /tmp/magearena-api-inspect.gradle printApiCompileClasspath --no-daemon | tail -n 1); then
-            for CLASS in net.minecraft.world.item.trading.MerchantOffer net.minecraft.world.item.trading.Merchant net.minecraft.world.inventory.MerchantMenu net.minecraft.world.entity.npc.villager.VillagerProfession; do
-              echo "=== $CLASS ==="
-              javap -classpath "$CP" "$CLASS" || true
-            done
-          else
-            echo "API classpath inspection unavailable; continuing to compiler diagnostics"
+          CP="$(gradle -q -I /tmp/magearena-api-inspect.gradle printApiCompileClasspath --no-daemon | tail -n 1)"
+          if [ -z "$CP" ] || [[ "$CP" != *.jar* ]]; then
+            echo "ERROR: API compile classpath inspection returned invalid classpath: '$CP'" >&2
+            exit 1
           fi
+          for CLASS in net.minecraft.world.item.trading.MerchantOffer net.minecraft.world.item.trading.Merchant net.minecraft.world.inventory.MerchantMenu net.minecraft.world.entity.npc.villager.VillagerProfession; do
+            echo "=== $CLASS ==="
+            javap -classpath "$CP" "$CLASS"
+          done
 
       - name: Run JUnit unit tests
         run: |

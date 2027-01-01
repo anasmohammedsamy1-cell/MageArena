@@ -1520,3 +1520,15 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Local workspace note:** `src/main/java/com/magearena/world/build/*` (10 files) and `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java` are missing from this local sandbox snapshot, but GitHub confirms all 10 `src/main/java/com/magearena/world/build/*.java` files are present on remote `main` `cc47075d8ec13855b1f9069ff0d118bf410a11de`.
 - **Verification note:** Raw job logs (`HTTP 403`) and artifact zip downloads (`HTTP 401`) require GitHub authentication, so this container verified status/steps/artifact zip digests via the public GitHub Actions API without downloading the inner `SHA256SUMS` or re-dispatching a duplicate run.
 
+### Build Run #224 / #225 Recovery (`5dbbd566` -> restored from `cc47075d`, 2026-12-31)
+- **Root cause:** Commit `5dbbd5663e0f365f2a8b6fab8e98a6e654d0397a` (`refactor(world): remove procedural build and terraforming system`) removed 11 files still actively used by `MageArena.java`, `MageArenaWorldData.java`, `FlagSiteGenerator.java`, `TestDungeonBuilder.java`, `MageCommands.java`, `S05WorldGameTests.java`, and JUnit — causing cascading compilation failures across **18/18 jobs** in both Run `#224` (`52992757380`) and Run `#225` (`53009060239`).
+- **Restored verbatim from `cc47075d8ec13855b1f9069ff0d118bf410a11de` (11 files, exact byte sizes matched):**
+  - `src/main/java/com/magearena/world/build/{BlockOp,BuildBuffer,DeadForestTerraformer,GeometryMath,ModularLayout,Palette,PlacementJobState,PlacementScheduler,ProceduralBuilder,RoomPiece}.java`
+  - `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java`
+  - Preserves durable placement-job persistence (`BlockOp`, `PlacementJobState.CODEC`), resumable bounded `PlacementScheduler` ticking, natural flag-site generation (`FlagSiteGenerator` / `TestDungeonBuilder`), `/mage place test_dungeon`, `/mage place dead_forest_patch`, `/mage tp_flag`, and the S13 chunk-loading fix without disabling or stubbing anything.
+- **CI API inspection fix (`.github/workflows/build.yml`):**
+  - Updated `Inspect Minecraft 26.4 API signatures` (`/tmp/magearena-api-inspect.gradle`) to resolve `main` compile classpath via `gradle.rootProject` + `p.extensions.getByType(org.gradle.api.tasks.SourceSetContainer).named("main").get().compileClasspath` (captured outside `doLast` so it never resolves `sourceSets` on the `Task`), validate `[ -n "$CP" ]` and `*.jar*`, and fail loudly on `gradle`/`javap` errors instead of silently ignoring them.
+- **Honest verification limits:**
+  - Container still has **no `.git` repo, no `gh` CLI / GitHub token, no JDK 25 (`java`/`javac`), and no Gradle**, so Stages A–C (production/test compilation, JUnit, S05/S13/all S00–S15 GameTests, `zombie-flakiness-10x`, release compile check, 5 variant JARs, `SHA256SUMS`), git commit/push, and triggering/watching a new `build.yml` run could **not** be executed here. Push these 13 modified/restored files (11 restored Java files + `.github/workflows/build.yml` + `CONTEXT.md`) to `main` and watch `build.yml` complete green.
+
+
