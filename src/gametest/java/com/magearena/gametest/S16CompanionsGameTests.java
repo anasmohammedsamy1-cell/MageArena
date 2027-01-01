@@ -30,7 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -284,7 +284,7 @@ public class S16CompanionsGameTests {
 		MushroomManCompanionEntity mush =
 				(MushroomManCompanionEntity) CompanionService.summonForPlayer(level, owner, CompanionType.MUSHROOM_MAN);
 		Zombie zombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(6.5, 2.0, 4.5));
-		LivingEntity boss = h.spawn(EntityTypes.ELDER_GUARDIAN, new Vec3(7.0, 2.0, 6.0));
+		Mob boss = h.spawn(EntityTypes.ELDER_GUARDIAN, new Vec3(7.0, 2.0, 6.0));
 		boss.setNoAi(true);
 		spawned.addAll(List.of(mush, zombie, boss));
 
@@ -304,9 +304,7 @@ public class S16CompanionsGameTests {
 		h.assertTrue(zombie.getTarget() == mush, "zombie switches aggro to mushroom_man");
 		h.assertTrue(owner.getUUID().equals(CompanionService.distractedByOwner(zombie.getUUID())),
 				"zombie carries owner's distraction mark");
-		if (boss instanceof net.minecraft.world.entity.Mob bossMob) {
-			h.assertTrue(bossMob.getTarget() != mush, "mushroom_man must not distract bosses");
-		}
+		h.assertTrue(boss.getTarget() != mush, "mushroom_man must not distract bosses");
 
 		// Killing the distracted zombie credits Mushroom Man XP exactly once
 		int beforeXp = CompanionService.data(owner).mushroomMan().xp();
