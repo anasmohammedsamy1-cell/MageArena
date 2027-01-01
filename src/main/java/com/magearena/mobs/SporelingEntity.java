@@ -27,7 +27,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Sporeling (12 HP, spec 10): rushes target and bursts into a toxic spore cloud ONCE
+ * Sporeling (16 HP, spec 10): rushes target and bursts into a toxic spore cloud ONCE
  * (Nausea + Blindness + small damage in bounded radius, zero block destruction).
  */
 public class SporelingEntity extends Monster {

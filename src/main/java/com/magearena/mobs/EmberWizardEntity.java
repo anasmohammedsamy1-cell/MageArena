@@ -13,7 +13,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
 /**
- * Ember Wizard (55 HP, spec 06 & 10): Nether Lava Castle spellcaster variant.
+ * Ember Wizard (72 HP, armor 6, spec 06 & 10): Nether Lava Castle spellcaster variant.
  * Fire-resistant by its own definition (NOT added to #mage_arena:nether_mobs).
  */
 public class EmberWizardEntity extends AbstractWizardMob {
@@ -22,8 +22,11 @@ public class EmberWizardEntity extends AbstractWizardMob {
 	}
 
 	public static AttributeSupplier.Builder attributes() {
+		var cfg = ConfigManager.get().mobs;
 		return Mob.createMobAttributes()
-				.add(Attributes.MAX_HEALTH, ConfigManager.get().mobs.emberWizardHp)
+				.add(Attributes.MAX_HEALTH, cfg.emberWizardHp)
+				.add(Attributes.ARMOR, cfg.emberWizardArmor)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.25)
 				.add(Attributes.MOVEMENT_SPEED, 0.26)
 				.add(Attributes.FOLLOW_RANGE, 26.0)
 				.add(Attributes.ATTACK_DAMAGE, 4.0);

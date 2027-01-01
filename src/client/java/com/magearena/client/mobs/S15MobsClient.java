@@ -22,22 +22,22 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.function.Supplier;
 
-/** Client-only renderer registrations for all 10 S15 regular mobs (matches GnomePeddlerClient pattern). */
+/** Client-only renderer registrations for all 10 redesigned S15 regular mobs. */
 public final class S15MobsClient {
 	private S15MobsClient() {
 	}
 
 	public static void register() {
-		registerMob(S15Mobs.SHADOW_WIZARD, S15MobModels.WizardModel::new, tex("shadow_wizard"), 0.5F);
-		registerMob(S15Mobs.EMBER_WIZARD, S15MobModels.WizardModel::new, tex("ember_wizard"), 0.5F);
-		registerMob(S15Mobs.SKELETON_ARMY, S15MobModels.SkeletonArmyModel::new, tex("skeleton_army"), 0.5F);
-		registerMob(S15Mobs.BONE_DOG, S15MobModels.BoneDogModel::new, tex("bone_dog"), 0.45F);
-		registerMob(S15Mobs.BOGGART, S15MobModels.BoggartModel::new, tex("boggart"), 0.5F);
-		registerMob(S15Mobs.FROG_WARRIOR, S15MobModels.FrogWarriorModel::new, tex("frog_warrior"), 0.55F);
-		registerMob(S15Mobs.THORN_TREANT, S15MobModels.ThornTreantModel::new, tex("thorn_treant"), 0.85F);
-		registerMob(S15Mobs.SPORELING, S15MobModels.SporelingModel::new, tex("sporeling"), 0.35F);
-		registerMob(S15Mobs.CRYSTAL_GOLEM, S15MobModels.CrystalGolemModel::new, tex("crystal_golem"), 0.9F);
-		registerMob(S15Mobs.STORM_HAWK, S15MobModels.StormHawkModel::new, tex("storm_hawk"), 0.5F);
+		registerMob(S15Mobs.SHADOW_WIZARD, S15MobModels.ShadowWizardModel::new, tex("shadow_wizard"), 0.5F);
+		registerMob(S15Mobs.EMBER_WIZARD, S15MobModels.EmberWizardModel::new, tex("ember_wizard"), 0.52F);
+		registerMob(S15Mobs.SKELETON_ARMY, S15MobModels.SkeletonArmyModel::new, tex("skeleton_army"), 0.48F);
+		registerMob(S15Mobs.BONE_DOG, S15MobModels.BoneDogModel::new, tex("bone_dog"), 0.52F);
+		registerMob(S15Mobs.BOGGART, S15MobModels.BoggartModel::new, tex("boggart"), 0.55F);
+		registerMob(S15Mobs.FROG_WARRIOR, S15MobModels.FrogWarriorModel::new, tex("frog_warrior"), 0.6F);
+		registerMob(S15Mobs.THORN_TREANT, S15MobModels.ThornTreantModel::new, tex("thorn_treant"), 0.95F);
+		registerMob(S15Mobs.SPORELING, S15MobModels.SporelingModel::new, tex("sporeling"), 0.38F);
+		registerMob(S15Mobs.CRYSTAL_GOLEM, S15MobModels.CrystalGolemModel::new, tex("crystal_golem"), 1.35F);
+		registerMob(S15Mobs.STORM_HAWK, S15MobModels.StormHawkModel::new, tex("storm_hawk"), 0.65F);
 	}
 
 	private static Identifier tex(String name) {
@@ -77,11 +77,37 @@ public final class S15MobsClient {
 		public void extractRenderState(T entity, S15MobRenderState state, float partialTick) {
 			super.extractRenderState(entity, state, partialTick);
 			state.casting = entity instanceof AbstractWizardMob wizard && wizard.isCasting();
-			state.burrowed = entity instanceof BoggartEntity boggart && boggart.isBurrowed();
+			if (entity instanceof BoggartEntity boggart) {
+				state.burrowPhase = boggart.burrowPhaseOrdinal();
+				state.burrowProgress = boggart.burrowProgress();
+				state.burrowed = boggart.isBurrowed();
+			} else {
+				state.burrowPhase = 0;
+				state.burrowProgress = 0.0F;
+				state.burrowed = false;
+			}
 			state.shattered = entity instanceof CrystalGolemEntity golem && golem.hasShattered();
 			state.leaping = entity instanceof BoneDogEntity dog && dog.isLeaping();
-			state.diving = entity instanceof StormHawkEntity hawk && hawk.isDiving();
-			state.tongueTicks = entity instanceof FrogWarriorEntity frog ? frog.tongueTicks() : 0;
+			if (entity instanceof StormHawkEntity hawk) {
+				state.diving = hawk.isDiving();
+				state.airborne = hawk.isAirborne();
+				state.flightPitch = hawk.flightPitch();
+				state.flightBank = hawk.flightBank();
+			} else {
+				state.diving = false;
+				state.airborne = false;
+				state.flightPitch = 0.0F;
+				state.flightBank = 0.0F;
+			}
+			if (entity instanceof FrogWarriorEntity frog) {
+				state.tongueTicks = frog.tongueTicks();
+				state.tongueDurationTicks = frog.tongueDurationTicks();
+				state.tonguePitch = frog.tonguePitch();
+			} else {
+				state.tongueTicks = 0;
+				state.tongueDurationTicks = 14;
+				state.tonguePitch = 0.0F;
+			}
 		}
 	}
 }

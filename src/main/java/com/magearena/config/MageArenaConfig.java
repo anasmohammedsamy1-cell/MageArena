@@ -1125,46 +1125,58 @@ public final class MageArenaConfig {
 		public double ghastHeartSpreadDegrees = 6.0;
 	}
 
-	/** S15 regular mobs, swamp frog hazard, and natural spawning tunables (spec 10). */
+	/** S15 regular mobs, swamp frog hazard, and natural spawning tunables (spec 10, rebalanced S15 feedback pass). */
 	public static final class Mobs {
-		// Exact spec 10 HP values
-		public double shadowWizardHp = 40.0;
-		public double emberWizardHp = 55.0;
-		public double skeletonArmyHp = 20.0;
-		public double boneDogHp = 30.0;
-		public double boggartHp = 25.0;
-		public double frogWarriorHp = 30.0;
-		public double thornTreantHp = 60.0;
-		public double sporelingHp = 12.0;
-		public double crystalGolemHp = 80.0;
-		public double stormHawkHp = 24.0;
+		// Threat-tier rebalanced HP values (vanilla Creeper/Zombie=20, Iron Golem=100)
+		public double shadowWizardHp = 52.0;
+		public double emberWizardHp = 72.0;
+		public double skeletonArmyHp = 24.0;
+		public double boneDogHp = 32.0;
+		public double boggartHp = 38.0;
+		public double frogWarriorHp = 44.0;
+		public double thornTreantHp = 95.0;
+		public double sporelingHp = 16.0;
+		public double crystalGolemHp = 130.0;
+		public double stormHawkHp = 42.0;
 
-		// Natural biome spawn weights & bounded group sizes (provisional defaults; 0 disables spawning)
-		public int shadowWizardSpawnWeight = 4;
+		// Innate armor & toughness values for fair Minecraft 26.4.1 combat progression
+		public double shadowWizardArmor = 4.0;
+		public double emberWizardArmor = 6.0;
+		public double skeletonArmyArmor = 4.0;
+		public double boneDogArmor = 2.0;
+		public double boggartArmor = 4.0;
+		public double frogWarriorArmor = 4.0;
+		public double thornTreantArmor = 6.0;
+		public double crystalGolemToughness = 4.0;
+		public double stormHawkArmor = 4.0;
+
+		// Natural biome spawn weights scaled relative to vanilla Creeper=100 (0 disables spawning)
+		// Common: 35-45 | Intermediate: 24-28 | Dangerous: 10-14 | Rare Elite: 5-6
+		public int shadowWizardSpawnWeight = 12;
 		public int shadowWizardMinGroup = 1;
 		public int shadowWizardMaxGroup = 1;
-		public int emberWizardSpawnWeight = 6;
+		public int emberWizardSpawnWeight = 14;
 		public int emberWizardMinGroup = 1;
 		public int emberWizardMaxGroup = 2;
-		public int skeletonArmySpawnWeight = 8;
+		public int skeletonArmySpawnWeight = 42;
 		public int skeletonArmyMinGroup = 2;
 		public int skeletonArmyMaxGroup = 4;
-		public int boneDogSpawnWeight = 6;
+		public int boneDogSpawnWeight = 35;
 		public int boneDogMinGroup = 1;
 		public int boneDogMaxGroup = 2;
-		public int boggartSpawnWeight = 7;
+		public int boggartSpawnWeight = 24;
 		public int boggartMinGroup = 1;
 		public int boggartMaxGroup = 2;
-		public int frogWarriorSpawnWeight = 10;
+		public int frogWarriorSpawnWeight = 28;
 		public int frogWarriorMinGroup = 1;
 		public int frogWarriorMaxGroup = 2;
-		public int thornTreantSpawnWeight = 5;
+		public int thornTreantSpawnWeight = 10;
 		public int thornTreantMinGroup = 1;
 		public int thornTreantMaxGroup = 1;
-		public int sporelingSpawnWeight = 9;
+		public int sporelingSpawnWeight = 45;
 		public int sporelingMinGroup = 2;
 		public int sporelingMaxGroup = 3;
-		public int crystalGolemSpawnWeight = 4;
+		public int crystalGolemSpawnWeight = 5;
 		public int crystalGolemMinGroup = 1;
 		public int crystalGolemMaxGroup = 1;
 		public int stormHawkSpawnWeight = 6;
@@ -1172,69 +1184,87 @@ public final class MageArenaConfig {
 		public int stormHawkMaxGroup = 2;
 
 		// Shadow Wizard & Ember Wizard spellcasting / Blink retreat
-		public double wizardCastRange = 18.0;
-		public int wizardSpellCooldownTicks = 65;
-		public double wizardBlinkTriggerRange = 4.5;
-		public double wizardBlinkDistance = 8.0;
-		public int wizardBlinkCooldownTicks = 120;
+		public double wizardCastRange = 20.0;
+		public int wizardSpellCooldownTicks = 55;
+		public double wizardBlinkTriggerRange = 5.0;
+		public double wizardBlinkDistance = 8.5;
+		public int wizardBlinkCooldownTicks = 105;
 
 		// Skeleton Army pack/surround AI
-		public double skeletonPackRallyRange = 12.0;
+		public double skeletonPackRallyRange = 14.0;
 		public int skeletonPackMaxAllies = 4;
-		public double skeletonPackAttackDamage = 4.0;
+		public double skeletonPackAttackDamage = 5.0;
 
-		// Bone Dog circling & leap AI
-		public double boneDogSpeed = 0.36;
-		public double boneDogAttackDamage = 5.0;
+		// Bone Dog circling & ballistic leap AI
+		public double boneDogSpeed = 0.38;
+		public double boneDogAttackDamage = 6.5;
+		public int boneDogAttackCooldownTicks = 18;
 		public double boneDogCircleRange = 5.5;
-		public double boneDogLeapRange = 6.5;
-		public double boneDogLeapVelocity = 0.55;
-		public int boneDogLeapCooldownTicks = 55;
+		public double boneDogLeapRange = 8.5;
+		public double boneDogLeapVelocity = 1.05;
+		public double boneDogLeapMinLift = 0.42;
+		public double boneDogLeapMaxLift = 0.72;
+		public int boneDogLeapCooldownTicks = 48;
 
-		// Boggart mud ambush & burrow AI
-		public double boggartAttackDamage = 5.0;
-		public double boggartAmbushRange = 8.0;
-		public int boggartBurrowTicks = 50;
-		public int boggartSurfaceTicks = 80;
-		public int boggartBurrowCooldownTicks = 90;
+		// Boggart explicit multi-phase mud ambush & burrow AI
+		public double boggartAttackDamage = 6.5;
+		public int boggartAttackCooldownTicks = 20;
+		public double boggartAmbushRange = 9.0;
+		public int boggartTelegraphTicks = 12;
+		public int boggartSinkTicks = 14;
+		public int boggartBurrowTicks = 42;
+		public int boggartEmergeTicks = 12;
+		public int boggartSurfaceTicks = 70;
+		public int boggartBurrowCooldownTicks = 75;
 
-		// Frog Warrior tongue-lash AI
-		public double frogWarriorAttackDamage = 5.0;
-		public double frogWarriorTongueRange = 9.0;
-		public double frogWarriorPullStrength = 0.65;
-		public int frogWarriorTongueCooldownTicks = 60;
+		// Frog Warrior visible tongue-lash AI
+		public double frogWarriorAttackDamage = 7.0;
+		public int frogWarriorAttackCooldownTicks = 20;
+		public double frogWarriorTongueRange = 10.5;
+		public double frogWarriorTongueDamage = 4.0;
+		public double frogWarriorPullStrength = 0.78;
+		public int frogWarriorTongueDurationTicks = 14;
+		public int frogWarriorTongueCooldownTicks = 55;
 
 		// Thorn Treant root entangle & fire weakness
-		public double thornTreantAttackDamage = 8.0;
-		public double thornTreantSpeed = 0.19;
-		public double thornTreantRootRange = 8.0;
-		public int thornTreantRootSlowTicks = 70;
-		public int thornTreantRootCooldownTicks = 80;
-		public double thornTreantFireWeaknessMultiplier = 2.0;
+		public double thornTreantAttackDamage = 11.0;
+		public int thornTreantAttackCooldownTicks = 28;
+		public double thornTreantSpeed = 0.20;
+		public double thornTreantRootRange = 9.5;
+		public int thornTreantRootSlowTicks = 80;
+		public int thornTreantRootCooldownTicks = 75;
+		public double thornTreantFireWeaknessMultiplier = 2.2;
 
 		// Sporeling rush & single spore burst
-		public double sporelingSpeed = 0.34;
-		public double sporelingBurstRange = 2.4;
-		public double sporelingBurstRadius = 4.0;
-		public double sporelingBurstDamage = 3.0;
-		public int sporelingNauseaTicks = 100;
-		public int sporelingBlindTicks = 60;
+		public double sporelingSpeed = 0.35;
+		public double sporelingBurstRange = 2.6;
+		public double sporelingBurstRadius = 4.2;
+		public double sporelingBurstDamage = 5.0;
+		public int sporelingNauseaTicks = 110;
+		public int sporelingBlindTicks = 65;
 
-		// Crystal Golem armor & low-HP single shatter
-		public double crystalGolemAttackDamage = 10.0;
-		public double crystalGolemArmor = 10.0;
+		// Crystal Golem enormous brute armor & low-HP single shatter
+		public double crystalGolemAttackDamage = 14.0;
+		public int crystalGolemAttackCooldownTicks = 32;
+		public double crystalGolemAttackReach = 3.6;
+		public double crystalGolemArmor = 14.0;
 		public double crystalGolemShatterHpFraction = 0.35;
-		public double crystalGolemShatterRadius = 4.5;
-		public double crystalGolemShatterDamage = 7.0;
-		public int crystalGolemShatterShards = 4;
+		public double crystalGolemShatterRadius = 5.5;
+		public double crystalGolemShatterDamage = 10.0;
+		public int crystalGolemShatterShards = 6;
 
-		// Storm Hawk dive & wind push
-		public double stormHawkAttackDamage = 5.0;
-		public double stormHawkDiveSpeed = 0.62;
-		public double stormHawkDiveTriggerRange = 12.0;
-		public int stormHawkDiveCooldownTicks = 70;
-		public double stormHawkWindPushStrength = 0.65;
-		public double stormHawkMaxLaunchVelocity = 0.85;
+		// Storm Hawk genuine 3D flight, swoop dive & stronger bounded wind push
+		public double stormHawkAttackDamage = 8.5;
+		public int stormHawkAttackCooldownTicks = 22;
+		public double stormHawkFlyingSpeed = 0.42;
+		public double stormHawkCruiseAltitude = 5.5;
+		public double stormHawkOrbitRadius = 7.0;
+		public double stormHawkDiveSpeed = 0.85;
+		public double stormHawkDiveTriggerRange = 16.0;
+		public int stormHawkDiveCooldownTicks = 65;
+		public double stormHawkWindPushStrength = 1.15;
+		public double stormHawkWindVerticalLift = 0.52;
+		public double stormHawkMaxLaunchVelocity = 1.35;
 
 		// Swamp Frog hazard (vanilla minecraft:frog in swamp biomes only)
 		public boolean swampFrogHazardEnabled = true;

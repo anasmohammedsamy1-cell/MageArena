@@ -32,8 +32,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Crystal Golem (80 HP, spec 10): armored guardian that shatters into shards ONCE at low HP,
- * dealing bounded shard AoE damage and spawning amethyst shard drops.
+ * Crystal Golem (130 HP, 2.2x3.75m, Rare Elite threat, spec 10): enormous armored stone-and-amethyst
+ * brute that shatters into shards ONCE at low HP, hiding its shoulder/back/forearm crystals afterward.
  */
 public class CrystalGolemEntity extends Monster {
 	private static final EntityDataAccessor<Boolean> SHATTERED =
@@ -50,17 +50,18 @@ public class CrystalGolemEntity extends Monster {
 		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, cfg.crystalGolemHp)
 				.add(Attributes.MOVEMENT_SPEED, 0.21)
-				.add(Attributes.FOLLOW_RANGE, 20.0)
+				.add(Attributes.FOLLOW_RANGE, 24.0)
 				.add(Attributes.ATTACK_DAMAGE, cfg.crystalGolemAttackDamage)
 				.add(Attributes.ARMOR, cfg.crystalGolemArmor)
-				.add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
+				.add(Attributes.ARMOR_TOUGHNESS, cfg.crystalGolemToughness)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.95);
 	}
 
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(1, new FloatGoal(this));
 		this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.8));
-		this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 12.0F));
+		this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 16.0F));
 		this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -116,9 +117,11 @@ public class CrystalGolemEntity extends Monster {
 		}
 		MageArenaConfig.Mobs cfg = ConfigManager.get().mobs;
 		this.getLookControl().setLookAt(target, 20.0F, 20.0F);
-		if (this.distanceTo(target) <= 2.6 && this.attackCooldownTicks <= 0) {
+		if (this.distanceTo(target) <= cfg.crystalGolemAttackReach && this.attackCooldownTicks <= 0) {
 			target.hurtServer(sl, sl.damageSources().mobAttack(this), (float) cfg.crystalGolemAttackDamage);
-			this.attackCooldownTicks = 28;
+			this.attackCooldownTicks = cfg.crystalGolemAttackCooldownTicks;
+			sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+					SoundEvents.STONE_HIT, SoundSource.HOSTILE, 1.1F, 0.55F);
 			return;
 		}
 		this.getNavigation().moveTo(target, 1.0);
@@ -143,17 +146,21 @@ public class CrystalGolemEntity extends Monster {
 				entity.hurtServer(sl, sl.damageSources().mobAttack(this), (float) cfg.crystalGolemShatterDamage);
 			}
 		}
-		int shards = Math.max(0, Math.min(8, cfg.crystalGolemShatterShards));
+		int shards = Math.max(0, Math.min(12, cfg.crystalGolemShatterShards));
 		for (int i = 0; i < shards; i++) {
 			double angle = (2.0 * Math.PI * i) / Math.max(1, shards);
-			ItemEntity drop = new ItemEntity(sl, this.getX(), this.getY() + 0.8, this.getZ(),
+			ItemEntity drop = new ItemEntity(sl, this.getX(), this.getY() + 2.0, this.getZ(),
 					new ItemStack(Items.AMETHYST_SHARD, 1));
-			drop.setDeltaMovement(Math.cos(angle) * 0.28, 0.28, Math.sin(angle) * 0.28);
+			drop.setDeltaMovement(Math.cos(angle) * 0.34, 0.35, Math.sin(angle) * 0.34);
 			sl.addFreshEntity(drop);
 		}
-		sl.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 1.0, this.getZ(), 22, 1.0, 0.8, 1.0, 0.2);
+		sl.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 2.0, this.getZ(), 40, 1.6, 1.4, 1.6, 0.25);
+		sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 2.2, this.getZ(), 28, 1.5, 1.2, 1.5, 0.18);
+		sl.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.8, this.getZ(), 2, 0.6, 0.6, 0.6, 0.0);
 		sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-				SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.0F, 1.3F);
+				SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.4F, 1.15F);
+		sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+				SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.85F, 1.35F);
 		return true;
 	}
 }

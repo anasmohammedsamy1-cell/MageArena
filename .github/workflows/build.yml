@@ -117,7 +117,19 @@ jobs:
             echo "ERROR: API compile classpath inspection returned invalid classpath: '$CP'" >&2
             exit 1
           fi
-          for CLASS in net.minecraft.world.item.trading.MerchantOffer net.minecraft.world.item.trading.Merchant net.minecraft.world.inventory.MerchantMenu net.minecraft.world.entity.npc.villager.VillagerProfession; do
+          for CLASS in \
+            net.minecraft.world.item.trading.MerchantOffer \
+            net.minecraft.world.item.trading.Merchant \
+            net.minecraft.world.inventory.MerchantMenu \
+            net.minecraft.world.entity.npc.villager.VillagerProfession \
+            net.minecraft.world.entity.ai.control.FlyingMoveControl \
+            net.minecraft.world.entity.ai.navigation.FlyingPathNavigation \
+            net.minecraft.world.entity.ai.attributes.Attributes \
+            net.minecraft.world.entity.EntitySpawnReason \
+            net.minecraft.world.level.block.DispenserBlock \
+            net.minecraft.core.dispenser.DefaultDispenseItemBehavior \
+            net.minecraft.world.level.gameevent.GameEvent \
+            net.minecraft.world.item.context.UseOnContext; do
             echo "=== $CLASS ==="
             javap -classpath "$CP" "$CLASS"
           done
@@ -824,6 +836,7 @@ jobs:
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_spell_pages_8x.png delivery-out/contact_sheet_spell_pages_8x.png 2>/dev/null || true
+          cp docs/previews/s15-mob-comparison.png delivery-out/s15-mob-comparison.png 2>/dev/null || true
           cp src/main/resources/assets/mage_arena/voice/keywords.tsv delivery-out/keywords.tsv 2>/dev/null || true
 
       - name: Upload Universal jar (Windows x64, Linux x64, macOS Intel + ARM)

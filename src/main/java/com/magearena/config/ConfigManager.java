@@ -1114,6 +1114,25 @@ public final class ConfigManager {
 		TUNABLES.register("mobs.stormHawkHp", "Storm Hawk max HP (spec 10)",
 				defaults.mobs.stormHawkHp, () -> get().mobs.stormHawkHp);
 
+		TUNABLES.register("mobs.shadowWizardArmor", "Shadow Wizard innate armor",
+				defaults.mobs.shadowWizardArmor, () -> get().mobs.shadowWizardArmor);
+		TUNABLES.register("mobs.emberWizardArmor", "Ember Wizard innate armor",
+				defaults.mobs.emberWizardArmor, () -> get().mobs.emberWizardArmor);
+		TUNABLES.register("mobs.skeletonArmyArmor", "Skeleton Army innate armor",
+				defaults.mobs.skeletonArmyArmor, () -> get().mobs.skeletonArmyArmor);
+		TUNABLES.register("mobs.boneDogArmor", "Bone Dog innate armor",
+				defaults.mobs.boneDogArmor, () -> get().mobs.boneDogArmor);
+		TUNABLES.register("mobs.boggartArmor", "Boggart innate armor",
+				defaults.mobs.boggartArmor, () -> get().mobs.boggartArmor);
+		TUNABLES.register("mobs.frogWarriorArmor", "Frog Warrior innate armor",
+				defaults.mobs.frogWarriorArmor, () -> get().mobs.frogWarriorArmor);
+		TUNABLES.register("mobs.thornTreantArmor", "Thorn Treant innate armor",
+				defaults.mobs.thornTreantArmor, () -> get().mobs.thornTreantArmor);
+		TUNABLES.register("mobs.crystalGolemToughness", "Crystal Golem innate armor toughness",
+				defaults.mobs.crystalGolemToughness, () -> get().mobs.crystalGolemToughness);
+		TUNABLES.register("mobs.stormHawkArmor", "Storm Hawk innate armor",
+				defaults.mobs.stormHawkArmor, () -> get().mobs.stormHawkArmor);
+
 		TUNABLES.register("mobs.shadowWizardSpawnWeight", "Shadow Wizard natural spawn weight",
 				defaults.mobs.shadowWizardSpawnWeight, () -> get().mobs.shadowWizardSpawnWeight);
 		TUNABLES.register("mobs.shadowWizardMinGroup", "Shadow Wizard min spawn group",
@@ -1195,34 +1214,56 @@ public final class ConfigManager {
 				defaults.mobs.boneDogSpeed, () -> get().mobs.boneDogSpeed);
 		TUNABLES.register("mobs.boneDogAttackDamage", "Bone Dog attack damage",
 				defaults.mobs.boneDogAttackDamage, () -> get().mobs.boneDogAttackDamage);
+		TUNABLES.register("mobs.boneDogAttackCooldownTicks", "Bone Dog melee cooldown (ticks)",
+				defaults.mobs.boneDogAttackCooldownTicks, () -> get().mobs.boneDogAttackCooldownTicks);
 		TUNABLES.register("mobs.boneDogCircleRange", "Bone Dog circling preferred distance",
 				defaults.mobs.boneDogCircleRange, () -> get().mobs.boneDogCircleRange);
 		TUNABLES.register("mobs.boneDogLeapRange", "Bone Dog leap trigger range",
 				defaults.mobs.boneDogLeapRange, () -> get().mobs.boneDogLeapRange);
-		TUNABLES.register("mobs.boneDogLeapVelocity", "Bone Dog leap impulse",
+		TUNABLES.register("mobs.boneDogLeapVelocity", "Bone Dog ballistic leap max speed",
 				defaults.mobs.boneDogLeapVelocity, () -> get().mobs.boneDogLeapVelocity);
+		TUNABLES.register("mobs.boneDogLeapMinLift", "Bone Dog ballistic leap min vertical lift",
+				defaults.mobs.boneDogLeapMinLift, () -> get().mobs.boneDogLeapMinLift);
+		TUNABLES.register("mobs.boneDogLeapMaxLift", "Bone Dog ballistic leap max vertical lift",
+				defaults.mobs.boneDogLeapMaxLift, () -> get().mobs.boneDogLeapMaxLift);
 		TUNABLES.register("mobs.boneDogLeapCooldownTicks", "Bone Dog leap cooldown (ticks)",
 				defaults.mobs.boneDogLeapCooldownTicks, () -> get().mobs.boneDogLeapCooldownTicks);
 		TUNABLES.register("mobs.boggartAttackDamage", "Boggart attack damage",
 				defaults.mobs.boggartAttackDamage, () -> get().mobs.boggartAttackDamage);
+		TUNABLES.register("mobs.boggartAttackCooldownTicks", "Boggart melee cooldown (ticks)",
+				defaults.mobs.boggartAttackCooldownTicks, () -> get().mobs.boggartAttackCooldownTicks);
 		TUNABLES.register("mobs.boggartAmbushRange", "Boggart emergence trigger distance",
 				defaults.mobs.boggartAmbushRange, () -> get().mobs.boggartAmbushRange);
+		TUNABLES.register("mobs.boggartTelegraphTicks", "Boggart burrow telegraph duration (ticks)",
+				defaults.mobs.boggartTelegraphTicks, () -> get().mobs.boggartTelegraphTicks);
+		TUNABLES.register("mobs.boggartSinkTicks", "Boggart sink-into-mud animation duration (ticks)",
+				defaults.mobs.boggartSinkTicks, () -> get().mobs.boggartSinkTicks);
 		TUNABLES.register("mobs.boggartBurrowTicks", "Boggart burrowed duration (ticks)",
 				defaults.mobs.boggartBurrowTicks, () -> get().mobs.boggartBurrowTicks);
+		TUNABLES.register("mobs.boggartEmergeTicks", "Boggart emerge animation duration (ticks)",
+				defaults.mobs.boggartEmergeTicks, () -> get().mobs.boggartEmergeTicks);
 		TUNABLES.register("mobs.boggartSurfaceTicks", "Boggart surfaced combat duration (ticks)",
 				defaults.mobs.boggartSurfaceTicks, () -> get().mobs.boggartSurfaceTicks);
 		TUNABLES.register("mobs.boggartBurrowCooldownTicks", "Boggart burrow cooldown (ticks)",
 				defaults.mobs.boggartBurrowCooldownTicks, () -> get().mobs.boggartBurrowCooldownTicks);
 		TUNABLES.register("mobs.frogWarriorAttackDamage", "Frog Warrior melee damage",
 				defaults.mobs.frogWarriorAttackDamage, () -> get().mobs.frogWarriorAttackDamage);
+		TUNABLES.register("mobs.frogWarriorAttackCooldownTicks", "Frog Warrior melee cooldown (ticks)",
+				defaults.mobs.frogWarriorAttackCooldownTicks, () -> get().mobs.frogWarriorAttackCooldownTicks);
 		TUNABLES.register("mobs.frogWarriorTongueRange", "Frog Warrior tongue-lash range",
 				defaults.mobs.frogWarriorTongueRange, () -> get().mobs.frogWarriorTongueRange);
+		TUNABLES.register("mobs.frogWarriorTongueDamage", "Frog Warrior tongue-lash damage",
+				defaults.mobs.frogWarriorTongueDamage, () -> get().mobs.frogWarriorTongueDamage);
 		TUNABLES.register("mobs.frogWarriorPullStrength", "Frog Warrior tongue-lash pull velocity",
 				defaults.mobs.frogWarriorPullStrength, () -> get().mobs.frogWarriorPullStrength);
+		TUNABLES.register("mobs.frogWarriorTongueDurationTicks", "Frog Warrior tongue animation duration (ticks)",
+				defaults.mobs.frogWarriorTongueDurationTicks, () -> get().mobs.frogWarriorTongueDurationTicks);
 		TUNABLES.register("mobs.frogWarriorTongueCooldownTicks", "Frog Warrior tongue-lash cooldown (ticks)",
 				defaults.mobs.frogWarriorTongueCooldownTicks, () -> get().mobs.frogWarriorTongueCooldownTicks);
 		TUNABLES.register("mobs.thornTreantAttackDamage", "Thorn Treant melee damage",
 				defaults.mobs.thornTreantAttackDamage, () -> get().mobs.thornTreantAttackDamage);
+		TUNABLES.register("mobs.thornTreantAttackCooldownTicks", "Thorn Treant melee cooldown (ticks)",
+				defaults.mobs.thornTreantAttackCooldownTicks, () -> get().mobs.thornTreantAttackCooldownTicks);
 		TUNABLES.register("mobs.thornTreantSpeed", "Thorn Treant movement speed",
 				defaults.mobs.thornTreantSpeed, () -> get().mobs.thornTreantSpeed);
 		TUNABLES.register("mobs.thornTreantRootRange", "Thorn Treant root-entangle range",
@@ -1247,6 +1288,10 @@ public final class ConfigManager {
 				defaults.mobs.sporelingBlindTicks, () -> get().mobs.sporelingBlindTicks);
 		TUNABLES.register("mobs.crystalGolemAttackDamage", "Crystal Golem melee damage",
 				defaults.mobs.crystalGolemAttackDamage, () -> get().mobs.crystalGolemAttackDamage);
+		TUNABLES.register("mobs.crystalGolemAttackCooldownTicks", "Crystal Golem melee cooldown (ticks)",
+				defaults.mobs.crystalGolemAttackCooldownTicks, () -> get().mobs.crystalGolemAttackCooldownTicks);
+		TUNABLES.register("mobs.crystalGolemAttackReach", "Crystal Golem melee reach",
+				defaults.mobs.crystalGolemAttackReach, () -> get().mobs.crystalGolemAttackReach);
 		TUNABLES.register("mobs.crystalGolemArmor", "Crystal Golem innate armor",
 				defaults.mobs.crystalGolemArmor, () -> get().mobs.crystalGolemArmor);
 		TUNABLES.register("mobs.crystalGolemShatterHpFraction", "Crystal Golem low-HP shatter threshold fraction",
@@ -1259,14 +1304,24 @@ public final class ConfigManager {
 				defaults.mobs.crystalGolemShatterShards, () -> get().mobs.crystalGolemShatterShards);
 		TUNABLES.register("mobs.stormHawkAttackDamage", "Storm Hawk dive/melee damage",
 				defaults.mobs.stormHawkAttackDamage, () -> get().mobs.stormHawkAttackDamage);
+		TUNABLES.register("mobs.stormHawkAttackCooldownTicks", "Storm Hawk dive attack cooldown (ticks)",
+				defaults.mobs.stormHawkAttackCooldownTicks, () -> get().mobs.stormHawkAttackCooldownTicks);
+		TUNABLES.register("mobs.stormHawkFlyingSpeed", "Storm Hawk flying cruising speed",
+				defaults.mobs.stormHawkFlyingSpeed, () -> get().mobs.stormHawkFlyingSpeed);
+		TUNABLES.register("mobs.stormHawkCruiseAltitude", "Storm Hawk preferred flying altitude above ground",
+				defaults.mobs.stormHawkCruiseAltitude, () -> get().mobs.stormHawkCruiseAltitude);
+		TUNABLES.register("mobs.stormHawkOrbitRadius", "Storm Hawk aerial circling radius",
+				defaults.mobs.stormHawkOrbitRadius, () -> get().mobs.stormHawkOrbitRadius);
 		TUNABLES.register("mobs.stormHawkDiveSpeed", "Storm Hawk dive speed",
 				defaults.mobs.stormHawkDiveSpeed, () -> get().mobs.stormHawkDiveSpeed);
 		TUNABLES.register("mobs.stormHawkDiveTriggerRange", "Storm Hawk dive trigger distance",
 				defaults.mobs.stormHawkDiveTriggerRange, () -> get().mobs.stormHawkDiveTriggerRange);
 		TUNABLES.register("mobs.stormHawkDiveCooldownTicks", "Storm Hawk dive cooldown (ticks)",
 				defaults.mobs.stormHawkDiveCooldownTicks, () -> get().mobs.stormHawkDiveCooldownTicks);
-		TUNABLES.register("mobs.stormHawkWindPushStrength", "Storm Hawk wind push strength",
+		TUNABLES.register("mobs.stormHawkWindPushStrength", "Storm Hawk wind push horizontal strength",
 				defaults.mobs.stormHawkWindPushStrength, () -> get().mobs.stormHawkWindPushStrength);
+		TUNABLES.register("mobs.stormHawkWindVerticalLift", "Storm Hawk wind push vertical lift",
+				defaults.mobs.stormHawkWindVerticalLift, () -> get().mobs.stormHawkWindVerticalLift);
 		TUNABLES.register("mobs.stormHawkMaxLaunchVelocity", "Storm Hawk max entity push velocity cap",
 				defaults.mobs.stormHawkMaxLaunchVelocity, () -> get().mobs.stormHawkMaxLaunchVelocity);
 		TUNABLES.register("mobs.swampFrogHazardEnabled", "Enable swamp-only vanilla Frog hazard behavior",

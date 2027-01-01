@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * Thorn Treant (60 HP, spec 10): slow forest guardian that entangles targets with roots (Slowness)
+ * Thorn Treant (95 HP, armor 6, spec 10): slow forest guardian that entangles targets with roots (Slowness)
  * and takes amplified damage from fire server-side (including mage_arena:magic_fire via #minecraft:is_fire).
  */
 public class ThornTreantEntity extends Monster {
@@ -40,10 +40,11 @@ public class ThornTreantEntity extends Monster {
 		MageArenaConfig.Mobs cfg = ConfigManager.get().mobs;
 		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, cfg.thornTreantHp)
+				.add(Attributes.ARMOR, cfg.thornTreantArmor)
 				.add(Attributes.MOVEMENT_SPEED, cfg.thornTreantSpeed)
 				.add(Attributes.FOLLOW_RANGE, 22.0)
 				.add(Attributes.ATTACK_DAMAGE, cfg.thornTreantAttackDamage)
-				.add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
 	}
 
 	@Override
@@ -84,9 +85,9 @@ public class ThornTreantEntity extends Monster {
 		double dist = this.distanceTo(target);
 		this.getLookControl().setLookAt(target, 20.0F, 20.0F);
 
-		if (dist <= 2.6 && this.attackCooldownTicks <= 0) {
+		if (dist <= 2.9 && this.attackCooldownTicks <= 0) {
 			target.hurtServer(sl, sl.damageSources().mobAttack(this), (float) cfg.thornTreantAttackDamage);
-			this.attackCooldownTicks = 28;
+			this.attackCooldownTicks = cfg.thornTreantAttackCooldownTicks;
 			return;
 		}
 		if (this.rootCooldownTicks <= 0 && dist <= cfg.thornTreantRootRange && this.hasLineOfSight(target)) {

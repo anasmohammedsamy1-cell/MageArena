@@ -15,7 +15,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 /**
- * Skeleton Army variant (20 HP, spec 10): coordinates nearby Skeleton Army allies into bounded
+ * Skeleton Army variant (24 HP, armor 4, spec 10): coordinates nearby Skeleton Army allies into bounded
  * pack/surround engagements without recursive spawning.
  */
 public class SkeletonArmyEntity extends Skeleton {
@@ -29,6 +29,8 @@ public class SkeletonArmyEntity extends Skeleton {
 		MageArenaConfig.Mobs cfg = ConfigManager.get().mobs;
 		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, cfg.skeletonArmyHp)
+				.add(Attributes.ARMOR, cfg.skeletonArmyArmor)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.15)
 				.add(Attributes.MOVEMENT_SPEED, 0.28)
 				.add(Attributes.FOLLOW_RANGE, 24.0)
 				.add(Attributes.ATTACK_DAMAGE, cfg.skeletonPackAttackDamage);

@@ -1537,5 +1537,23 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
 - **Fix applied:** all 11 files (`src/main/java/com/magearena/world/build/*.java` + `src/test/java/com/magearena/world/build/ProceduralBuilderTest.java`) were re-written via `write_to_file` byte-for-byte identical to `cc47075d8ec13855b1f9069ff0d118bf410a11de` so the next commit/push includes all 11 files. `.github/workflows/build.yml` was left intact.
 - **Remaining limit:** this container has no `.git` / `gh` / GitHub token / JDK 25 / Gradle, so I cannot push directly, verify the post-push remote `main` tree, or mark CI green. After pushing these 11 newly tracked files (+ `CONTEXT.md`) to `main`, verify remote `main` lists all 11 files and wait for `.github/workflows/build.yml` to go green.
 
-
-
+### S15 Post-Playtest Feedback & Rework Pass (2026-12-31, NOT YET ACCEPTED)
+- **Baseline:** remote `main` `2b13a0c12ce9e1755944e28524edf8b32aec8eb7` (Run `#227` `53088585709`, `18/18` green; Visual rig S03b Run `#94` `53088585731` green). All 11 `com.magearena.world.build` files intact.
+- **Visual redesign (`tools/art/generate_s15_mobs.py`, `S15MobModels.java`, `S15MobRenderState.java`, `S15MobsClient.java`):**
+  - Rebuilt all 10 mob textures as `128×128` RGBA pixel-art atlases with directional shading, ambient occlusion, and material patterns (**zero UV overlaps** verified by generator) + 10 matching `16×16` spawn eggs + exact-scale silhouette comparison sheet `docs/previews/s15-mob-comparison.png`.
+  - Redesigned all 10 3D models & hitboxes (`S15Mobs.java`): Sporeling `0.62×0.85`, Bone Dog `0.75×0.90`, Storm Hawk `1.10×0.90` (`2.85m` wingspan), Boggart `0.85×1.15`, Frog Warrior `0.90×1.45` (mouth-attached articulated telescoping coral-pink tongue with zero UV stretching), Skeleton Army `0.65×1.99`, Shadow Wizard `0.65×2.15`, Ember Wizard `0.70×2.20` (distinct horned crown, split cinder coat, brazier halberd), Thorn Treant `1.35×3.25`, Crystal Golem `2.20×3.75` (angled outward crystal clusters hidden on shatter).
+- **Combat threat tiers & spawn weights (`MageArenaConfig.Mobs`, `ConfigValidator`, `ConfigManager.TUNABLES`, `MobBehaviorMath`):**
+  - Common: Sporeling (`16 HP`, w=`45`), Skeleton Army (`24 HP`, armor `4`, w=`42`), Bone Dog (`32 HP`, armor `2`, w=`35`).
+  - Intermediate: Boggart (`38 HP`, armor `4`, w=`24`), Frog Warrior (`44 HP`, armor `4`, w=`28`).
+  - Dangerous: Shadow Wizard (`52 HP`, armor `4`, w=`12`), Ember Wizard (`72 HP`, armor `6`, w=`14`), Thorn Treant (`95 HP`, armor `6`, `2.2×` fire weakness, w=`10`).
+  - Rare Elite: Storm Hawk (`42 HP`, armor `4`, w=`6`), Crystal Golem (`130 HP`, armor `14`, toughness `4`, reach `3.6`, shatter `r=5.5`, `10` dmg, `6` shards, w=`5`).
+  - Note: vanilla Deep Dark disables normal hostile spawns (only Warden spawns via shriekers); Crystal Golem spawns naturally in Dripstone Caves and Lush Caves.
+- **Behavior fixes:**
+  - `BoneDogEntity`: ballistic arc leap solver (`ballisticLeapVelocity`), stops navigation while airborne, locks out airborne re-jumps.
+  - `BoggartEntity`: explicit synced 5-phase state machine (`SURFACED→TELEGRAPHING→SINKING→BURROWED→EMERGING→SURFACED`), first-encounter ambush, particles/sounds, zero block edits, no non-surfaced melee, `0.5×` buried damage reduction, persisted via `ValueOutput`/`ValueInput`.
+  - `FrogWarriorEntity`: synced fixed-point `INT` tongue timers/duration/pitch mrad driving animated mouth-attached tongue in lockstep with pull & damage.
+  - `StormHawkEntity`: genuine 3D flying predator (`FlyingMoveControl(this, 24, true)`, `FlyingPathNavigation(this, level)`, `setNoGravity(true)`, `Attributes.FLYING_SPEED`, removed ground stroll goal), altitude patrol, ceiling check, orbit, dive + climb recovery, stronger bounded wind-charge push (`1.15` horiz, `0.52` lift, cap `1.35`).
+  - `MageSpawnEggItem` + `S15Mobs`: vanilla-equivalent pipeline (`useOn` + fluid `use` via `ClipContext.Fluid.SOURCE_ONLY`, world-border + `noCollision`, `finalizeSpawn` with `EntitySpawnReason.SPAWN_ITEM_USE`/`DISPENSER`, `GameEvent.ENTITY_PLACE`, `Stats.ITEM_USED`, `DispenserBlock.registerBehavior` for all 10 eggs, Survival-only consume / Creative reuse).
+- **Deferred decision (S17–S22):** Restricting dungeon-exclusive mobs strictly to custom dungeon `spawn_overrides` is **explicitly deferred to S17–S22**; continuous biome spawning remains active throughout S15.
+- **MC 26.4.1 APIs added to `build.yml` `javap` probe (pending CI confirmation):** `FlyingMoveControl`, `FlyingPathNavigation`, `Attributes`, `EntitySpawnReason`, `DispenserBlock`, `DefaultDispenseItemBehavior`, `GameEvent`, `UseOnContext`.
+- **Honest verification limits:** container has no `.git`, no `gh`/token, no JDK 25, no Gradle, and binary PNGs written by `python3 tools/art/generate_s15_mobs.py` may need to be regenerated or explicitly committed before pushing to GitHub Actions. **S15 remains NOT accepted until CI is green and the human completes manual playtesting.**

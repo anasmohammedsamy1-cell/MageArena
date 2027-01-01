@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType;
 import net.minecraft.core.Registry;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -19,8 +21,10 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.function.BiFunction;
@@ -44,25 +48,25 @@ public final class S15Mobs {
 	public static final Identifier STORM_HAWK_ID = id("storm_hawk");
 
 	public static final EntityType<ShadowWizardEntity> SHADOW_WIZARD = buildMob(
-			SHADOW_WIZARD_ID, ShadowWizardEntity::new, ShadowWizardEntity::attributes, 0.6F, 1.95F);
+			SHADOW_WIZARD_ID, ShadowWizardEntity::new, ShadowWizardEntity::attributes, 0.65F, 2.15F);
 	public static final EntityType<EmberWizardEntity> EMBER_WIZARD = buildMob(
-			EMBER_WIZARD_ID, EmberWizardEntity::new, EmberWizardEntity::attributes, 0.6F, 1.95F);
+			EMBER_WIZARD_ID, EmberWizardEntity::new, EmberWizardEntity::attributes, 0.70F, 2.20F);
 	public static final EntityType<SkeletonArmyEntity> SKELETON_ARMY = buildMob(
-			SKELETON_ARMY_ID, SkeletonArmyEntity::new, SkeletonArmyEntity::attributes, 0.6F, 1.99F);
+			SKELETON_ARMY_ID, SkeletonArmyEntity::new, SkeletonArmyEntity::attributes, 0.65F, 1.99F);
 	public static final EntityType<BoneDogEntity> BONE_DOG = buildMob(
-			BONE_DOG_ID, BoneDogEntity::new, BoneDogEntity::attributes, 0.7F, 0.9F);
+			BONE_DOG_ID, BoneDogEntity::new, BoneDogEntity::attributes, 0.75F, 0.90F);
 	public static final EntityType<BoggartEntity> BOGGART = buildMob(
-			BOGGART_ID, BoggartEntity::new, BoggartEntity::attributes, 0.75F, 1.2F);
+			BOGGART_ID, BoggartEntity::new, BoggartEntity::attributes, 0.85F, 1.15F);
 	public static final EntityType<FrogWarriorEntity> FROG_WARRIOR = buildMob(
-			FROG_WARRIOR_ID, FrogWarriorEntity::new, FrogWarriorEntity::attributes, 0.85F, 1.4F);
+			FROG_WARRIOR_ID, FrogWarriorEntity::new, FrogWarriorEntity::attributes, 0.90F, 1.45F);
 	public static final EntityType<ThornTreantEntity> THORN_TREANT = buildMob(
-			THORN_TREANT_ID, ThornTreantEntity::new, ThornTreantEntity::attributes, 1.15F, 2.6F);
+			THORN_TREANT_ID, ThornTreantEntity::new, ThornTreantEntity::attributes, 1.35F, 3.25F);
 	public static final EntityType<SporelingEntity> SPORELING = buildMob(
-			SPORELING_ID, SporelingEntity::new, SporelingEntity::attributes, 0.6F, 0.9F);
+			SPORELING_ID, SporelingEntity::new, SporelingEntity::attributes, 0.62F, 0.85F);
 	public static final EntityType<CrystalGolemEntity> CRYSTAL_GOLEM = buildMob(
-			CRYSTAL_GOLEM_ID, CrystalGolemEntity::new, CrystalGolemEntity::attributes, 1.25F, 2.7F);
+			CRYSTAL_GOLEM_ID, CrystalGolemEntity::new, CrystalGolemEntity::attributes, 2.20F, 3.75F);
 	public static final EntityType<StormHawkEntity> STORM_HAWK = buildMob(
-			STORM_HAWK_ID, StormHawkEntity::new, StormHawkEntity::attributes, 0.85F, 0.85F);
+			STORM_HAWK_ID, StormHawkEntity::new, StormHawkEntity::attributes, 1.10F, 0.90F);
 
 	// Spawn eggs
 	public static final Item SHADOW_WIZARD_SPAWN_EGG = egg("shadow_wizard_spawn_egg", () -> SHADOW_WIZARD, ShadowWizardEntity::new);
@@ -132,7 +136,29 @@ public final class S15Mobs {
 		Registry.register(BuiltInRegistries.ITEM, id("crystal_golem_spawn_egg"), CRYSTAL_GOLEM_SPAWN_EGG);
 		Registry.register(BuiltInRegistries.ITEM, id("storm_hawk_spawn_egg"), STORM_HAWK_SPAWN_EGG);
 
+		registerEggDispenser(SHADOW_WIZARD_SPAWN_EGG);
+		registerEggDispenser(EMBER_WIZARD_SPAWN_EGG);
+		registerEggDispenser(SKELETON_ARMY_SPAWN_EGG);
+		registerEggDispenser(BONE_DOG_SPAWN_EGG);
+		registerEggDispenser(BOGGART_SPAWN_EGG);
+		registerEggDispenser(FROG_WARRIOR_SPAWN_EGG);
+		registerEggDispenser(THORN_TREANT_SPAWN_EGG);
+		registerEggDispenser(SPORELING_SPAWN_EGG);
+		registerEggDispenser(CRYSTAL_GOLEM_SPAWN_EGG);
+		registerEggDispenser(STORM_HAWK_SPAWN_EGG);
+
 		registerNaturalSpawns();
+	}
+
+	private static void registerEggDispenser(Item item) {
+		if (item instanceof MageSpawnEggItem<?> egg) {
+			DispenserBlock.registerBehavior(egg, new DefaultDispenseItemBehavior() {
+				@Override
+				protected ItemStack execute(BlockSource source, ItemStack stack) {
+					return egg.spawnFromDispenser(source, stack);
+				}
+			});
+		}
 	}
 
 	private static void registerNaturalSpawns() {
