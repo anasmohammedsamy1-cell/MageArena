@@ -22,25 +22,13 @@ jobs:
             p.tasks.register("printCp") { doLast { println cp.asPath } } } }
           G
           CP="$(gradle -q -I /tmp/cp.gradle printCp --no-daemon | tail -n 1)"
-          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
-            echo "### $j"; jar tf "$j" | grep -E 'core/dispenser/|SpawnEggItem'
-          done
-          for c in net.minecraft.world.level.block.DispenserBlock \
-                   net.minecraft.core.dispenser.DispenseItemBehavior \
-                   net.minecraft.world.item.SpawnEggItem; do
-            echo "### $c"; javap -p -classpath "$CP" "$c" || true
-          done
-          echo "### dispenser package"
-          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
-            for c in $(jar tf "$j" | grep -E '^net/minecraft/core/dispenser/.*(Default|Dispense|SpawnEgg).*\.class$' | sed 's/\.class$//;s#/#.#g'); do
-              echo "### $c"; javap -p -classpath "$CP" "$c"
-            done
-          done
-          echo "### vanilla registration"
-          javap -c -p -classpath "$CP" net.minecraft.core.dispenser.DispenseItemBehavior | grep -n -B3 -A12 -i 'spawnegg' | head -150 || true
-          echo "### SpawnEgg dispense bytecode"
-          for j in $(echo "$CP" | tr ':' '\n' | grep -i minecraft); do
-            for c in $(jar tf "$j" | grep -iE '^net/minecraft/core/dispenser/.*spawnegg.*\.class$' | sed 's/\.class$//;s#/#.#g'); do
-              javap -c -p -classpath "$CP" "$c"
-            done
-          done
+          J="$(echo "$CP" | tr ':' '\n' | grep -i minecraft-common | head -1)"
+          echo "### DATA"; jar tf "$J" | grep -iE 'dispens' | grep -vE '\.class$'
+          mkdir -p /tmp/x && cd /tmp/x
+          for f in $(jar tf "$J" | grep -iE '^data/.*dispens.*(default|spawn_egg).*\.json$'); do jar xf "$J" "$f"; echo "### $f"; cat "$f"; echo; done
+          for c in net.minecraft.core.dispenser.DispenseBehavior 'net.minecraft.core.dispenser.DispenseBehavior$DispenseResult' 'net.minecraft.core.dispenser.DispenseBehavior$DispenseResult$Success' 'net.minecraft.core.dispenser.DispenseBehavior$DispenseResult$Failure' net.minecraft.core.dispenser.SpawnMobDispenseBehavior net.minecraft.core.dispenser.BlockSource; do echo "### $c"; javap -c -p -classpath "$CP" "$c"; done
+          echo "### getDispenseMethods"; javap -c -p -classpath "$CP" net.minecraft.world.level.block.DispenserBlock | grep -A60 -E '(void dispenseFrom|> getDispenseMethods)\(.*;$' | head -200
+          echo "### component"; javap -p -classpath "$CP" net.minecraft.core.component.DataComponents | grep -i dispens
+          echo "### props"; javap -p -classpath "$CP" 'net.minecraft.world.item.Item$Properties' | grep -iE 'dispens|spawnEgg|delayed|component'
+          echo "### Items"; javap -c -p -classpath "$CP" net.minecraft.world.item.Items | grep -B6 -A6 -E 'SPAWN_EGG|lambda\$registerSpawnEgg' | grep -iE 'dispens|spawnegg|Properties' | sort | uniq -c | head -40
+          echo "### refs"; for c in $(jar tf "$J" | grep '\.class$' | grep -E 'world/item|core/dispenser' | sed 's/\.class$//;s#/#.#g'); do javap -c -p -classpath "$CP" "$c" 2>/dev/null | grep -q 'DispenseBehaviorIds\.' && echo "$c"; done
