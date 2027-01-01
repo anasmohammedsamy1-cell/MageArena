@@ -74,15 +74,15 @@ public class MageSpawnEggItem<T extends Mob> extends Item {
 		return mob;
 	}
 
-	/** Dispenser activation helper registered via {@link DispenserBlock#registerBehavior}. */
-	public ItemStack spawnFromDispenser(BlockSource source, ItemStack stack) {
+	/** Used by {@link MageSpawnEggDispenseBehavior}. Consumes one egg only when the mob really spawned. */
+	public boolean spawnFromDispenser(BlockSource source, ItemStack stack) {
 		Direction direction = source.state().getValue(DispenserBlock.FACING);
 		BlockPos spawnPos = source.pos().relative(direction);
 		T spawned = spawnEntity(source.level(), null, spawnPos, EntitySpawnReason.DISPENSER, false);
 		if (spawned != null) {
 			stack.shrink(1);
 		}
-		return stack;
+		return spawned != null;
 	}
 
 	@Override

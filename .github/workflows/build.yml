@@ -127,7 +127,13 @@ jobs:
             net.minecraft.world.entity.ai.attributes.Attributes \
             net.minecraft.world.entity.EntitySpawnReason \
             net.minecraft.world.level.block.DispenserBlock \
-            net.minecraft.core.dispenser.DefaultDispenseItemBehavior \
+            net.minecraft.core.dispenser.DispenseBehavior \
+            'net.minecraft.core.dispenser.DispenseBehavior$DispenseResult' \
+            net.minecraft.core.dispenser.DispenseBehaviorIds \
+            net.minecraft.core.dispenser.SpawnMobDispenseBehavior \
+            net.minecraft.core.dispenser.BlockSource \
+            'net.minecraft.world.item.Item$Properties' \
+            net.minecraft.world.item.SpawnEggItem \
             net.minecraft.world.level.gameevent.GameEvent \
             net.minecraft.world.item.context.UseOnContext; do
             echo "=== $CLASS ==="
@@ -784,7 +790,8 @@ jobs:
               "data/mage_arena/loot_table/entities/thorn_treant.json" \
               "data/mage_arena/loot_table/entities/sporeling.json" \
               "data/mage_arena/loot_table/entities/crystal_golem.json" \
-              "data/mage_arena/loot_table/entities/storm_hawk.json"; do
+              "data/mage_arena/loot_table/entities/storm_hawk.json" \
+              "data/mage_arena/dispense_behavior/spawn_egg.json"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1

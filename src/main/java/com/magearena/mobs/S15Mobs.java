@@ -8,8 +8,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType;
 import net.minecraft.core.Registry;
-import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -21,12 +20,11 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -68,6 +66,10 @@ public final class S15Mobs {
 	public static final EntityType<StormHawkEntity> STORM_HAWK = buildMob(
 			STORM_HAWK_ID, StormHawkEntity::new, StormHawkEntity::attributes, 1.10F, 0.90F);
 
+	/** Data-driven dispense behavior list: data/mage_arena/dispense_behavior/spawn_egg.json. */
+	public static final ResourceKey<List<DispenseBehavior>> SPAWN_EGG_DISPENSE =
+			ResourceKey.create(Registries.DISPENSE_BEHAVIOR, id("spawn_egg"));
+
 	// Spawn eggs
 	public static final Item SHADOW_WIZARD_SPAWN_EGG = egg("shadow_wizard_spawn_egg", () -> SHADOW_WIZARD, ShadowWizardEntity::new);
 	public static final Item EMBER_WIZARD_SPAWN_EGG = egg("ember_wizard_spawn_egg", () -> EMBER_WIZARD, EmberWizardEntity::new);
@@ -105,7 +107,7 @@ public final class S15Mobs {
 			BiFunction<EntityType<T>, Level, T> factory) {
 		Identifier eggId = id(path);
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, eggId);
-		return new MageSpawnEggItem<>(typeSupplier, factory, new Item.Properties().setId(key).stacksTo(64));
+		return new MageSpawnEggItem<>(typeSupplier, factory, new Item.Properties().setId(key).stacksTo(64).dispensed(SPAWN_EGG_DISPENSE));
 	}
 
 	public static void register() {
@@ -113,6 +115,8 @@ public final class S15Mobs {
 			return;
 		}
 		registered = true;
+
+		Registry.register(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE, id("spawn_egg"), MageSpawnEggDispenseBehavior.MAP_CODEC);
 
 		Registry.register(BuiltInRegistries.ENTITY_TYPE, SHADOW_WIZARD_ID, SHADOW_WIZARD);
 		Registry.register(BuiltInRegistries.ENTITY_TYPE, EMBER_WIZARD_ID, EMBER_WIZARD);
@@ -136,29 +140,7 @@ public final class S15Mobs {
 		Registry.register(BuiltInRegistries.ITEM, id("crystal_golem_spawn_egg"), CRYSTAL_GOLEM_SPAWN_EGG);
 		Registry.register(BuiltInRegistries.ITEM, id("storm_hawk_spawn_egg"), STORM_HAWK_SPAWN_EGG);
 
-		registerEggDispenser(SHADOW_WIZARD_SPAWN_EGG);
-		registerEggDispenser(EMBER_WIZARD_SPAWN_EGG);
-		registerEggDispenser(SKELETON_ARMY_SPAWN_EGG);
-		registerEggDispenser(BONE_DOG_SPAWN_EGG);
-		registerEggDispenser(BOGGART_SPAWN_EGG);
-		registerEggDispenser(FROG_WARRIOR_SPAWN_EGG);
-		registerEggDispenser(THORN_TREANT_SPAWN_EGG);
-		registerEggDispenser(SPORELING_SPAWN_EGG);
-		registerEggDispenser(CRYSTAL_GOLEM_SPAWN_EGG);
-		registerEggDispenser(STORM_HAWK_SPAWN_EGG);
-
 		registerNaturalSpawns();
-	}
-
-	private static void registerEggDispenser(Item item) {
-		if (item instanceof MageSpawnEggItem<?> egg) {
-			DispenserBlock.registerBehavior(egg, new DefaultDispenseItemBehavior() {
-				@Override
-				protected ItemStack execute(BlockSource source, ItemStack stack) {
-					return egg.spawnFromDispenser(source, stack);
-				}
-			});
-		}
 	}
 
 	private static void registerNaturalSpawns() {
