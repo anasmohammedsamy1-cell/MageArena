@@ -1334,6 +1334,77 @@ public final class ConfigManager {
 				defaults.mobs.swampFrogCooldownTicks, () -> get().mobs.swampFrogCooldownTicks);
 		TUNABLES.register("mobs.swampFrogMaxTracked", "Swamp Frog hazard max tracked active frogs",
 				defaults.mobs.swampFrogMaxTracked, () -> get().mobs.swampFrogMaxTracked);
+
+		TUNABLES.register("companions.adeptXpThreshold", "Companion XP required for Adept (Level II)",
+				defaults.companions.adeptXpThreshold, () -> get().companions.adeptXpThreshold);
+		TUNABLES.register("companions.masterXpThreshold", "Companion XP required for Master (Level III)",
+				defaults.companions.masterXpThreshold, () -> get().companions.masterXpThreshold);
+		TUNABLES.register("companions.maxXp", "Companion maximum stored XP",
+				defaults.companions.maxXp, () -> get().companions.maxXp);
+		TUNABLES.register("companions.xpPerHostileKill", "Companion XP awarded per eligible hostile kill",
+				defaults.companions.xpPerHostileKill, () -> get().companions.xpPerHostileKill);
+		TUNABLES.register("companions.followStartDistance", "Companion follow start distance from owner",
+				defaults.companions.followStartDistance, () -> get().companions.followStartDistance);
+		TUNABLES.register("companions.followStopDistance", "Companion follow stop distance from owner",
+				defaults.companions.followStopDistance, () -> get().companions.followStopDistance);
+		TUNABLES.register("companions.teleportDistance", "Companion teleport distance to owner",
+				defaults.companions.teleportDistance, () -> get().companions.teleportDistance);
+		TUNABLES.register("companions.levelUpParticleCount", "Companion level-up particle burst cap",
+				defaults.companions.levelUpParticleCount, () -> get().companions.levelUpParticleCount);
+		TUNABLES.register("companions.golemHpLevel1", "Golem companion max HP (Novice / I)",
+				defaults.companions.golemHpLevel1, () -> get().companions.golemHpLevel1);
+		TUNABLES.register("companions.golemHpLevel2", "Golem companion max HP (Adept / II)",
+				defaults.companions.golemHpLevel2, () -> get().companions.golemHpLevel2);
+		TUNABLES.register("companions.golemHpLevel3", "Golem companion max HP (Master / III)",
+				defaults.companions.golemHpLevel3, () -> get().companions.golemHpLevel3);
+		TUNABLES.register("companions.golemDamageLevel1", "Golem companion melee damage (Novice / I)",
+				defaults.companions.golemDamageLevel1, () -> get().companions.golemDamageLevel1);
+		TUNABLES.register("companions.golemDamageLevel2", "Golem companion melee damage (Adept / II)",
+				defaults.companions.golemDamageLevel2, () -> get().companions.golemDamageLevel2);
+		TUNABLES.register("companions.golemDamageLevel3", "Golem companion melee damage (Master / III)",
+				defaults.companions.golemDamageLevel3, () -> get().companions.golemDamageLevel3);
+		TUNABLES.register("companions.golemArmorLevel1", "Golem companion armor (Novice / I)",
+				defaults.companions.golemArmorLevel1, () -> get().companions.golemArmorLevel1);
+		TUNABLES.register("companions.golemArmorLevel2", "Golem companion armor (Adept / II)",
+				defaults.companions.golemArmorLevel2, () -> get().companions.golemArmorLevel2);
+		TUNABLES.register("companions.golemArmorLevel3", "Golem companion armor (Master / III)",
+				defaults.companions.golemArmorLevel3, () -> get().companions.golemArmorLevel3);
+		TUNABLES.register("companions.golemMoveSpeed", "Golem companion movement speed",
+				defaults.companions.golemMoveSpeed, () -> get().companions.golemMoveSpeed);
+		TUNABLES.register("companions.golemAttackReach", "Golem companion melee reach",
+				defaults.companions.golemAttackReach, () -> get().companions.golemAttackReach);
+		TUNABLES.register("companions.golemAttackCooldownTicks", "Golem companion melee cooldown (ticks)",
+				defaults.companions.golemAttackCooldownTicks, () -> get().companions.golemAttackCooldownTicks);
+		TUNABLES.register("companions.golemAggroRange", "Golem companion hostile search range",
+				defaults.companions.golemAggroRange, () -> get().companions.golemAggroRange);
+		TUNABLES.register("companions.golemScanIntervalTicks", "Golem companion target scan interval (ticks)",
+				defaults.companions.golemScanIntervalTicks, () -> get().companions.golemScanIntervalTicks);
+		TUNABLES.register("companions.mushroomHpLevel1", "Mushroom Man companion max HP (Novice / I)",
+				defaults.companions.mushroomHpLevel1, () -> get().companions.mushroomHpLevel1);
+		TUNABLES.register("companions.mushroomHpLevel2", "Mushroom Man companion max HP (Adept / II)",
+				defaults.companions.mushroomHpLevel2, () -> get().companions.mushroomHpLevel2);
+		TUNABLES.register("companions.mushroomHpLevel3", "Mushroom Man companion max HP (Master / III)",
+				defaults.companions.mushroomHpLevel3, () -> get().companions.mushroomHpLevel3);
+		TUNABLES.register("companions.mushroomMoveSpeed", "Mushroom Man companion movement speed",
+				defaults.companions.mushroomMoveSpeed, () -> get().companions.mushroomMoveSpeed);
+		TUNABLES.register("companions.mushroomBounceVelocity", "Mushroom Man companion hop velocity",
+				defaults.companions.mushroomBounceVelocity, () -> get().companions.mushroomBounceVelocity);
+		TUNABLES.register("companions.mushroomBounceIntervalTicks", "Mushroom Man companion hop interval (ticks)",
+				defaults.companions.mushroomBounceIntervalTicks, () -> get().companions.mushroomBounceIntervalTicks);
+		TUNABLES.register("companions.mushroomDistractionRadiusLevel1", "Mushroom Man distraction radius (Novice / I)",
+				defaults.companions.mushroomDistractionRadiusLevel1, () -> get().companions.mushroomDistractionRadiusLevel1);
+		TUNABLES.register("companions.mushroomDistractionRadiusLevel2", "Mushroom Man distraction radius (Adept / II)",
+				defaults.companions.mushroomDistractionRadiusLevel2, () -> get().companions.mushroomDistractionRadiusLevel2);
+		TUNABLES.register("companions.mushroomDistractionRadiusLevel3", "Mushroom Man distraction radius (Master / III)",
+				defaults.companions.mushroomDistractionRadiusLevel3, () -> get().companions.mushroomDistractionRadiusLevel3);
+		TUNABLES.register("companions.mushroomDistractionIntervalLevel1", "Mushroom Man distraction pulse ticks (Novice / I)",
+				defaults.companions.mushroomDistractionIntervalLevel1, () -> get().companions.mushroomDistractionIntervalLevel1);
+		TUNABLES.register("companions.mushroomDistractionIntervalLevel2", "Mushroom Man distraction pulse ticks (Adept / II)",
+				defaults.companions.mushroomDistractionIntervalLevel2, () -> get().companions.mushroomDistractionIntervalLevel2);
+		TUNABLES.register("companions.mushroomDistractionIntervalLevel3", "Mushroom Man distraction pulse ticks (Master / III)",
+				defaults.companions.mushroomDistractionIntervalLevel3, () -> get().companions.mushroomDistractionIntervalLevel3);
+		TUNABLES.register("companions.mushroomDistractionParticleCount", "Mushroom Man distraction particle burst cap",
+				defaults.companions.mushroomDistractionParticleCount, () -> get().companions.mushroomDistractionParticleCount);
 	}
 
 	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {

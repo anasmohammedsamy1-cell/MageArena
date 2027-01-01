@@ -29,6 +29,7 @@ public final class MageArenaConfig {
 	public Armor armor = new Armor();
 	public Relics relics = new Relics();
 	public Mobs mobs = new Mobs();
+	public Companions companions = new Companions();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
 	public static final class World {
@@ -1272,5 +1273,51 @@ public final class MageArenaConfig {
 		public double swampFrogAggroRange = 3.5;
 		public int swampFrogCooldownTicks = 40;
 		public int swampFrogMaxTracked = 64;
+	}
+
+	/** S16 player-owned companions (Golem & Mushroom Man, spec 08, 09, 10). Never spawned naturally. */
+	public static final class Companions {
+		// Progression (Novice = 1, Adept = 2, Master = 3)
+		public int adeptXpThreshold = 50;
+		public int masterXpThreshold = 150;
+		public int maxXp = 500;
+		public int xpPerHostileKill = 25;
+
+		// Following, teleportation & FX caps
+		public double followStartDistance = 4.0;
+		public double followStopDistance = 2.5;
+		public double teleportDistance = 20.0;
+		public int levelUpParticleCount = 24;
+
+		// Golem companion (crafted from Rock + Crystal)
+		public double golemHpLevel1 = 45.0;
+		public double golemHpLevel2 = 70.0;
+		public double golemHpLevel3 = 100.0;
+		public double golemDamageLevel1 = 6.0;
+		public double golemDamageLevel2 = 9.0;
+		public double golemDamageLevel3 = 13.0;
+		public double golemArmorLevel1 = 6.0;
+		public double golemArmorLevel2 = 9.0;
+		public double golemArmorLevel3 = 12.0;
+		public double golemMoveSpeed = 0.28;
+		public double golemAttackReach = 2.4;
+		public int golemAttackCooldownTicks = 22;
+		public double golemAggroRange = 16.0;
+		public int golemScanIntervalTicks = 10;
+
+		// Mushroom Man companion (crafted from Mushroom + Mushroom; non-attacking distraction buddy)
+		public double mushroomHpLevel1 = 24.0;
+		public double mushroomHpLevel2 = 38.0;
+		public double mushroomHpLevel3 = 56.0;
+		public double mushroomMoveSpeed = 0.30;
+		public double mushroomBounceVelocity = 0.34;
+		public int mushroomBounceIntervalTicks = 32;
+		public double mushroomDistractionRadiusLevel1 = 6.0;
+		public double mushroomDistractionRadiusLevel2 = 8.0;
+		public double mushroomDistractionRadiusLevel3 = 10.0;
+		public int mushroomDistractionIntervalLevel1 = 50;
+		public int mushroomDistractionIntervalLevel2 = 40;
+		public int mushroomDistractionIntervalLevel3 = 30;
+		public int mushroomDistractionParticleCount = 8;
 	}
 }

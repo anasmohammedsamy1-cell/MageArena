@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cobblestone",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "mage_arena:golem_charm",
+    "count": 1
+  }
+}

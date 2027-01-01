@@ -298,6 +298,9 @@ public final class ConfigValidator {
 		if (c.mobs == null) {
 			c.mobs = new MageArenaConfig.Mobs();
 		}
+		if (c.companions == null) {
+			c.companions = new MageArenaConfig.Companions();
+		}
 
 		c.mana.cap = clampInt("mana.cap", c.mana.cap, 1, 200, warnings);
 		c.mana.baseMax = clampInt("mana.baseMax", c.mana.baseMax, 1, c.mana.cap, warnings);
@@ -980,6 +983,43 @@ public final class ConfigValidator {
 		mb.swampFrogAggroRange = clampDouble("mobs.swampFrogAggroRange", mb.swampFrogAggroRange, 1.0, 8.0, warnings);
 		mb.swampFrogCooldownTicks = clampInt("mobs.swampFrogCooldownTicks", mb.swampFrogCooldownTicks, 10, 200, warnings);
 		mb.swampFrogMaxTracked = clampInt("mobs.swampFrogMaxTracked", mb.swampFrogMaxTracked, 1, 256, warnings);
+
+		MageArenaConfig.Companions cp = c.companions;
+		cp.adeptXpThreshold = clampInt("companions.adeptXpThreshold", cp.adeptXpThreshold, 1, 5000, warnings);
+		cp.masterXpThreshold = clampInt("companions.masterXpThreshold", cp.masterXpThreshold, cp.adeptXpThreshold + 1, 10000, warnings);
+		cp.maxXp = clampInt("companions.maxXp", cp.maxXp, cp.masterXpThreshold, 50000, warnings);
+		cp.xpPerHostileKill = clampInt("companions.xpPerHostileKill", cp.xpPerHostileKill, 1, 500, warnings);
+		cp.followStartDistance = clampDouble("companions.followStartDistance", cp.followStartDistance, 1.5, 16.0, warnings);
+		cp.followStopDistance = clampDouble("companions.followStopDistance", cp.followStopDistance, 1.0, cp.followStartDistance, warnings);
+		cp.teleportDistance = clampDouble("companions.teleportDistance", cp.teleportDistance, Math.max(6.0, cp.followStartDistance + 2.0), 64.0, warnings);
+		cp.levelUpParticleCount = clampInt("companions.levelUpParticleCount", cp.levelUpParticleCount, 0, 64, warnings);
+		cp.golemHpLevel1 = clampDouble("companions.golemHpLevel1", cp.golemHpLevel1, 10.0, 200.0, warnings);
+		cp.golemHpLevel2 = clampDouble("companions.golemHpLevel2", cp.golemHpLevel2, cp.golemHpLevel1, 250.0, warnings);
+		cp.golemHpLevel3 = clampDouble("companions.golemHpLevel3", cp.golemHpLevel3, cp.golemHpLevel2, 300.0, warnings);
+		cp.golemDamageLevel1 = clampDouble("companions.golemDamageLevel1", cp.golemDamageLevel1, 1.0, 30.0, warnings);
+		cp.golemDamageLevel2 = clampDouble("companions.golemDamageLevel2", cp.golemDamageLevel2, cp.golemDamageLevel1, 40.0, warnings);
+		cp.golemDamageLevel3 = clampDouble("companions.golemDamageLevel3", cp.golemDamageLevel3, cp.golemDamageLevel2, 50.0, warnings);
+		cp.golemArmorLevel1 = clampDouble("companions.golemArmorLevel1", cp.golemArmorLevel1, 0.0, 20.0, warnings);
+		cp.golemArmorLevel2 = clampDouble("companions.golemArmorLevel2", cp.golemArmorLevel2, cp.golemArmorLevel1, 20.0, warnings);
+		cp.golemArmorLevel3 = clampDouble("companions.golemArmorLevel3", cp.golemArmorLevel3, cp.golemArmorLevel2, 20.0, warnings);
+		cp.golemMoveSpeed = clampDouble("companions.golemMoveSpeed", cp.golemMoveSpeed, 0.15, 0.5, warnings);
+		cp.golemAttackReach = clampDouble("companions.golemAttackReach", cp.golemAttackReach, 1.5, 4.5, warnings);
+		cp.golemAttackCooldownTicks = clampInt("companions.golemAttackCooldownTicks", cp.golemAttackCooldownTicks, 8, 80, warnings);
+		cp.golemAggroRange = clampDouble("companions.golemAggroRange", cp.golemAggroRange, 4.0, 32.0, warnings);
+		cp.golemScanIntervalTicks = clampInt("companions.golemScanIntervalTicks", cp.golemScanIntervalTicks, 4, 40, warnings);
+		cp.mushroomHpLevel1 = clampDouble("companions.mushroomHpLevel1", cp.mushroomHpLevel1, 8.0, 150.0, warnings);
+		cp.mushroomHpLevel2 = clampDouble("companions.mushroomHpLevel2", cp.mushroomHpLevel2, cp.mushroomHpLevel1, 200.0, warnings);
+		cp.mushroomHpLevel3 = clampDouble("companions.mushroomHpLevel3", cp.mushroomHpLevel3, cp.mushroomHpLevel2, 250.0, warnings);
+		cp.mushroomMoveSpeed = clampDouble("companions.mushroomMoveSpeed", cp.mushroomMoveSpeed, 0.15, 0.55, warnings);
+		cp.mushroomBounceVelocity = clampDouble("companions.mushroomBounceVelocity", cp.mushroomBounceVelocity, 0.15, 0.65, warnings);
+		cp.mushroomBounceIntervalTicks = clampInt("companions.mushroomBounceIntervalTicks", cp.mushroomBounceIntervalTicks, 12, 120, warnings);
+		cp.mushroomDistractionRadiusLevel1 = clampDouble("companions.mushroomDistractionRadiusLevel1", cp.mushroomDistractionRadiusLevel1, 2.0, 16.0, warnings);
+		cp.mushroomDistractionRadiusLevel2 = clampDouble("companions.mushroomDistractionRadiusLevel2", cp.mushroomDistractionRadiusLevel2, cp.mushroomDistractionRadiusLevel1, 20.0, warnings);
+		cp.mushroomDistractionRadiusLevel3 = clampDouble("companions.mushroomDistractionRadiusLevel3", cp.mushroomDistractionRadiusLevel3, cp.mushroomDistractionRadiusLevel2, 24.0, warnings);
+		cp.mushroomDistractionIntervalLevel1 = clampInt("companions.mushroomDistractionIntervalLevel1", cp.mushroomDistractionIntervalLevel1, 20, 200, warnings);
+		cp.mushroomDistractionIntervalLevel2 = clampInt("companions.mushroomDistractionIntervalLevel2", cp.mushroomDistractionIntervalLevel2, 15, cp.mushroomDistractionIntervalLevel1, warnings);
+		cp.mushroomDistractionIntervalLevel3 = clampInt("companions.mushroomDistractionIntervalLevel3", cp.mushroomDistractionIntervalLevel3, 10, cp.mushroomDistractionIntervalLevel2, warnings);
+		cp.mushroomDistractionParticleCount = clampInt("companions.mushroomDistractionParticleCount", cp.mushroomDistractionParticleCount, 0, 32, warnings);
 		return warnings;
 	}
 

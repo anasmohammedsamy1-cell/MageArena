@@ -791,7 +791,23 @@ jobs:
               "data/mage_arena/loot_table/entities/sporeling.json" \
               "data/mage_arena/loot_table/entities/crystal_golem.json" \
               "data/mage_arena/loot_table/entities/storm_hawk.json" \
-              "data/mage_arena/dispense_behavior/spawn_egg.json"; do
+              "data/mage_arena/dispense_behavior/spawn_egg.json" \
+              "assets/mage_arena/textures/entity/companions/golem_companion.png" \
+              "assets/mage_arena/textures/entity/companions/mushroom_man_companion.png" \
+              "assets/mage_arena/textures/item/golem_charm.png" \
+              "assets/mage_arena/textures/item/mushroom_man_charm.png" \
+              "assets/mage_arena/items/golem_charm.json" \
+              "assets/mage_arena/items/mushroom_man_charm.json" \
+              "assets/mage_arena/models/item/golem_charm.json" \
+              "assets/mage_arena/models/item/mushroom_man_charm.json" \
+              "data/mage_arena/recipe/golem_charm.json" \
+              "data/mage_arena/recipe/mushroom_man_charm.json" \
+              "data/mage_arena/recipe/mushroom_man_charm_brown.json" \
+              "data/mage_arena/recipe/mushroom_man_charm_mixed.json" \
+              "data/mage_arena/advancement/recipes/misc/golem_charm.json" \
+              "data/mage_arena/advancement/recipes/misc/mushroom_man_charm.json" \
+              "data/mage_arena/advancement/recipes/misc/mushroom_man_charm_brown.json" \
+              "data/mage_arena/advancement/recipes/misc/mushroom_man_charm_mixed.json"; do
               if ! grep -qx "$req" "$CONTENTS"; then
                 echo "ERROR: missing required jar entry in ${variant}: $req"
                 exit 1
@@ -811,8 +827,10 @@ jobs:
           git bundle create delivery-out/mage-arena.bundle --all
           git bundle verify delivery-out/mage-arena.bundle
 
+          test -f outputs/deliveries/S16/INSTALL.md
+          cp outputs/deliveries/S16/INSTALL.md delivery-out/INSTALL.md
           test -f outputs/deliveries/S15/INSTALL.md
-          cp outputs/deliveries/S15/INSTALL.md delivery-out/INSTALL.md
+          cp outputs/deliveries/S15/INSTALL.md delivery-out/S15-INSTALL.md
           cp docs/checklists/S03c.md delivery-out/S03c-checklist.md 2>/dev/null || true
           cp docs/checklists/S04.md delivery-out/S04-checklist.md 2>/dev/null || true
           cp docs/checklists/S05.md delivery-out/S05-checklist.md 2>/dev/null || true
@@ -839,11 +857,16 @@ jobs:
           cp docs/checklists/S15.md delivery-out/S15-checklist.md
           test -f outputs/deliveries/S15/S15-checklist.md
           cp outputs/deliveries/S15/S15-checklist.md delivery-out/S15-checklist.md
+          test -f docs/checklists/S16.md
+          cp docs/checklists/S16.md delivery-out/S16-checklist.md
+          test -f outputs/deliveries/S16/S16-checklist.md
+          cp outputs/deliveries/S16/S16-checklist.md delivery-out/S16-checklist.md
           cp docs/ART_SPEC.md delivery-out/ART_SPEC.md 2>/dev/null || true
           cp docs/art-preview/contact_sheet_neutral.png delivery-out/contact_sheet_neutral.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_dark.png delivery-out/contact_sheet_dark.png 2>/dev/null || true
           cp docs/art-preview/contact_sheet_spell_pages_8x.png delivery-out/contact_sheet_spell_pages_8x.png 2>/dev/null || true
           cp docs/previews/s15-mob-comparison.png delivery-out/s15-mob-comparison.png 2>/dev/null || true
+          cp docs/previews/s16-companion-comparison.png delivery-out/s16-companion-comparison.png 2>/dev/null || true
           cp src/main/resources/assets/mage_arena/voice/keywords.tsv delivery-out/keywords.tsv 2>/dev/null || true
 
       - name: Upload Universal jar (Windows x64, Linux x64, macOS Intel + ARM)
@@ -886,11 +909,11 @@ jobs:
           path: delivery-out/*-arm-extra.jar
           if-no-files-found: warn
 
-      - name: Upload full S15 delivery bundle (all jars, checksums, docs, sheets)
+      - name: Upload full S16 delivery bundle (all jars, checksums, docs, sheets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: S15-delivery-all-variants
+          name: S16-delivery-all-variants
           path: delivery-out/**
           if-no-files-found: warn
 
@@ -951,6 +974,8 @@ jobs:
             filter: "mage_arena_gametest:s14villagers_npcs_game_tests_*"
           - name: S15MobsGameTests
             filter: "mage_arena_gametest:s15mobs_game_tests_*"
+          - name: S16CompanionsGameTests
+            filter: "mage_arena_gametest:s16companions_game_tests_*"
     steps:
       - name: Check out
         uses: actions/checkout@v4

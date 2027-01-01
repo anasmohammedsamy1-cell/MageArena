@@ -33,11 +33,19 @@ public final class MageAttachments {
 					.initializer(() -> VillagerTradeData.EMPTY)
 					.persistent(VillagerTradeData.CODEC));
 
+	public static final AttachmentType<com.magearena.companion.CompanionPlayerData> COMPANION_DATA = AttachmentRegistry.create(
+			Identifier.fromNamespaceAndPath(MageArena.MOD_ID, "companion_data"),
+			builder -> builder
+					.initializer(() -> com.magearena.companion.CompanionPlayerData.EMPTY)
+					.persistent(com.magearena.companion.CompanionPlayerData.CODEC)
+					.copyOnDeath());
+
 	private MageAttachments() {
 	}
 
 	/** Forces class initialization so the attachment is registered before any player loads. */
 	public static void register() {
-		MageArena.LOGGER.debug("Registered attachments {}, {}, {}, {}", PLAYER_DATA, SOUP_DATA, NPC_DATA, VILLAGER_TRADE_DATA);
+		MageArena.LOGGER.debug("Registered attachments {}, {}, {}, {}, {}",
+				PLAYER_DATA, SOUP_DATA, NPC_DATA, VILLAGER_TRADE_DATA, COMPANION_DATA);
 	}
 }

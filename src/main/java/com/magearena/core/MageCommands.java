@@ -149,6 +149,7 @@ public final class MageCommands {
 			mage.then(balanceReport);
 			mage.then(buildGiveCommand());
 			mage.then(buildRelicCommand());
+			mage.then(buildCompanionCommand());
 		}
 		if (DevBuildFlags.CHAT_CAST) {
 			mage.then(cast);
@@ -542,6 +543,9 @@ public final class MageCommands {
 		items.put("sporeling_spawn_egg", com.magearena.mobs.S15Mobs.SPORELING_SPAWN_EGG);
 		items.put("crystal_golem_spawn_egg", com.magearena.mobs.S15Mobs.CRYSTAL_GOLEM_SPAWN_EGG);
 		items.put("storm_hawk_spawn_egg", com.magearena.mobs.S15Mobs.STORM_HAWK_SPAWN_EGG);
+		// S16 companion charms
+		items.put("golem_charm", com.magearena.companion.S16Companions.GOLEM_CHARM);
+		items.put("mushroom_man_charm", com.magearena.companion.S16Companions.MUSHROOM_MAN_CHARM);
 		for (var entry : items.entrySet()) {
 			String key = entry.getKey();
 			net.minecraft.world.item.Item item = entry.getValue();
@@ -618,5 +622,46 @@ public final class MageCommands {
 		}
 		relic.then(equip);
 		return relic;
+	}
+
+	/** Dev-only OP helper: /mage companion status | xp &lt;golem|mushroom_man&gt; &lt;amount&gt;. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildCompanionCommand() {
+		var companion = Commands.literal("companion")
+				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.literal("status").executes(ctx -> {
+					ServerPlayer sp = player(ctx);
+					var data = com.magearena.companion.CompanionService.data(sp);
+					for (com.magearena.companion.CompanionType type : com.magearena.companion.CompanionType.values()) {
+						var slot = data.slotFor(type);
+						ctx.getSource().sendSuccess(() -> Component.translatable(
+								"mage_arena.command.companion.status",
+								Component.translatable(type.nameKey()),
+								Component.translatable(com.magearena.companion.CompanionRules.rankKey(slot.level())),
+								com.magearena.companion.CompanionRules.romanLevel(slot.level()),
+								slot.xp(),
+								slot.deployed()), false);
+					}
+					return 1;
+				}));
+		var xp = Commands.literal("xp");
+		for (com.magearena.companion.CompanionType type : com.magearena.companion.CompanionType.values()) {
+			xp.then(Commands.literal(type.id())
+					.then(Commands.argument("amount", IntegerArgument.integer(1, 500))
+							.executes(ctx -> {
+								ServerPlayer sp = player(ctx);
+								int amount = IntegerArgument.getInteger(ctx, "amount");
+								var result = com.magearena.companion.CompanionService.awardXp(
+										(ServerLevel) sp.level(), sp, type, amount, null);
+								ctx.getSource().sendSuccess(() -> Component.translatable(
+										"mage_arena.command.companion.xp",
+										Component.translatable(type.nameKey()),
+										result.gainedXp(),
+										result.newXp(),
+										Component.translatable(com.magearena.companion.CompanionRules.rankKey(result.newLevel()))), false);
+								return 1;
+							})));
+		}
+		companion.then(xp);
+		return companion;
 	}
 }

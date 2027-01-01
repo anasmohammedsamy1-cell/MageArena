@@ -94,6 +94,7 @@ public final class MageArena implements ModInitializer {
 		com.magearena.npc.NpcRegistrations.register();
 		com.magearena.npc.GnomePeddler.register();
 		com.magearena.mobs.S15Mobs.register();
+		com.magearena.companion.S16Companions.register();
 		com.magearena.core.MageArenaTriggers.register();
 		com.magearena.relic.RelicItems.register();
 		com.magearena.net.RelicNetworking.register();
@@ -152,6 +153,7 @@ public final class MageArena implements ModInitializer {
 			}
 			com.magearena.relic.RelicService.onAfterDamage(entity, source, baseDamageTaken, damageTaken, blocked);
 			com.magearena.mobs.SwampFrogHazardService.onAfterDamage(entity, source, damageTaken, blocked);
+			com.magearena.companion.CompanionService.onAfterDamage(entity, source, damageTaken, blocked);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) newPlayer.level()).getServer();
@@ -177,6 +179,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.relic.RelicService.applyPersistentModifiers(newPlayer);
 			com.magearena.armor.ArcaneRankService.refresh(newPlayer);
 			com.magearena.items.CompassItems.refreshPlayer(newPlayer);
+			com.magearena.companion.CompanionService.onPlayerJoin(newPlayer);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -193,6 +196,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.relic.RelicService.applyPersistentModifiers(player);
 			com.magearena.armor.ArcaneRankService.refresh(player);
 			com.magearena.items.CompassItems.refreshPlayer(player);
+			com.magearena.companion.CompanionService.onPlayerChangeLevel(player, destination);
 		});
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((originalEntity, newEntity, origin, destination) -> {
 			MinecraftServer server = destination.getServer();
@@ -212,6 +216,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.relic.RelicService.applyPersistentModifiers(handler.getPlayer());
 			com.magearena.items.CompassItems.refreshPlayer(handler.getPlayer());
 			com.magearena.core.MageArenaTriggers.reconcile(handler.getPlayer());
+			com.magearena.companion.CompanionService.onPlayerJoin(handler.getPlayer());
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			var player = handler.getPlayer();
@@ -228,6 +233,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.SoupService.clearPlayerState(player, true);
 			com.magearena.items.ToolManager.clearPlayerState(player);
 			com.magearena.relic.RelicService.clearPlayerState(player, true);
+			com.magearena.companion.CompanionService.onPlayerDisconnect(server, player);
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
@@ -262,6 +268,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.ToolManager.clearAll(server);
 			com.magearena.relic.RelicService.clearAll();
 			com.magearena.mobs.SwampFrogHazardService.clear();
+			com.magearena.companion.CompanionService.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
 			DungeonEngine.clearTransientVisuals();

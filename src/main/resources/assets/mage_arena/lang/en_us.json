@@ -570,5 +570,21 @@
   "entity.mage_arena.crystal_golem": "Crystal Golem",
   "item.mage_arena.crystal_golem_spawn_egg": "Crystal Golem Spawn Egg",
   "entity.mage_arena.storm_hawk": "Storm Hawk",
-  "item.mage_arena.storm_hawk_spawn_egg": "Storm Hawk Spawn Egg"
+  "item.mage_arena.storm_hawk_spawn_egg": "Storm Hawk Spawn Egg",
+  "entity.mage_arena.golem_companion": "Golem Companion",
+  "entity.mage_arena.mushroom_man_companion": "Mushroom Man Companion",
+  "item.mage_arena.golem_charm": "Golem Charm",
+  "item.mage_arena.mushroom_man_charm": "Mushroom Man Charm",
+  "mage_arena.companion.rank.novice": "Novice",
+  "mage_arena.companion.rank.adept": "Adept",
+  "mage_arena.companion.rank.master": "Master",
+  "mage_arena.companion.summoned": "Summoned %s (%s %s).",
+  "mage_arena.companion.teleported": "Called %s to your side.",
+  "mage_arena.companion.recalled": "Recalled %s.",
+  "mage_arena.companion.not_deployed": "%s is not currently summoned.",
+  "mage_arena.companion.died": "%s fell in battle. Its %s rank is preserved—use its charm to resummon.",
+  "mage_arena.companion.not_owner": "That companion belongs to another mage.",
+  "mage_arena.companion.level_up": "%s reached %s (%s)!",
+  "mage_arena.command.companion.status": "%s — %s (%s), XP: %s, Deployed: %s",
+  "mage_arena.command.companion.xp": "Granted %s XP to %s (total: %s, rank: %s)."
 }
