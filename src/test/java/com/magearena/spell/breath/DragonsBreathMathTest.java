@@ -67,8 +67,13 @@ class DragonsBreathMathTest {
 
 	@Test
 	void poolDamagePerPulseScalesWithInterval() {
+		MageArenaConfig.DragonsBreath cfg = new MageArenaConfig.DragonsBreath();
 		assertEquals(0.75F, DragonsBreathMath.poolDamagePerPulse(3.0, 5), 0.001F);
 		assertEquals(1.5F, DragonsBreathMath.poolDamagePerPulse(3.0, 10), 0.001F);
+		int cloudTicks = DragonsBreathMath.cloudDurationTicks(cfg);
+		int pulses = DragonsBreathMath.pulseCount(cloudTicks, cfg.tickInterval);
+		assertEquals(16, pulses);
+		assertEquals(12.0F, DragonsBreathMath.poolDamagePerPulse(cfg.poolDamagePerSecond, cfg.tickInterval) * pulses, 0.01F);
 	}
 
 	@Test

@@ -68,6 +68,20 @@ public final class DragonsBreathManager {
 				+ " dmgPerPulse=" + c.damagePerPulse;
 	}
 
+	/** Returns true if the given world coordinate lies inside the first active lingering cloud's effective volume. */
+	public static boolean firstCloudContains(double x, double y, double z) {
+		if (CLOUDS.isEmpty()) {
+			return false;
+		}
+		BreathCloud c = CLOUDS.get(0);
+		if (y < c.center.y - CLOUD_HEIGHT || y > c.center.y + CLOUD_HEIGHT) {
+			return false;
+		}
+		double dx = x - c.center.x;
+		double dz = z - c.center.z;
+		return dx * dx + dz * dz <= c.radius * c.radius;
+	}
+
 	public static void clear() {
 		STREAMS.clear();
 		CLOUDS.clear();
@@ -134,6 +148,32 @@ public final class DragonsBreathManager {
 		MageArenaConfig.DragonsBreath db = ConfigManager.get().spells.dragonsBreath;
 		int interval = Math.max(1, db.tickInterval);
 
+		Iterator<BreathCloud> cit = CLOUDS.iterator();
+		while (cit.hasNext()) {
+			BreathCloud cloud = cit.next();
+			ServerLevel world = server.getLevel(cloud.dimension);
+			if (world == null) {
+				cit.remove();
+				continue;
+			}
+			cloud.remainingTicks--;
+			int cloudFxInterval = cloud.level == SpellLevel.III
+					? DragonsBreathMath.LEVEL3_CLOUD_FX_INTERVAL_TICKS
+					: CLOUD_FX_INTERVAL;
+			if (cloud.remainingTicks % cloudFxInterval == 0) {
+				FxSync.sendBreathCloud(world, cloud.level.number(), cloud.center, cloud.radius);
+			}
+			if (cloud.dealsDamage && cloud.elapsedTicks % interval == 0) {
+				pulseCloud(world, server, cloud);
+			}
+			cloud.elapsedTicks++;
+			if (cloud.remainingTicks <= 0) {
+				cit.remove();
+			}
+		}
+
+		// Tick streams after existing clouds so a newly spawned cloud starts cleanly on the next tick
+		// with its full remainingTicks duration and elapsedTicks == 0.
 		Iterator<BreathStream> sit = STREAMS.iterator();
 		while (sit.hasNext()) {
 			BreathStream stream = sit.next();
@@ -158,30 +198,6 @@ public final class DragonsBreathManager {
 			if (stream.elapsedTicks >= stream.durationTicks) {
 				spawnCloud(world, stream, db);
 				sit.remove();
-			}
-		}
-
-		Iterator<BreathCloud> cit = CLOUDS.iterator();
-		while (cit.hasNext()) {
-			BreathCloud cloud = cit.next();
-			ServerLevel world = server.getLevel(cloud.dimension);
-			if (world == null) {
-				cit.remove();
-				continue;
-			}
-			cloud.remainingTicks--;
-			int cloudFxInterval = cloud.level == SpellLevel.III
-					? DragonsBreathMath.LEVEL3_CLOUD_FX_INTERVAL_TICKS
-					: CLOUD_FX_INTERVAL;
-			if (cloud.remainingTicks % cloudFxInterval == 0) {
-				FxSync.sendBreathCloud(world, cloud.level.number(), cloud.center, cloud.radius);
-			}
-			if (cloud.dealsDamage && cloud.elapsedTicks % interval == 0) {
-				pulseCloud(world, server, cloud);
-			}
-			cloud.elapsedTicks++;
-			if (cloud.remainingTicks <= 0) {
-				cit.remove();
 			}
 		}
 	}

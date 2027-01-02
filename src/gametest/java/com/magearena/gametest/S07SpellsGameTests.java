@@ -58,7 +58,7 @@ public class S07SpellsGameTests {
 		return e;
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 120)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s07_dragons_breath_distributes_damage_respects_pvp_and_leaves_pool", maxTicks = 120)
 	public void dragonsBreathDistributesDamageRespectsPvpAndLeavesPool(GameTestHelper h) {
 		var level = h.getLevel();
 		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
@@ -111,6 +111,9 @@ public class S07SpellsGameTests {
 
 				// Spawn a fresh zombie inside the lingering pool and wait until it is queryable.
 				Zombie victim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
+				h.assertTrue(DragonsBreathManager.firstCloudContains(victim.getX(), victim.getY(), victim.getZ()),
+						"Pool victim must lie inside active Level III lingering cloud volume ("
+								+ DragonsBreathManager.firstCloudDebugInfo() + " victim=" + victim.position() + ")");
 				poolVictimRef[0] = victim;
 				poolHpBefore[0] = victim.getHealth();
 			}
@@ -137,7 +140,7 @@ public class S07SpellsGameTests {
 		});
 	}
 
-	@GameTest(structure = EMPTY, maxTicks = 140)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s07_dragons_breath_level3_pool_damages_over_multiple_ticks", maxTicks = 140)
 	public void dragonsBreathLevel3PoolDamagesOverMultipleTicks(GameTestHelper h) {
 		var level = h.getLevel();
 		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
@@ -157,6 +160,12 @@ public class S07SpellsGameTests {
 
 		// Spawn a fresh victim after the stream ends so no residual hurt immunity carries over from the cone.
 		Zombie poolVictim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
+		h.assertTrue(DragonsBreathManager.firstCloudContains(poolVictim.getX(), poolVictim.getY(), poolVictim.getZ()),
+				"Multi-tick pool victim must lie inside active cloud (" + DragonsBreathManager.firstCloudDebugInfo()
+						+ " victim=" + poolVictim.position() + ")");
+		h.assertTrue(DragonsBreathManager.firstCloudContains(protectedPlayer.getX(), protectedPlayer.getY(), protectedPlayer.getZ()),
+				"Protected player must lie inside active cloud (" + DragonsBreathManager.firstCloudDebugInfo()
+						+ " player=" + protectedPlayer.position() + ")");
 		float initialHp = poolVictim.getHealth();
 		float[] firstHitHp = { Float.NaN };
 		AABB poolBox = AABB.ofSize(h.absoluteVec(new Vec3(8.5, 2.5, 2.5)), 10.0, 6.0, 10.0);
@@ -171,20 +180,24 @@ public class S07SpellsGameTests {
 				if (hp < initialHp) {
 					firstHitHp[0] = hp;
 				}
-				throw new AssertionError("waiting for first lingering-pool damage tick (hp=" + hp + ")");
+				throw new AssertionError("waiting for first lingering-pool damage tick (hp=" + hp
+						+ "/" + initialHp + " victim=" + poolVictim.position()
+						+ " clouds=" + DragonsBreathManager.activeCloudCount()
+						+ " cloud=" + DragonsBreathManager.firstCloudDebugInfo() + ")");
 			}
 			h.assertTrue(protectedPlayer.getHealth() == protectedHp,
 					"PvP=false must continue protecting players inside the Level III pool");
 			h.assertTrue(hp < firstHitHp[0],
 					"Level III lingering pool must deal repeated damage over multiple ticks (first="
 							+ firstHitHp[0] + " current=" + hp
+							+ " clouds=" + DragonsBreathManager.activeCloudCount()
 							+ " cloud=" + DragonsBreathManager.firstCloudDebugInfo() + ")");
 			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
 			DragonsBreathManager.clear();
 		});
 	}
 
-	@GameTest(structure = EMPTY)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s07_pixie_dust_buffs_blinds_heals_allies_and_restores_hover_gravity")
 	public void pixieDustBuffsBlindsHealsAlliesAndRestoresHoverGravity(GameTestHelper h) {
 		var level = h.getLevel();
 		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
@@ -290,7 +303,7 @@ public class S07SpellsGameTests {
 		h.succeed();
 	}
 
-	@GameTest(structure = EMPTY)
+	@GameTest(structure = EMPTY, environment = "mage_arena_gametest:s07_polymorph_transforms_friends_and_mobs_ignores_bosses_and_keeps_book_usable")
 	public void polymorphTransformsFriendsAndMobsIgnoresBossesAndKeepsBookUsable(GameTestHelper h) {
 		var level = h.getLevel();
 		PolymorphManager.clear(level.getServer());
