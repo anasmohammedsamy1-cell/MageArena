@@ -27,7 +27,8 @@
 			"com.magearena.gametest.S13CompassesLootUnlocksGameTests",
 			"com.magearena.gametest.S14VillagersNpcsGameTests",
 			"com.magearena.gametest.S15MobsGameTests",
-			"com.magearena.gametest.S16CompanionsGameTests"
+			"com.magearena.gametest.S16CompanionsGameTests",
+			"com.magearena.gametest.S17HollowTitanOakGameTests"
 		]
 	},
 	"depends": {

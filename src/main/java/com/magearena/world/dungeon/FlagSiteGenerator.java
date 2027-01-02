@@ -42,6 +42,29 @@ public final class FlagSiteGenerator {
 				LongConsumer onCompleteTotalMs);
 
 		long buildImmediate(ServerLevel level, BlockPos origin, int flagIndex, long seed);
+
+		default boolean isPendingNatural(String jobName) {
+			return TestDungeonBuilder.isPendingNatural(jobName);
+		}
+
+		default void cancelNatural(String jobName) {
+			TestDungeonBuilder.cancelNatural(jobName);
+		}
+
+		default BlockPos footprintMin(BlockPos origin) {
+			return TestDungeonBuilder.footprintMin(origin);
+		}
+
+		default BlockPos footprintMax(BlockPos origin) {
+			return TestDungeonBuilder.footprintMax(origin);
+		}
+
+		default BlockPos entranceLanding(BlockPos origin) {
+			return TestDungeonBuilder.entranceLanding(origin);
+		}
+
+		default void clearTransient() {
+		}
 	}
 
 	private record RegisteredStructure(String structureId, StructureProvider provider) {
@@ -90,6 +113,9 @@ public final class FlagSiteGenerator {
 		PENDING_CHUNKS.clear();
 		DEFERRED_REQUESTS.clear();
 		com.magearena.world.dungeon.TestDungeonBuilder.clearTransient();
+		for (RegisteredStructure reg : PROVIDERS.values()) {
+			reg.provider().clearTransient();
+		}
 	}
 
 	public static boolean isJobActive(int flagIndex) {
@@ -238,7 +264,7 @@ public final class FlagSiteGenerator {
 			}
 			FlagSite placing = site.withPlacement(FlagSite.STATE_PLACING, reg.structureId(), savedOrigin.getY());
 			data.updateFlagSite(placing);
-			if (!PlacementScheduler.hasJob(jobName) && !TestDungeonBuilder.isPendingNatural(jobName)) {
+			if (!PlacementScheduler.hasJob(jobName) && !reg.provider().isPendingNatural(jobName)) {
 				PlacementScheduler.resumeNatural(jobName, level, job,
 						naturalCompletion(level, flagIndex, reg, savedOrigin));
 			}
@@ -296,7 +322,7 @@ public final class FlagSiteGenerator {
 		int ops = reg.provider().schedule(jobName, level, origin, flagIndex, seed,
 				naturalCompletion(level, flagIndex, reg, origin));
 		if (ops <= 0) {
-			if (PlacementScheduler.hasJob(jobName) || TestDungeonBuilder.isPendingNatural(jobName)) {
+			if (PlacementScheduler.hasJob(jobName) || reg.provider().isPendingNatural(jobName)) {
 				PENDING_FLAGS.remove(flagIndex);
 				return true;
 			}
@@ -395,9 +421,9 @@ public final class FlagSiteGenerator {
 			throw new IllegalStateException("No structure provider for flag #" + flagIndex);
 		}
 
-		// Load only the compact dungeon footprint (~2x4 chunks) while suppressing recursive CHUNK_LOAD callbacks.
-		BlockPos approxMin = TestDungeonBuilder.footprintMin(new BlockPos(site.x(), site.y(), site.z()));
-		BlockPos approxMax = TestDungeonBuilder.footprintMax(new BlockPos(site.x(), site.y(), site.z()));
+		// Load only the dungeon footprint chunk rectangle while suppressing recursive CHUNK_LOAD callbacks.
+		BlockPos approxMin = reg.provider().footprintMin(new BlockPos(site.x(), site.y(), site.z()));
+		BlockPos approxMax = reg.provider().footprintMax(new BlockPos(site.x(), site.y(), site.z()));
 		int minCx = approxMin.getX() >> 4;
 		int maxCx = approxMax.getX() >> 4;
 		int minCz = approxMin.getZ() >> 4;
@@ -427,7 +453,7 @@ public final class FlagSiteGenerator {
 
 				if (!site.isPlaced()) {
 					String jobName = jobNameFor(flagIndex);
-					TestDungeonBuilder.cancelNatural(jobName);
+					reg.provider().cancelNatural(jobName);
 					PlacementScheduler.cancelJob(jobName);
 					PENDING_FLAGS.remove(flagIndex);
 					ACTIVE_JOBS.remove(flagIndex);
@@ -440,7 +466,7 @@ public final class FlagSiteGenerator {
 				}
 			}
 
-			BlockPos landing = TestDungeonBuilder.entranceLanding(origin);
+			BlockPos landing = reg.provider().entranceLanding(origin);
 			if (level.isLoaded(landing)) {
 				if (level.getBlockState(landing.below()).canBeReplaced()) {
 					level.setBlock(landing.below(), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(),

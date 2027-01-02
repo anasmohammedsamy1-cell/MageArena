@@ -728,6 +728,16 @@ public final class ConfigValidator {
 		w.dungeonDetectRadius = clampDouble("world.dungeonDetectRadius", w.dungeonDetectRadius, 8.0, 128.0, warnings);
 		w.bossDefaultHpMultiplier = clampDouble("world.bossDefaultHpMultiplier", w.bossDefaultHpMultiplier, 0.25, 4.0, warnings);
 
+		MageArenaConfig.HollowTitanOak oak = w.hollowTitanOak;
+		oak.detectRadius = clampInt("world.hollowTitanOak.detectRadius", oak.detectRadius, 48, 160, warnings);
+		oak.nestMaxActiveMobs = clampInt("world.hollowTitanOak.nestMaxActiveMobs", oak.nestMaxActiveMobs, 0, 24, warnings);
+		oak.nestSpawnCooldownTicks = clampInt("world.hollowTitanOak.nestSpawnCooldownTicks", oak.nestSpawnCooldownTicks, 40, 1200, warnings);
+		oak.nestTriggerRange = clampDouble("world.hollowTitanOak.nestTriggerRange", oak.nestTriggerRange, 4.0, 32.0, warnings);
+		oak.ambientSoundIntervalTicks = clampInt("world.hollowTitanOak.ambientSoundIntervalTicks", oak.ambientSoundIntervalTicks, 40, 1200, warnings);
+		oak.ambientParticleCap = clampInt("world.hollowTitanOak.ambientParticleCap", oak.ambientParticleCap, 0, 40, warnings);
+		oak.hiddenChestLogs = clampInt("world.hollowTitanOak.hiddenChestLogs", oak.hiddenChestLogs, 0, 32, warnings);
+		oak.chestBonusLogs = clampInt("world.hollowTitanOak.chestBonusLogs", oak.chestBonusLogs, 0, 32, warnings);
+
 		MageArenaConfig.Materials mat = c.items.materials;
 		mat.magicOreMinDust = clampInt("items.materials.magicOreMinDust", mat.magicOreMinDust, 1, 8, warnings);
 		mat.magicOreMaxDust = clampInt("items.materials.magicOreMaxDust", mat.magicOreMaxDust, mat.magicOreMinDust, 16, warnings);
@@ -1020,6 +1030,28 @@ public final class ConfigValidator {
 		cp.mushroomDistractionIntervalLevel2 = clampInt("companions.mushroomDistractionIntervalLevel2", cp.mushroomDistractionIntervalLevel2, 15, cp.mushroomDistractionIntervalLevel1, warnings);
 		cp.mushroomDistractionIntervalLevel3 = clampInt("companions.mushroomDistractionIntervalLevel3", cp.mushroomDistractionIntervalLevel3, 10, cp.mushroomDistractionIntervalLevel2, warnings);
 		cp.mushroomDistractionParticleCount = clampInt("companions.mushroomDistractionParticleCount", cp.mushroomDistractionParticleCount, 0, 32, warnings);
+
+		MageArenaConfig.AncientTreant at = c.bosses.ancientTreant;
+		at.hp = clampDouble("bosses.ancientTreant.hp", at.hp, 40.0, 1000.0, warnings);
+		at.armor = clampDouble("bosses.ancientTreant.armor", at.armor, 0.0, 24.0, warnings);
+		at.attackDamage = clampDouble("bosses.ancientTreant.attackDamage", at.attackDamage, 2.0, 40.0, warnings);
+		at.meleeReach = clampDouble("bosses.ancientTreant.meleeReach", at.meleeReach, 2.0, 8.0, warnings);
+		at.meleeCooldownTicks = clampInt("bosses.ancientTreant.meleeCooldownTicks", at.meleeCooldownTicks, 12, 120, warnings);
+		at.moveSpeed = clampDouble("bosses.ancientTreant.moveSpeed", at.moveSpeed, 0.1, 0.45, warnings);
+		at.knockbackResistance = clampDouble("bosses.ancientTreant.knockbackResistance", at.knockbackResistance, 0.0, 1.0, warnings);
+		at.rootSlamRadius = clampDouble("bosses.ancientTreant.rootSlamRadius", at.rootSlamRadius, 2.5, 14.0, warnings);
+		at.rootSlamDamage = clampDouble("bosses.ancientTreant.rootSlamDamage", at.rootSlamDamage, 1.0, 35.0, warnings);
+		at.rootSlamTelegraphTicks = clampInt("bosses.ancientTreant.rootSlamTelegraphTicks", at.rootSlamTelegraphTicks, 8, 60, warnings);
+		at.rootSlamCooldownTicks = clampInt("bosses.ancientTreant.rootSlamCooldownTicks", at.rootSlamCooldownTicks, 30, 400, warnings);
+		at.rootSlowTicks = clampInt("bosses.ancientTreant.rootSlowTicks", at.rootSlowTicks, 10, 300, warnings);
+		at.rootSlowAmplifier = clampInt("bosses.ancientTreant.rootSlowAmplifier", at.rootSlowAmplifier, 0, 4, warnings);
+		at.summonCooldownTicks = clampInt("bosses.ancientTreant.summonCooldownTicks", at.summonCooldownTicks, 60, 800, warnings);
+		at.summonMaxActive = clampInt("bosses.ancientTreant.summonMaxActive", at.summonMaxActive, 0, 10, warnings);
+		at.summonCount = clampInt("bosses.ancientTreant.summonCount", at.summonCount, 1, 4, warnings);
+		at.phase2HpFraction = clampDouble("bosses.ancientTreant.phase2HpFraction", at.phase2HpFraction, 0.1, 0.85, warnings);
+		at.phase2SpeedMultiplier = clampDouble("bosses.ancientTreant.phase2SpeedMultiplier", at.phase2SpeedMultiplier, 1.0, 2.0, warnings);
+		at.phase2CooldownMultiplier = clampDouble("bosses.ancientTreant.phase2CooldownMultiplier", at.phase2CooldownMultiplier, 0.4, 1.0, warnings);
+		at.bossBarRange = clampDouble("bosses.ancientTreant.bossBarRange", at.bossBarRange, 16.0, 128.0, warnings);
 		return warnings;
 	}
 

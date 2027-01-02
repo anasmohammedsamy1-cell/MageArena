@@ -1,0 +1,115 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:mana_dust",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:oak_log",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 4,
+              "max": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:magic_ore",
+          "weight": 2,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:heartwood_acorn",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:wildroot",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.65
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_thunderbolt",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_dark_blast",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_wisp",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_rock",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_divine_light",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_blink",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mage_arena:torn_page_bubble",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

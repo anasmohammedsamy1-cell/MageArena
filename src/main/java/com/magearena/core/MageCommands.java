@@ -130,6 +130,7 @@ public final class MageCommands {
 			mage.then(Commands.literal("place")
 					.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 					.then(Commands.literal("test_dungeon").executes(ctx -> placePiece(ctx, "test_dungeon")))
+					.then(Commands.literal("hollow_titan_oak").executes(ctx -> placePiece(ctx, "hollow_titan_oak")))
 					.then(Commands.literal("sphere").executes(ctx -> placePiece(ctx, "sphere")))
 					.then(Commands.literal("cylinder").executes(ctx -> placePiece(ctx, "cylinder")))
 					.then(Commands.literal("arch").executes(ctx -> placePiece(ctx, "arch")))
@@ -338,6 +339,17 @@ public final class MageCommands {
 		if ("test_dungeon".equals(piece)) {
 			int ops = TestDungeonBuilder.schedule(level, origin, 1, seed, ms ->
 					player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms)));
+			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
+					piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
+			return 1;
+		}
+		if ("hollow_titan_oak".equals(piece)) {
+			var built = com.magearena.world.dungeon.oak.HollowTitanOakBuilder.plan(level, origin, 1, seed);
+			MageArenaWorldData.get(level.getServer()).replaceDungeonForFlag(built.state());
+			int ops = PlacementScheduler.enqueue(piece, level, built.buffer(), ms -> {
+				com.magearena.world.dungeon.oak.HollowTitanOakBuilder.populateHiddenChests(level, built.hiddenChests(), seed);
+				player.sendSystemMessage(Component.translatable("mage_arena.command.place.done", piece, ms));
+			});
 			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.place.started",
 					piece, origin.getX(), origin.getY(), origin.getZ(), ops), false);
 			return 1;

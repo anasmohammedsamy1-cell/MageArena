@@ -42,14 +42,19 @@ public class S00BootstrapGameTests {
 		helper.succeed();
 	}
 
-	/** Spec 06: #mage_arena:bosses must contain exactly these entries. Mod bosses are added by later sessions. */
+	/** Spec 06: #mage_arena:bosses must contain exactly these entries. Mod bosses are added by their dungeon sessions (S17 adds Ancient Treant). */
 	@GameTest(structure = EMPTY)
 	public void bossesTagHasExactSpecEntries(GameTestHelper helper) {
-		assertTagExactly(helper, "bosses", List.of("ender_dragon", "wither", "warden", "elder_guardian"));
+		assertTagExactly(helper, "bosses", List.of(
+				"minecraft:ender_dragon",
+				"minecraft:wither",
+				"minecraft:warden",
+				"minecraft:elder_guardian",
+				"mage_arena:ancient_treant"));
 		helper.succeed();
 	}
 
-	private static void assertTagExactly(GameTestHelper helper, String name, List<String> expectedPaths) {
+	private static void assertTagExactly(GameTestHelper helper, String name, List<String> expectedEntries) {
 		var lookup = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE);
 		TagKey<EntityType<?>> key = TagKey.create(Registries.ENTITY_TYPE,
 				Identifier.fromNamespaceAndPath("mage_arena", name));
@@ -63,8 +68,8 @@ public class S00BootstrapGameTests {
 			actual.add(holder.getRegisteredName());
 		}
 		Set<String> expected = new TreeSet<>();
-		for (String path : expectedPaths) {
-			expected.add("minecraft:" + path);
+		for (String entry : expectedEntries) {
+			expected.add(entry.contains(":") ? entry : "minecraft:" + entry);
 		}
 		helper.assertTrue(actual.equals(expected),
 				"tag #mage_arena:" + name + " is " + actual + ", expected " + expected);

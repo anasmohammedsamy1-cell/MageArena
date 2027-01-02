@@ -1405,6 +1405,64 @@ public final class ConfigManager {
 				defaults.companions.mushroomDistractionIntervalLevel3, () -> get().companions.mushroomDistractionIntervalLevel3);
 		TUNABLES.register("companions.mushroomDistractionParticleCount", "Mushroom Man distraction particle burst cap",
 				defaults.companions.mushroomDistractionParticleCount, () -> get().companions.mushroomDistractionParticleCount);
+
+		TUNABLES.register("world.hollowTitanOak.detectRadius", "Hollow Titan Oak player detection radius",
+				defaults.world.hollowTitanOak.detectRadius, () -> get().world.hollowTitanOak.detectRadius);
+		TUNABLES.register("world.hollowTitanOak.nestMaxActiveMobs", "Hollow Titan Oak max active nest mobs per tree",
+				defaults.world.hollowTitanOak.nestMaxActiveMobs, () -> get().world.hollowTitanOak.nestMaxActiveMobs);
+		TUNABLES.register("world.hollowTitanOak.nestSpawnCooldownTicks", "Hollow Titan Oak nest spawn interval (ticks)",
+				defaults.world.hollowTitanOak.nestSpawnCooldownTicks, () -> get().world.hollowTitanOak.nestSpawnCooldownTicks);
+		TUNABLES.register("world.hollowTitanOak.nestTriggerRange", "Hollow Titan Oak nest activation distance",
+				defaults.world.hollowTitanOak.nestTriggerRange, () -> get().world.hollowTitanOak.nestTriggerRange);
+		TUNABLES.register("world.hollowTitanOak.ambientSoundIntervalTicks", "Hollow Titan Oak ambient sound interval (ticks)",
+				defaults.world.hollowTitanOak.ambientSoundIntervalTicks, () -> get().world.hollowTitanOak.ambientSoundIntervalTicks);
+		TUNABLES.register("world.hollowTitanOak.ambientParticleCap", "Hollow Titan Oak ambient particle burst cap",
+				defaults.world.hollowTitanOak.ambientParticleCap, () -> get().world.hollowTitanOak.ambientParticleCap);
+		TUNABLES.register("world.hollowTitanOak.hiddenChestLogs", "Hollow Titan Oak hidden room oak log count",
+				defaults.world.hollowTitanOak.hiddenChestLogs, () -> get().world.hollowTitanOak.hiddenChestLogs);
+		TUNABLES.register("world.hollowTitanOak.chestBonusLogs", "Hollow Titan Oak completion chest oak log bonus",
+				defaults.world.hollowTitanOak.chestBonusLogs, () -> get().world.hollowTitanOak.chestBonusLogs);
+
+		TUNABLES.register("bosses.ancientTreant.hp", "Ancient Treant max HP (Flag 1 boss, spec 10)",
+				defaults.bosses.ancientTreant.hp, () -> get().bosses.ancientTreant.hp);
+		TUNABLES.register("bosses.ancientTreant.armor", "Ancient Treant innate armor",
+				defaults.bosses.ancientTreant.armor, () -> get().bosses.ancientTreant.armor);
+		TUNABLES.register("bosses.ancientTreant.attackDamage", "Ancient Treant branch melee damage",
+				defaults.bosses.ancientTreant.attackDamage, () -> get().bosses.ancientTreant.attackDamage);
+		TUNABLES.register("bosses.ancientTreant.meleeReach", "Ancient Treant melee reach",
+				defaults.bosses.ancientTreant.meleeReach, () -> get().bosses.ancientTreant.meleeReach);
+		TUNABLES.register("bosses.ancientTreant.meleeCooldownTicks", "Ancient Treant melee cooldown (ticks)",
+				defaults.bosses.ancientTreant.meleeCooldownTicks, () -> get().bosses.ancientTreant.meleeCooldownTicks);
+		TUNABLES.register("bosses.ancientTreant.moveSpeed", "Ancient Treant base movement speed",
+				defaults.bosses.ancientTreant.moveSpeed, () -> get().bosses.ancientTreant.moveSpeed);
+		TUNABLES.register("bosses.ancientTreant.knockbackResistance", "Ancient Treant knockback resistance",
+				defaults.bosses.ancientTreant.knockbackResistance, () -> get().bosses.ancientTreant.knockbackResistance);
+		TUNABLES.register("bosses.ancientTreant.rootSlamRadius", "Ancient Treant Root Slam AoE radius",
+				defaults.bosses.ancientTreant.rootSlamRadius, () -> get().bosses.ancientTreant.rootSlamRadius);
+		TUNABLES.register("bosses.ancientTreant.rootSlamDamage", "Ancient Treant Root Slam peak damage",
+				defaults.bosses.ancientTreant.rootSlamDamage, () -> get().bosses.ancientTreant.rootSlamDamage);
+		TUNABLES.register("bosses.ancientTreant.rootSlamTelegraphTicks", "Ancient Treant Root Slam telegraph ticks",
+				defaults.bosses.ancientTreant.rootSlamTelegraphTicks, () -> get().bosses.ancientTreant.rootSlamTelegraphTicks);
+		TUNABLES.register("bosses.ancientTreant.rootSlamCooldownTicks", "Ancient Treant Root Slam cooldown (ticks)",
+				defaults.bosses.ancientTreant.rootSlamCooldownTicks, () -> get().bosses.ancientTreant.rootSlamCooldownTicks);
+		TUNABLES.register("bosses.ancientTreant.rootSlowTicks", "Ancient Treant Root Slam Slowness duration (ticks)",
+				defaults.bosses.ancientTreant.rootSlowTicks, () -> get().bosses.ancientTreant.rootSlowTicks);
+		TUNABLES.register("bosses.ancientTreant.rootSlowAmplifier", "Ancient Treant Root Slam Slowness amplifier",
+				defaults.bosses.ancientTreant.rootSlowAmplifier, () -> get().bosses.ancientTreant.rootSlowAmplifier);
+		TUNABLES.register("bosses.ancientTreant.summonCooldownTicks", "Ancient Treant Phase 2 summon cooldown (ticks)",
+				defaults.bosses.ancientTreant.summonCooldownTicks, () -> get().bosses.ancientTreant.summonCooldownTicks);
+		TUNABLES.register("bosses.ancientTreant.summonMaxActive", "Ancient Treant max active summoned adds",
+				defaults.bosses.ancientTreant.summonMaxActive, () -> get().bosses.ancientTreant.summonMaxActive);
+		TUNABLES.register("bosses.ancientTreant.summonCount", "Ancient Treant adds summoned per pulse",
+				defaults.bosses.ancientTreant.summonCount, () -> get().bosses.ancientTreant.summonCount);
+		TUNABLES.register("bosses.ancientTreant.phase2HpFraction", "Ancient Treant Phase 2 HP threshold fraction",
+				defaults.bosses.ancientTreant.phase2HpFraction, () -> get().bosses.ancientTreant.phase2HpFraction);
+		TUNABLES.register("bosses.ancientTreant.phase2SpeedMultiplier", "Ancient Treant Phase 2 speed multiplier",
+				defaults.bosses.ancientTreant.phase2SpeedMultiplier, () -> get().bosses.ancientTreant.phase2SpeedMultiplier);
+		TUNABLES.register("bosses.ancientTreant.phase2CooldownMultiplier", "Ancient Treant Phase 2 cooldown multiplier",
+				defaults.bosses.ancientTreant.phase2CooldownMultiplier, () -> get().bosses.ancientTreant.phase2CooldownMultiplier);
+		TUNABLES.register("bosses.ancientTreant.bossBarRange", "Ancient Treant boss health bar range",
+				defaults.bosses.ancientTreant.bossBarRange, () -> get().bosses.ancientTreant.bossBarRange);
 	}
 
 	private static MageArenaConfig.SpellKeyword spellOr(String spellId, MageArenaConfig.SpellKeyword fallback) {

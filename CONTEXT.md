@@ -1615,3 +1615,60 @@ Focused post-S09 fix pass based on human playtest feedback (no S10 work, zero ne
     - **Regression test & checklists:** Added `s16_distracted_kill_xp_via_after_death_owner_golem_and_safety` to `S16CompanionsGameTests.java` (original test assertions untouched). Updated Section 7 of `docs/checklists/S16.md` and `outputs/deliveries/S16/S16-checklist.md`. No `src/main/resources/` files changed, so `.github/workflows/build.yml` required-entries list needs no change.
     - **26.4.1 API note (verified):** In Fabric API `0.170.0+26.4.1` (`26.4` branch), `ServerLivingEntityEvents.AFTER_DAMAGE` explicitly skips dead/dying entities (`!isDeadOrDying()`); always use `ServerLivingEntityEvents.AFTER_DEATH` (`void afterDeath(LivingEntity, DamageSource)`) for kill attribution.
   - **Honest verification limits:** container has no JDK 25, no Gradle, no `.git` repo, no `gh` CLI/token, and no Minecraft display/client. Push `CompanionService.java`, `MageArena.java`, `S16CompanionsGameTests.java`, `docs/checklists/S16.md`, `outputs/deliveries/S16/S16-checklist.md`, and `CONTEXT.md` to `main` and watch `.github/workflows/build.yml` go `19/19` green before **CHECKPOINT 3** manual playtesting via `docs/checklists/S16.md`. S16 remains **not accepted**; S17 has not started.
+
+## Status Correction — S16 & CHECKPOINT 3 Accepted (2027-01-02)
+- **Verified green baseline:** `main` HEAD `e1fd5412c6cb60621698cc58e45a15082c18273f`, GitHub Actions Run `#240` (`https://github.com/anasmohammedsamy1-cell/MageArena/actions/runs/53254489031`) — **19/19 jobs green**.
+- **Human acceptance:** **S16 — Companions** and **CHECKPOINT 3 (S11–S16)** were manually tested and **human-accepted on 2027-01-02** after the companion summon and `AFTER_DEATH` kill XP fixes. Historical notes above are preserved verbatim.
+- S17 is now authorized and implemented below (S18 has NOT started).
+
+## S17 — Flag Dungeon 1: Hollow Titan Oak + Ancient Treant (2027-01-02, IMPLEMENTED — NOT YET ACCEPTED)
+- **Baseline:** `main` HEAD `e1fd5412c6cb60621698cc58e45a15082c18273f` (Run `#240`, `19/19` green).
+- **Done:**
+  - **28 registered & clamped tunables** (`MageArenaConfig`, `ConfigValidator`, `ConfigManager`):
+    - `world.hollowTitanOak.*`: `detectRadius` (`96`), `nestMaxActiveMobs` (`6`), `nestSpawnCooldownTicks` (`160`), `nestTriggerRange` (`14.0`), `ambientSoundIntervalTicks` (`140`), `ambientParticleCap` (`12`), `hiddenChestLogs` (`6`), `chestBonusLogs` (`8`).
+    - `bosses.ancientTreant.*`: `hp` (`200`), `armor` (`8`), `attackDamage` (`12`), `meleeReach` (`4.2`), `meleeCooldownTicks` (`34`), `moveSpeed` (`0.22`), `knockbackResistance` (`0.95`), `rootSlamRadius` (`6.5`), `rootSlamDamage` (`10`), `rootSlamTelegraphTicks` (`22`), `rootSlamCooldownTicks` (`110`), `rootSlowTicks` (`80`), `rootSlowAmplifier` (`2`), `summonCooldownTicks` (`240`), `summonMaxActive` (`4`), `summonCount` (`2`), `phase2HpFraction` (`0.5`), `phase2SpeedMultiplier` (`1.25`), `phase2CooldownMultiplier` (`0.75`), `bossBarRange` (`48`).
+  - **Ancient Treant Boss (`mage_arena:ancient_treant`):**
+    - Pure helper `AncientTreantMath` (phase threshold, cooldown/speed scaling, Root Slam falloff, telegraph progress, summon cap, boss bar range).
+    - `AncientTreantEntity` (`Monster`): `ServerBossEvent` health bar (green→red `NOTCHED_10`), `SynchedEntityData` pose/slam sync, `ValueInput`/`ValueOutput` persistence, telegraphed Root Slam AoE with radial falloff + Slowness + knockup, heavy branch melee, Phase 2 (≤50% HP) enrage + bounded `SkeletonArmyEntity` guard summons (cleaned up on death/remove), `reduceMotion`-aware particles.
+    - Registered in `S17Bosses` with **zero natural spawning**; added to `data/mage_arena/tags/entity_type/bosses.json` so spec 06 immunities & 50% Fire Ball damage apply automatically via `SpellRules.isBoss(...)`.
+    - Repacked `AncientTreantModels.java` UV layout strictly inside `128×128` (zero overflow, zero overlap; integer `foot` height `5.0F`), client renderer via `S17BossesClient`.
+    - Pure-stdlib Python generator `tools/art/generate_s17_ancient_treant.py` generated `assets/mage_arena/textures/entity/bosses/ancient_treant.png` (`128×128` RGBA) and `docs/previews/s17-hollow-titan-oak-preview.png` (`980×620` RGBA).
+  - **Hollow Titan Oak Structure & Gameplay:**
+    - Pure zero-MC planner `HollowTitanOakLayout`: `130×130` footprint (`[-65, +64]`), `-40` buttress roots to `+90` canopy dome, open south entrance + Talking Mirror, **5 ascending sealed combat chambers**, **3 nest cavities**, **3 hidden loot rooms**, hanging platforms/bridges, canopy boss arena + altar + chest + north exit arch, deterministic per seed with variation across seeds.
+    - `HollowTitanOakBuilder` (`FlagSiteGenerator.StructureProvider`): off-thread geometry planning, bounded `FoundationCursor`, durable `PlacementScheduler.enqueueNatural`, safe `minY`/`maxY` clamping, guaranteed spiral-exit opening into canopy arena floor, hidden barrel loot via `mage_arena:chests/hollow_titan_oak_hidden` (MC 26.4.1 singular `"modifier"`/`"condition"` schema with real `torn_page_*` IDs and `wildroot`).
+    - `FlagSiteGenerator` extended with default `StructureProvider` hooks (`isPendingNatural`, `cancelNatural`, `footprintMin`, `footprintMax`, `entranceLanding`, `clearTransient`).
+    - `DungeonState` extended with backward-compatible optional Codec fields (`structure_id`, `unlock_pending`, `nest_spawners`) preserving legacy 15-arg constructor and S05 `TestDungeonBuilder` behavior.
+    - `DungeonEngine`: Hollow Titan Oak keeps Flag 1 gate open from start and across incomplete resets; runs scripted S15 combat waves (`ThornTreantEntity`, `ShadowWizardEntity`, `SkeletonArmyEntity`, `Skeleton`); bounded spider/cave-spider nest spawners (via `BuiltInRegistries.ENTITY_TYPE` — no fragile `monster.spider` import) with cleanup; spawns `AncientTreantEntity` after all 5 seals clear; **gates chest unlock & exit opening until Flag Rise animation completes** (with crash-safe fallback if server restarts during `unlockPending`); plays `reduceMotion`-aware ambient wood creak & spore cues.
+    - `DungeonChestBlock`: awards `world.hollowTitanOak.chestBonusLogs` (`8`) oak logs on Hollow Titan Oak claim without modifying S13 `flag_1.json`.
+    - `MageCommands`: added `/mage place hollow_titan_oak` dev command (populates hidden barrels on completion).
+  - **Loot tables (MC 26.4.1 singular schema):** `data/mage_arena/loot_table/entities/ancient_treant.json` and `data/mage_arena/loot_table/chests/hollow_titan_oak_hidden.json`.
+  - **Localization (`en_us.json` only — `ar_eg.json` untouched):** 10 new S17 keys.
+  - **Tests:**
+    - Updated `S00BootstrapGameTests.bossesTagHasExactSpecEntries` to accept full `namespace:path` names including `mage_arena:ancient_treant` (`nether_mobs` untouched).
+    - JUnit: `AncientTreantMathTest`, `HollowTitanOakLayoutTest`, `S17ResourcesTest`.
+    - GameTests: `S17HollowTitanOakGameTests` + `s17_hollow_titan_oak.json` + registered in `src/gametest/resources/fabric.mod.json`.
+  - **CI & Docs:** Updated `.github/workflows/build.yml` (3 new required jar entries, `ServerBossEvent`/`BossEvent`/`Container` `javap` probes, `S17HollowTitanOakGameTests` matrix batch, `S17` delivery/checklist/preview copies, `S17-delivery-all-variants` artifact name). Added `docs/checklists/S17.md`, `outputs/deliveries/S17/{INSTALL.md,S17-checklist.md}`, updated `docs/SESSIONS_INDEX.md`.
+- **Files added:**
+  - `src/main/java/com/magearena/mobs/{AncientTreantMath,AncientTreantEntity,S17Bosses}.java`
+  - `src/client/java/com/magearena/client/mobs/{AncientTreantRenderState,AncientTreantModels,S17BossesClient}.java`
+  - `src/main/java/com/magearena/world/dungeon/oak/{HollowTitanOakLayout,HollowTitanOakBuilder}.java`
+  - `tools/art/generate_s17_ancient_treant.py`, `docs/previews/s17-hollow-titan-oak-preview.png`
+  - `src/main/resources/assets/mage_arena/textures/entity/bosses/ancient_treant.png`
+  - `src/main/resources/data/mage_arena/loot_table/entities/ancient_treant.json`
+  - `src/main/resources/data/mage_arena/loot_table/chests/hollow_titan_oak_hidden.json`
+  - `src/test/java/com/magearena/mobs/AncientTreantMathTest.java`
+  - `src/test/java/com/magearena/world/dungeon/oak/HollowTitanOakLayoutTest.java`
+  - `src/test/java/com/magearena/S17ResourcesTest.java`
+  - `src/gametest/java/com/magearena/gametest/S17HollowTitanOakGameTests.java`
+  - `src/gametest/resources/data/mage_arena_gametest/test_environment/s17_hollow_titan_oak.json`
+  - `docs/checklists/S17.md`, `outputs/deliveries/S17/{INSTALL.md,S17-checklist.md}`
+- **Files edited:** `MageArenaConfig.java`, `ConfigValidator.java`, `ConfigManager.java`, `FlagSiteGenerator.java`, `DungeonState.java`, `DungeonEngine.java`, `DungeonChestBlock.java`, `MageArena.java`, `MageArenaClient.java`, `MageCommands.java`, `data/mage_arena/tags/entity_type/bosses.json`, `assets/mage_arena/lang/en_us.json`, `S00BootstrapGameTests.java`, `src/gametest/resources/fabric.mod.json`, `.github/workflows/build.yml`, `docs/SESSIONS_INDEX.md`, `CONTEXT.md`.
+- **26.4.1 API notes & decisions:**
+  - Spider/Cave Spider nest mobs spawn via `BuiltInRegistries.ENTITY_TYPE.getOptional(id)` (`minecraft:spider` / `minecraft:cave_spider`) + `EntitySpawnReason.STRUCTURE` to avoid guessing refactored MC 26.4.1 `monster.*` packages.
+  - S05 `TestDungeonBuilder` dungeons (`structureId.isEmpty()`) intentionally preserve immediate unlock on boss defeat so `S05WorldGameTests` remains green; only Hollow Titan Oak (`structureId == "mage_arena:hollow_titan_oak"`) gates unlock behind the flag-rise animation.
+  - Loot tables strictly use singular `"modifier"` and `"condition"` objects matching verified `flag_1.json`.
+  - Pure-stdlib PNG writer used in `tools/art/generate_s17_ancient_treant.py` (no PIL dependency), matching `generate_s16_companions.py`.
+- **Known issues / honest verification limits:**
+  - Authoring sandbox lacks `.git`, `gh` CLI/token, JDK 25, Gradle, and Minecraft display/client. No Gradle compile, JUnit, GameTest, JAR packaging, SHA-256, or runtime profiling timings could be measured here. Push to `main` and watch `.github/workflows/build.yml` go **20/20 green**, then playtest with `docs/checklists/S17.md`.
+  - **S17 is NOT yet accepted. S18 has NOT started.**
+

@@ -30,6 +30,7 @@ public final class MageArenaConfig {
 	public Relics relics = new Relics();
 	public Mobs mobs = new Mobs();
 	public Companions companions = new Companions();
+	public Bosses bosses = new Bosses();
 
 	/** World generation, flag chain, and dungeon engine tunables (S05, spec 11). */
 	public static final class World {
@@ -64,6 +65,28 @@ public final class MageArenaConfig {
 		public double dungeonDetectRadius = 48.0;
 		/** Global multiplier applied to placeholder/dungeon boss max HP. */
 		public double bossDefaultHpMultiplier = 1.0;
+		/** S17 Hollow Titan Oak dungeon tunables (spec 11.1, 11.2). */
+		public HollowTitanOak hollowTitanOak = new HollowTitanOak();
+	}
+
+	/** Tunables specific to Flag Dungeon 1: Hollow Titan Oak (S17). */
+	public static final class HollowTitanOak {
+		/** Detection radius covering the 130x130 footprint and +90 / -40 vertical span. */
+		public int detectRadius = 96;
+		/** Max concurrent extra mobs alive across all nest rooms in one tree instance. */
+		public int nestMaxActiveMobs = 6;
+		/** Ticks between nest spawn pulses while a player is near a nest room. */
+		public int nestSpawnCooldownTicks = 160;
+		/** Horizontal/3D trigger distance from a nest room center to wake spider/cave-spider spawns. */
+		public double nestTriggerRange = 14.0;
+		/** Interval (ticks) between ambient forest/creak sound cues inside the tree. */
+		public int ambientSoundIntervalTicks = 140;
+		/** Cap on ambient drifting spore/leaf particles emitted per pulse (respects reduceMotion). */
+		public int ambientParticleCap = 12;
+		/** Oak logs dropped as Flag 1 dungeon resource flavor inside each hidden room stash. */
+		public int hiddenChestLogs = 6;
+		/** Flag 1 extra resource flavor bonus oak logs granted upon completing the tree chest claim. */
+		public int chestBonusLogs = 8;
 	}
 
 	public static final class Accessibility {
@@ -1319,5 +1342,34 @@ public final class MageArenaConfig {
 		public int mushroomDistractionIntervalLevel2 = 40;
 		public int mushroomDistractionIntervalLevel3 = 30;
 		public int mushroomDistractionParticleCount = 8;
+	}
+
+	/** S17+ Flag Dungeon boss tunables (spec 10, 11.2). */
+	public static final class Bosses {
+		public AncientTreant ancientTreant = new AncientTreant();
+	}
+
+	/** Ancient Treant (Flag 1 boss, 200 HP default, spec 10). Never spawned naturally. */
+	public static final class AncientTreant {
+		public double hp = 200.0;
+		public double armor = 8.0;
+		public double attackDamage = 12.0;
+		public double meleeReach = 4.2;
+		public int meleeCooldownTicks = 34;
+		public double moveSpeed = 0.22;
+		public double knockbackResistance = 0.95;
+		public double rootSlamRadius = 6.5;
+		public double rootSlamDamage = 10.0;
+		public int rootSlamTelegraphTicks = 22;
+		public int rootSlamCooldownTicks = 110;
+		public int rootSlowTicks = 80;
+		public int rootSlowAmplifier = 2;
+		public int summonCooldownTicks = 240;
+		public int summonMaxActive = 4;
+		public int summonCount = 2;
+		public double phase2HpFraction = 0.5;
+		public double phase2SpeedMultiplier = 1.25;
+		public double phase2CooldownMultiplier = 0.75;
+		public double bossBarRange = 48.0;
 	}
 }

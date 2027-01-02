@@ -86,6 +86,13 @@ public class DungeonChestBlock extends Block {
 				Component.translatable("item.mage_arena.dungeon_note.lore"))));
 		giveOrDrop(serverLevel, serverPlayer, note);
 
+		if (dungeon.isHollowTitanOak()) {
+			int bonusLogs = Math.max(0, com.magearena.config.ConfigManager.get().world.hollowTitanOak.chestBonusLogs);
+			if (bonusLogs > 0) {
+				giveOrDrop(serverLevel, serverPlayer, new ItemStack(net.minecraft.world.item.Items.OAK_LOG, bonusLogs));
+			}
+		}
+
 		serverPlayer.giveExperiencePoints(150 * flagIdx);
 		serverPlayer.sendSystemMessage(Component.translatable("mage_arena.chest.claimed", flagName));
 		serverLevel.playSound(null, pos, unwrap(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.BLOCKS, 1.0F, 1.2F);

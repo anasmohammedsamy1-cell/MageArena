@@ -26,7 +26,32 @@ public record DungeonState(
 		long lastPlayerSeenGameTime,
 		String activeBossUuid,
 		List<ChamberState> chambers,
-		LayoutPositions positions) {
+		LayoutPositions positions,
+		String structureId,
+		boolean unlockPending,
+		List<BlockPos> nestSpawners) {
+
+	/** Legacy 15-argument constructor retained for S05 TestDungeonBuilder and existing tests. */
+	public DungeonState(
+			int flagIndex,
+			String dimensionId,
+			BlockPos origin,
+			int detectRadius,
+			boolean active,
+			boolean cleared,
+			boolean gateOpen,
+			boolean bossSpawned,
+			boolean bossDefeated,
+			boolean chestUnlocked,
+			int flagRiseProgress,
+			long lastPlayerSeenGameTime,
+			String activeBossUuid,
+			List<ChamberState> chambers,
+			LayoutPositions positions) {
+		this(flagIndex, dimensionId, origin, detectRadius, active, cleared, gateOpen, bossSpawned,
+				bossDefeated, chestUnlocked, flagRiseProgress, lastPlayerSeenGameTime, activeBossUuid,
+				chambers, positions, "", false, List.of());
+	}
 
 	/** One combat/seal chamber inside a dungeon. */
 	public record ChamberState(
@@ -99,12 +124,21 @@ public record DungeonState(
 			Codec.LONG.optionalFieldOf("last_player_seen", 0L).forGetter(DungeonState::lastPlayerSeenGameTime),
 			Codec.STRING.optionalFieldOf("active_boss_uuid", "").forGetter(DungeonState::activeBossUuid),
 			ChamberState.CODEC.listOf().optionalFieldOf("chambers", List.of()).forGetter(DungeonState::chambers),
-			LayoutPositions.CODEC.fieldOf("positions").forGetter(DungeonState::positions)
+			LayoutPositions.CODEC.fieldOf("positions").forGetter(DungeonState::positions),
+			Codec.STRING.optionalFieldOf("structure_id", "").forGetter(DungeonState::structureId),
+			Codec.BOOL.optionalFieldOf("unlock_pending", false).forGetter(DungeonState::unlockPending),
+			BlockPos.CODEC.listOf().optionalFieldOf("nest_spawners", List.of()).forGetter(DungeonState::nestSpawners)
 	).apply(i, DungeonState::new));
 
 	public DungeonState {
 		chambers = List.copyOf(chambers);
 		activeBossUuid = activeBossUuid == null ? "" : activeBossUuid;
+		structureId = structureId == null ? "" : structureId;
+		nestSpawners = List.copyOf(nestSpawners);
+	}
+
+	public boolean isHollowTitanOak() {
+		return "mage_arena:hollow_titan_oak".equals(structureId);
 	}
 
 	/** Stable identifier for this dungeon's reward chest (per-player claim tracking). */
@@ -136,56 +170,72 @@ public record DungeonState(
 		}
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, active, cleared,
 				gateOpen, bossSpawned, bossDefeated, chestUnlocked, flagRiseProgress,
-				lastPlayerSeenGameTime, activeBossUuid, next, positions);
+				lastPlayerSeenGameTime, activeBossUuid, next, positions, structureId, unlockPending, nestSpawners);
 	}
 
 	public DungeonState withActive(boolean nextActive, long gameTime) {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, nextActive, cleared,
 				gateOpen, bossSpawned, bossDefeated, chestUnlocked, flagRiseProgress,
-				gameTime, activeBossUuid, chambers, positions);
+				gameTime, activeBossUuid, chambers, positions, structureId, unlockPending, nestSpawners);
 	}
 
 	public DungeonState withLastPlayerSeen(long gameTime) {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, active, cleared,
 				gateOpen, bossSpawned, bossDefeated, chestUnlocked, flagRiseProgress,
-				gameTime, activeBossUuid, chambers, positions);
+				gameTime, activeBossUuid, chambers, positions, structureId, unlockPending, nestSpawners);
 	}
 
 	public DungeonState withGateOpen(boolean open) {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, active, cleared,
 				open, bossSpawned, bossDefeated, chestUnlocked, flagRiseProgress,
-				lastPlayerSeenGameTime, activeBossUuid, chambers, positions);
+				lastPlayerSeenGameTime, activeBossUuid, chambers, positions, structureId, unlockPending, nestSpawners);
 	}
 
 	public DungeonState withBossSpawned(String uuid) {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, active, cleared,
 				gateOpen, true, bossDefeated, chestUnlocked, flagRiseProgress,
-				lastPlayerSeenGameTime, uuid == null ? "" : uuid, chambers, positions);
+				lastPlayerSeenGameTime, uuid == null ? "" : uuid, chambers, positions, structureId, unlockPending, nestSpawners);
 	}
 
+	/** Legacy immediate unlock helper retained for S05 TestDungeonBuilder dungeons. */
 	public DungeonState withBossDefeated() {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, false, true,
 				true, true, true, true, 1,
-				lastPlayerSeenGameTime, "", chambers, positions);
+				lastPlayerSeenGameTime, "", chambers, positions, structureId, false, nestSpawners);
+	}
+
+	/** S17: boss defeated, flag-rise animation in progress, chest intentionally remains locked until rise finishes. */
+	public DungeonState withBossDefeatedPendingRise() {
+		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, false, false,
+				true, true, true, false, 1,
+				lastPlayerSeenGameTime, "", chambers, positions, structureId, true, nestSpawners);
+	}
+
+	/** S17: flag-rise animation finished — dungeon cleared, chest unlocked, exit opened. */
+	public DungeonState withFlagRiseCompleted() {
+		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, false, true,
+				true, true, true, true, 3,
+				lastPlayerSeenGameTime, "", chambers, positions, structureId, false, nestSpawners);
 	}
 
 	public DungeonState withFlagRiseProgress(int progress) {
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, active, cleared,
 				gateOpen, bossSpawned, bossDefeated, chestUnlocked, progress,
-				lastPlayerSeenGameTime, activeBossUuid, chambers, positions);
+				lastPlayerSeenGameTime, activeBossUuid, chambers, positions, structureId, unlockPending, nestSpawners);
 	}
 
 	/** Resets an incomplete dungeon back to its initial sealed combat state (spec 11.2). */
 	public DungeonState resetIncomplete(long gameTime) {
-		if (cleared) {
+		if (cleared || unlockPending) {
 			return this;
 		}
 		List<ChamberState> resetChambers = new ArrayList<>(chambers.size());
 		for (ChamberState ch : chambers) {
 			resetChambers.add(ch.reset());
 		}
+		boolean keepGateOpen = isHollowTitanOak();
 		return new DungeonState(flagIndex, dimensionId, origin, detectRadius, false, false,
-				false, false, false, false, 0,
-				gameTime, "", resetChambers, positions);
+				keepGateOpen, false, false, false, 0,
+				gameTime, "", resetChambers, positions, structureId, false, nestSpawners);
 	}
 }

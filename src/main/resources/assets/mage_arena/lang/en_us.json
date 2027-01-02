@@ -586,5 +586,15 @@
   "mage_arena.companion.not_owner": "That companion belongs to another mage.",
   "mage_arena.companion.level_up": "%s reached %s (%s)!",
   "mage_arena.command.companion.status": "%s — %s (%s), XP: %s, Deployed: %s",
-  "mage_arena.command.companion.xp": "Granted %s XP to %s (total: %s, rank: %s)."
+  "mage_arena.command.companion.xp": "Granted %s XP to %s (total: %s, rank: %s).",
+  "entity.mage_arena.ancient_treant": "Ancient Treant",
+  "mage_arena.boss.ancient_treant.phase2": "Ancient Treant — Enraged!",
+  "mage_arena.boss.ancient_treant.phase2_alert": "The Ancient Treant roars as corrupted roots surge from the canopy!",
+  "mage_arena.dungeon.oak.entrance": "You step beneath the towering boughs of the Hollow Titan Oak.",
+  "mage_arena.dungeon.oak.ambient": "Ancient timber creaks softly overhead.",
+  "mage_arena.dungeon.oak.nest_warning": "Skittering echoes from a nearby nest cavity!",
+  "mage_arena.dungeon.oak.boss_awakened": "All five seals are broken! The Ancient Treant awakens in the canopy!",
+  "mage_arena.dungeon.oak.flag_rising": "The First Flag is rising — the reward chest unlocks once it crests!",
+  "mage_arena.dungeon.oak.exit_open": "The First Flag has risen! The Dungeon Chest is unlocked and the canopy exit is open.",
+  "mage_arena.dungeon.oak.hidden_stash": "A concealed bark cache glints faintly behind the moss."
 }

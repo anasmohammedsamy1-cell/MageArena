@@ -34,9 +34,9 @@ The highest risks are voice recognition, the floating-book rendering and world g
 | S13 | Compasses, loot injection, unlock tables | S05, S12 | |
 | S14 | Villagers and NPCs | S11 | |
 | S15 | Regular mobs + natural spawning | S01 | |
-| S16 | Companions | S15 | |
-| **CHECKPOINT 3** | Progression systems playtest | S11–S16 | |
-| S17 | Dungeon 1: Hollow Titan Oak | S05, S15 | + Ancient Treant |
+| S16 | Companions | S15 | Human-accepted (2027-01-02, Build #240) |
+| **CHECKPOINT 3** | Progression systems playtest | S11–S16 | Human-accepted (2027-01-02, Build #240) |
+| S17 | Dungeon 1: Hollow Titan Oak | S05, S15 | + Ancient Treant — implemented, pending CI/playtest |
 | S18 | Dungeon 2: Sunken Toad Temple | S17 | + Toad King |
 | S19 | Dungeon 3: Crystal Cathedral | S18 | + Prism Guardian |
 | S20 | Dungeon 4: Lava Castle (Nether) | S19 | + Ember Warlock |

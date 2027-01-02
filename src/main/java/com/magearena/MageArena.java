@@ -94,7 +94,12 @@ public final class MageArena implements ModInitializer {
 		com.magearena.npc.NpcRegistrations.register();
 		com.magearena.npc.GnomePeddler.register();
 		com.magearena.mobs.S15Mobs.register();
+		com.magearena.mobs.S17Bosses.register();
 		com.magearena.companion.S16Companions.register();
+		com.magearena.world.dungeon.FlagSiteGenerator.register(
+				1,
+				com.magearena.world.dungeon.oak.HollowTitanOakBuilder.STRUCTURE_ID,
+				com.magearena.world.dungeon.oak.HollowTitanOakBuilder.PROVIDER);
 		com.magearena.core.MageArenaTriggers.register();
 		com.magearena.relic.RelicItems.register();
 		com.magearena.net.RelicNetworking.register();
@@ -271,6 +276,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.companion.CompanionService.clear();
 			PlacementScheduler.clear();
 			FlagSiteGenerator.clearTransient();
+			com.magearena.world.dungeon.oak.HollowTitanOakBuilder.clearTransient();
 			DungeonEngine.clearTransientVisuals();
 		});
 		LOGGER.info("Mage Arena initialized ({} tunables registered, {} spells)",
@@ -347,6 +353,7 @@ public final class MageArena implements ModInitializer {
 		com.magearena.relic.RelicService.tick(server);
 		com.magearena.mobs.SwampFrogHazardService.tick(server);
 		TestDungeonBuilder.tick(server);
+		com.magearena.world.dungeon.oak.HollowTitanOakBuilder.tick(server);
 		PlacementScheduler.tick(server);
 		DungeonEngine.tickVisuals(server);
 		if (server.getTickCount() % 2 == 0) {
