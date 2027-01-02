@@ -58,52 +58,130 @@ public class S07SpellsGameTests {
 		return e;
 	}
 
-	@GameTest(structure = EMPTY)
+	@GameTest(structure = EMPTY, maxTicks = 120)
 	public void dragonsBreathDistributesDamageRespectsPvpAndLeavesPool(GameTestHelper h) {
 		var level = h.getLevel();
 		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
 		level.getGameRules().set(GameRules.PVP, false, level.getServer());
 		DragonsBreathManager.clear();
-		try {
-			// yaw -90 faces +X.
-			ServerPlayer caster = casterWith(h, Map.of(DragonsBreathSpell.ID, 3), 2.5, 2.5, -90.0F);
-			Zombie target = spawnMob(h, EntityTypes.ZOMBIE, 6.5, 2.5);
-			LivingEntity boss = spawnMob(h, EntityTypes.ELDER_GUARDIAN, 7.5, 2.5);
-			ServerPlayer otherPlayer = casterWith(h, Map.of(), 6.5, 2.5, 0.0F);
 
-			float targetHpBefore = target.getHealth();
-			float bossHpBefore = boss.getHealth();
-			float otherHpBefore = otherPlayer.getHealth();
+		// yaw -90 faces +X.
+		ServerPlayer caster = casterWith(h, Map.of(DragonsBreathSpell.ID, 3), 2.5, 2.5, -90.0F);
+		Zombie target = spawnMob(h, EntityTypes.ZOMBIE, 6.5, 2.5);
+		LivingEntity boss = spawnMob(h, EntityTypes.ELDER_GUARDIAN, 7.5, 2.5);
+		ServerPlayer otherPlayer = casterWith(h, Map.of(), 6.5, 2.5, 0.0F);
 
-			DragonsBreathManager.startBreath(caster, SpellLevel.III);
-			h.assertTrue(DragonsBreathManager.activeStreamCount() == 1, "Active breath stream must be tracked");
-			h.assertTrue(target.getHealth() < targetHpBefore, "Opening pulse must damage zombie inside cone");
-			h.assertTrue(targetHpBefore - target.getHealth() < 8.0F,
-					"Dragon's Breath must distribute damage over pulses instead of applying full damage at once");
-			h.assertTrue(boss.getHealth() < bossHpBefore, "Bosses take normal damage from Dragon's Breath");
-			h.assertTrue(otherPlayer.getHealth() == otherHpBefore, "PvP=false must protect players from Dragon's Breath");
+		float targetHpBefore = target.getHealth();
+		float bossHpBefore = boss.getHealth();
+		float otherHpBefore = otherPlayer.getHealth();
 
-			// Advance past Level III 4 s (80 ticks) duration to create the active lingering damage pool.
-			for (int i = 0; i < 82; i++) {
-				DragonsBreathManager.tick(level.getServer());
+		// Guard against the documented tick-0 entity-visibility race (same pattern as S06SpellsGameTests):
+		// freshly spawned mobs may not yet be returned by getEntitiesOfClass on tick 0.
+		boolean[] castDone = { false };
+		boolean[] poolTicked = { false };
+		Zombie[] poolVictimRef = { null };
+		float[] poolHpBefore = { 0.0F };
+
+		AABB streamBox = AABB.ofSize(h.absoluteVec(new Vec3(5.5, 2.5, 2.5)), 16.0, 8.0, 12.0);
+		AABB poolBox = AABB.ofSize(h.absoluteVec(new Vec3(8.5, 2.5, 2.5)), 10.0, 6.0, 10.0);
+
+		h.succeedWhen(() -> {
+			if (!castDone[0]) {
+				List<LivingEntity> inStream = level.getEntitiesOfClass(LivingEntity.class, streamBox);
+				if (!inStream.contains(target) || !inStream.contains(boss) || !inStream.contains(otherPlayer)) {
+					throw new AssertionError("waiting for breath stream targets to be queryable");
+				}
+				castDone[0] = true;
+				DragonsBreathManager.startBreath(caster, SpellLevel.III);
+				h.assertTrue(DragonsBreathManager.activeStreamCount() == 1, "Active breath stream must be tracked");
+				h.assertTrue(target.getHealth() < targetHpBefore, "Opening pulse must damage zombie inside cone");
+				h.assertTrue(targetHpBefore - target.getHealth() < 8.0F,
+						"Dragon's Breath must distribute damage over pulses instead of applying full damage at once");
+				h.assertTrue(boss.getHealth() < bossHpBefore, "Bosses take normal damage from Dragon's Breath");
+				h.assertTrue(otherPlayer.getHealth() == otherHpBefore, "PvP=false must protect players from Dragon's Breath");
+
+				// Advance past Level III 4 s (80 ticks) duration to create the active lingering damage pool.
+				for (int i = 0; i < 82; i++) {
+					DragonsBreathManager.tick(level.getServer());
+				}
+				h.assertTrue(DragonsBreathManager.activeStreamCount() == 0, "Stream must end after duration");
+				h.assertTrue(DragonsBreathManager.activeCloudCount() == 1, "Lingering cloud must spawn at end of stream");
+				h.assertTrue(DragonsBreathManager.coneFxEventCount() >= 30,
+						"Level III 4s breath stream must emit continuous BREATH_CONE FX events every 2 ticks");
+
+				// Spawn a fresh zombie inside the lingering pool and wait until it is queryable.
+				Zombie victim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
+				poolVictimRef[0] = victim;
+				poolHpBefore[0] = victim.getHealth();
 			}
-			h.assertTrue(DragonsBreathManager.activeStreamCount() == 0, "Stream must end after duration");
-			h.assertTrue(DragonsBreathManager.activeCloudCount() == 1, "Lingering cloud must spawn at end of stream");
-			h.assertTrue(DragonsBreathManager.coneFxEventCount() >= 30,
-					"Level III 4s breath stream must emit continuous BREATH_CONE FX events every 2 ticks");
 
-			// Move a fresh zombie into the lingering pool and confirm damage over time.
-			Zombie poolVictim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
-			float poolHpBefore = poolVictim.getHealth();
-			for (int i = 0; i < 20; i++) {
-				DragonsBreathManager.tick(level.getServer());
+			Zombie poolVictim = poolVictimRef[0];
+			if (!poolTicked[0]) {
+				List<LivingEntity> inPool = level.getEntitiesOfClass(LivingEntity.class, poolBox);
+				if (!inPool.contains(poolVictim)) {
+					throw new AssertionError("waiting for lingering pool victim to be queryable");
+				}
+				poolTicked[0] = true;
+				for (int i = 0; i < 20; i++) {
+					DragonsBreathManager.tick(level.getServer());
+				}
 			}
-			h.assertTrue(poolVictim.getHealth() < poolHpBefore, "Level III lingering pool must damage mobs inside it");
-		} finally {
+
+			h.assertTrue(poolVictim.getHealth() < poolHpBefore[0],
+					"Level III lingering pool must damage mobs inside it (hp " + poolVictim.getHealth()
+							+ "/" + poolHpBefore[0] + " pos=" + poolVictim.position()
+							+ " clouds=" + DragonsBreathManager.activeCloudCount()
+							+ " cloud=" + DragonsBreathManager.firstCloudDebugInfo() + ")");
 			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
 			DragonsBreathManager.clear();
+		});
+	}
+
+	@GameTest(structure = EMPTY, maxTicks = 140)
+	public void dragonsBreathLevel3PoolDamagesOverMultipleTicks(GameTestHelper h) {
+		var level = h.getLevel();
+		boolean prevPvp = level.getGameRules().get(GameRules.PVP);
+		level.getGameRules().set(GameRules.PVP, false, level.getServer());
+		DragonsBreathManager.clear();
+
+		ServerPlayer caster = casterWith(h, Map.of(DragonsBreathSpell.ID, 3), 2.5, 2.5, -90.0F);
+		ServerPlayer protectedPlayer = casterWith(h, Map.of(), 8.5, 2.5, 0.0F);
+		float protectedHp = protectedPlayer.getHealth();
+
+		// Start Level III stream and advance directly to spawn its lingering damage pool.
+		DragonsBreathManager.startBreath(caster, SpellLevel.III);
+		for (int i = 0; i < 80; i++) {
+			DragonsBreathManager.tick(level.getServer());
 		}
-		h.succeed();
+		h.assertTrue(DragonsBreathManager.activeCloudCount() == 1, "Lingering Level III cloud must be active");
+
+		// Spawn a fresh victim after the stream ends so no residual hurt immunity carries over from the cone.
+		Zombie poolVictim = spawnMob(h, EntityTypes.ZOMBIE, 8.5, 2.5);
+		float initialHp = poolVictim.getHealth();
+		float[] firstHitHp = { Float.NaN };
+		AABB poolBox = AABB.ofSize(h.absoluteVec(new Vec3(8.5, 2.5, 2.5)), 10.0, 6.0, 10.0);
+
+		h.succeedWhen(() -> {
+			List<LivingEntity> inPool = level.getEntitiesOfClass(LivingEntity.class, poolBox);
+			if (!inPool.contains(poolVictim)) {
+				throw new AssertionError("waiting for multi-tick pool victim to be queryable");
+			}
+			float hp = poolVictim.getHealth();
+			if (Float.isNaN(firstHitHp[0])) {
+				if (hp < initialHp) {
+					firstHitHp[0] = hp;
+				}
+				throw new AssertionError("waiting for first lingering-pool damage tick (hp=" + hp + ")");
+			}
+			h.assertTrue(protectedPlayer.getHealth() == protectedHp,
+					"PvP=false must continue protecting players inside the Level III pool");
+			h.assertTrue(hp < firstHitHp[0],
+					"Level III lingering pool must deal repeated damage over multiple ticks (first="
+							+ firstHitHp[0] + " current=" + hp
+							+ " cloud=" + DragonsBreathManager.firstCloudDebugInfo() + ")");
+			level.getGameRules().set(GameRules.PVP, prevPvp, level.getServer());
+			DragonsBreathManager.clear();
+		});
 	}
 
 	@GameTest(structure = EMPTY)

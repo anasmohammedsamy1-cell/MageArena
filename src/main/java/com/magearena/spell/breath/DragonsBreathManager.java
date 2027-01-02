@@ -57,6 +57,17 @@ public final class DragonsBreathManager {
 		return coneFxEventCount;
 	}
 
+	/** Read-only summary of the first active lingering cloud for GameTest diagnostics. */
+	public static String firstCloudDebugInfo() {
+		if (CLOUDS.isEmpty()) {
+			return "none";
+		}
+		BreathCloud c = CLOUDS.get(0);
+		return "center=" + c.center + " radius=" + c.radius + " remaining=" + c.remainingTicks
+				+ " elapsed=" + c.elapsedTicks + " dealsDamage=" + c.dealsDamage
+				+ " dmgPerPulse=" + c.damagePerPulse;
+	}
+
 	public static void clear() {
 		STREAMS.clear();
 		CLOUDS.clear();
@@ -165,9 +176,10 @@ public final class DragonsBreathManager {
 			if (cloud.remainingTicks % cloudFxInterval == 0) {
 				FxSync.sendBreathCloud(world, cloud.level.number(), cloud.center, cloud.radius);
 			}
-			if (cloud.dealsDamage && cloud.remainingTicks % interval == 0) {
+			if (cloud.dealsDamage && cloud.elapsedTicks % interval == 0) {
 				pulseCloud(world, server, cloud);
 			}
+			cloud.elapsedTicks++;
 			if (cloud.remainingTicks <= 0) {
 				cit.remove();
 			}
@@ -315,6 +327,7 @@ public final class DragonsBreathManager {
 		final Vec3 center;
 		final double radius;
 		int remainingTicks;
+		int elapsedTicks;
 		final boolean dealsDamage;
 		final float damagePerPulse;
 
@@ -326,6 +339,7 @@ public final class DragonsBreathManager {
 			this.center = center;
 			this.radius = radius;
 			this.remainingTicks = remainingTicks;
+			this.elapsedTicks = 0;
 			this.dealsDamage = dealsDamage;
 			this.damagePerPulse = damagePerPulse;
 		}

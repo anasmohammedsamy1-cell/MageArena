@@ -22,15 +22,28 @@ class AncientTreantMathTest {
 
 	@Test
 	void rootSlamFalloffAndTelegraphProgress() {
-		assertEquals(10.0, AncientTreantMath.rootSlamDamageAtDistance(10.0, 0.0, 6.5), 1e-6);
-		assertTrue(AncientTreantMath.rootSlamDamageAtDistance(10.0, 3.25, 6.5) < 10.0);
-		assertTrue(AncientTreantMath.rootSlamDamageAtDistance(10.0, 6.5, 6.5) > 0.0);
-		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(10.0, 6.6, 6.5), 1e-6);
+		assertEquals(10.0, AncientTreantMath.rootSlamDamageAtDistance(0.0, 6.5, 10.0), 1e-6);
+		assertEquals(7.0, AncientTreantMath.rootSlamDamageAtDistance(3.25, 6.5, 10.0), 1e-6);
+		assertTrue(AncientTreantMath.rootSlamDamageAtDistance(3.25, 6.5, 10.0) < 10.0);
+		assertEquals(4.0, AncientTreantMath.rootSlamDamageAtDistance(6.5, 6.5, 10.0), 1e-6);
+		assertTrue(AncientTreantMath.rootSlamDamageAtDistance(6.5, 6.5, 10.0) > 0.0);
+		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(6.6, 6.5, 10.0), 1e-6);
+
+		// Boundary & invalid-input regression checks.
+		assertEquals(10.0, AncientTreantMath.rootSlamDamageAtDistance(-1.0, 6.5, 10.0), 1e-6);
+		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(0.0, 0.0, 10.0), 1e-6);
+		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(0.0, -3.0, 10.0), 1e-6);
+		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(0.0, 6.5, 0.0), 1e-6);
+		assertEquals(0.0, AncientTreantMath.rootSlamDamageAtDistance(0.0, 6.5, -5.0), 1e-6);
+		assertTrue(AncientTreantMath.rootSlamDamageAtDistance(1.0, 6.5, 10.0)
+				> AncientTreantMath.rootSlamDamageAtDistance(4.0, 6.5, 10.0));
 
 		assertEquals(0.0, AncientTreantMath.telegraphProgress(0, 22), 1e-6);
+		assertEquals(0.0, AncientTreantMath.telegraphProgress(-5, 22), 1e-6);
 		assertEquals(0.5, AncientTreantMath.telegraphProgress(11, 22), 1e-6);
 		assertEquals(1.0, AncientTreantMath.telegraphProgress(22, 22), 1e-6);
 		assertEquals(1.0, AncientTreantMath.telegraphProgress(40, 22), 1e-6);
+		assertEquals(1.0, AncientTreantMath.telegraphProgress(0, 0), 1e-6);
 	}
 
 	@Test

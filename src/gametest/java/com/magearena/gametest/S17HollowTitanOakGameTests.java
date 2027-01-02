@@ -63,7 +63,8 @@ public class S17HollowTitanOakGameTests {
 	@GameTest(environment = ENV, maxTicks = 100)
 	public void s17_flag1_provider_registered_and_gate_open_while_others_gated(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
-		ServerPlayer player = (ServerPlayer) h.makeMockPlayer(GameType.SURVIVAL);
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
 
 		h.assertTrue(HollowTitanOakLayout.STRUCTURE_ID.equals(FlagSiteGenerator.structureIdFor(1)),
 				"Flag 1 must use Hollow Titan Oak structure provider");
