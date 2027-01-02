@@ -109,6 +109,30 @@ public record DungeonState(
 		).apply(i, LayoutPositions::new));
 	}
 
+	/**
+	 * Optional S17+ dungeon metadata grouped into one nested Codec field so {@link DungeonState#CODEC}
+	 * stays within DFU's 16-field {@code RecordCodecBuilder.group()} limit while preserving all 15
+	 * original top-level JSON fields from S05/S13/S16 saves.
+	 */
+	public record DungeonMetadata(
+			String structureId,
+			boolean unlockPending,
+			List<BlockPos> nestSpawners) {
+
+		public static final DungeonMetadata EMPTY = new DungeonMetadata("", false, List.of());
+
+		public static final Codec<DungeonMetadata> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.STRING.optionalFieldOf("structure_id", "").forGetter(DungeonMetadata::structureId),
+				Codec.BOOL.optionalFieldOf("unlock_pending", false).forGetter(DungeonMetadata::unlockPending),
+				BlockPos.CODEC.listOf().optionalFieldOf("nest_spawners", List.of()).forGetter(DungeonMetadata::nestSpawners)
+		).apply(i, DungeonMetadata::new));
+
+		public DungeonMetadata {
+			structureId = structureId == null ? "" : structureId;
+			nestSpawners = nestSpawners == null ? List.of() : List.copyOf(nestSpawners);
+		}
+	}
+
 	public static final Codec<DungeonState> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("flag_index").forGetter(DungeonState::flagIndex),
 			Codec.STRING.fieldOf("dimension_id").forGetter(DungeonState::dimensionId),
@@ -125,16 +149,44 @@ public record DungeonState(
 			Codec.STRING.optionalFieldOf("active_boss_uuid", "").forGetter(DungeonState::activeBossUuid),
 			ChamberState.CODEC.listOf().optionalFieldOf("chambers", List.of()).forGetter(DungeonState::chambers),
 			LayoutPositions.CODEC.fieldOf("positions").forGetter(DungeonState::positions),
-			Codec.STRING.optionalFieldOf("structure_id", "").forGetter(DungeonState::structureId),
-			Codec.BOOL.optionalFieldOf("unlock_pending", false).forGetter(DungeonState::unlockPending),
-			BlockPos.CODEC.listOf().optionalFieldOf("nest_spawners", List.of()).forGetter(DungeonState::nestSpawners)
-	).apply(i, DungeonState::new));
+			DungeonMetadata.CODEC.optionalFieldOf("metadata", DungeonMetadata.EMPTY).forGetter(DungeonState::metadata)
+	).apply(i, DungeonState::fromCodec));
 
 	public DungeonState {
-		chambers = List.copyOf(chambers);
+		chambers = chambers == null ? List.of() : List.copyOf(chambers);
 		activeBossUuid = activeBossUuid == null ? "" : activeBossUuid;
 		structureId = structureId == null ? "" : structureId;
-		nestSpawners = List.copyOf(nestSpawners);
+		nestSpawners = nestSpawners == null ? List.of() : List.copyOf(nestSpawners);
+	}
+
+	/** View of the optional S17+ metadata stored under the nested {@code metadata} Codec field. */
+	public DungeonMetadata metadata() {
+		return new DungeonMetadata(structureId, unlockPending, nestSpawners);
+	}
+
+	private static DungeonState fromCodec(
+			int flagIndex,
+			String dimensionId,
+			BlockPos origin,
+			int detectRadius,
+			boolean active,
+			boolean cleared,
+			boolean gateOpen,
+			boolean bossSpawned,
+			boolean bossDefeated,
+			boolean chestUnlocked,
+			int flagRiseProgress,
+			long lastPlayerSeenGameTime,
+			String activeBossUuid,
+			List<ChamberState> chambers,
+			LayoutPositions positions,
+			DungeonMetadata metadata) {
+		DungeonMetadata meta = metadata == null ? DungeonMetadata.EMPTY : metadata;
+		return new DungeonState(
+				flagIndex, dimensionId, origin, detectRadius, active, cleared,
+				gateOpen, bossSpawned, bossDefeated, chestUnlocked, flagRiseProgress,
+				lastPlayerSeenGameTime, activeBossUuid, chambers, positions,
+				meta.structureId(), meta.unlockPending(), meta.nestSpawners());
 	}
 
 	public boolean isHollowTitanOak() {

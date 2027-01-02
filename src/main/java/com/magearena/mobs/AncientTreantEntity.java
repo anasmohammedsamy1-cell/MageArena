@@ -68,10 +68,7 @@ public class AncientTreantEntity extends Monster {
 	private static final EntityDataAccessor<Integer> MELEE_SWING_TICKS =
 			SynchedEntityData.defineId(AncientTreantEntity.class, EntityDataSerializers.INT);
 
-	private final ServerBossEvent bossEvent = new ServerBossEvent(
-			Component.translatable("entity.mage_arena.ancient_treant"),
-			BossEvent.BossBarColor.GREEN,
-			BossEvent.BossBarOverlay.NOTCHED_10);
+	private final ServerBossEvent bossEvent;
 
 	private int meleeCooldownTicks = 0;
 	private int slamCooldownTicks = 60;
@@ -81,6 +78,11 @@ public class AncientTreantEntity extends Monster {
 
 	public AncientTreantEntity(EntityType<? extends AncientTreantEntity> type, Level level) {
 		super(type, level);
+		this.bossEvent = new ServerBossEvent(
+				this.getUUID(),
+				Component.translatable("entity.mage_arena.ancient_treant"),
+				BossEvent.BossBarColor.GREEN,
+				BossEvent.BossBarOverlay.NOTCHED_10);
 		this.xpReward = 120;
 	}
 
