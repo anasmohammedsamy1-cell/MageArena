@@ -57,7 +57,7 @@
 ## 7. Progression, Stat Scaling, FX & Death/Resummon
 - [ ] Run `/mage companion status` — both start at `Novice (I)`, `XP: 0`.
 - [ ] Have your Golem defeat a hostile Zombie → XP increases once (`+1` by default).
-- [ ] While your Mushroom Man is distracting a Zombie, defeat the Zombie yourself (or let your Golem finish it) → Mushroom Man gains XP once.
+- [ ] While your Mushroom Man is distracting a Zombie, defeat the Zombie yourself (or let your Golem finish it) → Mushroom Man gains XP once (Golem also gains XP once if it got the kill; unrelated kills grant no XP).
 - [ ] Level up to **Adept (II)** (`8 XP`, or `/mage companion xp golem 8`) and **Master (III)** (`24 XP`, or `/mage companion xp golem 16`):
   - Chat shows `"<Companion> reached Adept (II)!"` / `"<Companion> reached Master (III)!"`.
   - Level-up chime + totem/happy-villager particles play (or particles suppressed when `reduceMotion` is enabled in `config/mage_arena.json`).

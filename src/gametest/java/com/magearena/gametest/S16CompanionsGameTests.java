@@ -537,4 +537,91 @@ public class S16CompanionsGameTests {
 
 		h.succeed();
 	}
+
+	@GameTest(structure = EMPTY, environment = ENV, maxTicks = 80)
+	public void s16_distracted_kill_xp_via_after_death_owner_golem_and_safety(GameTestHelper h) {
+		List<Entity> spawned = new ArrayList<>();
+		registerCleanup(h, spawned);
+		ServerLevel level = h.getLevel();
+		MageArenaConfig.Companions cfg = ConfigManager.get().companions;
+		ServerPlayer owner = playerAt(h, 4, 2, 4);
+		ServerPlayer otherPlayer = playerAt(h, 9, 2, 4);
+
+		GolemCompanionEntity ownerGolem =
+				(GolemCompanionEntity) CompanionService.summonForPlayer(level, owner, CompanionType.GOLEM);
+		MushroomManCompanionEntity ownerMush =
+				(MushroomManCompanionEntity) CompanionService.summonForPlayer(level, owner, CompanionType.MUSHROOM_MAN);
+		GolemCompanionEntity otherGolem =
+				(GolemCompanionEntity) CompanionService.summonForPlayer(level, otherPlayer, CompanionType.GOLEM);
+		spawned.addAll(List.of(ownerGolem, ownerMush, otherGolem));
+
+		int xpStep = cfg.xpPerHostileKill;
+
+		// 1. Owner kills distracted zombie via real AFTER_DEATH path -> Mushroom Man +1 once, Golem unchanged
+		Zombie ownerKillZombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(5.5, 2.0, 4.5));
+		ownerKillZombie.setNoAi(true);
+		spawned.add(ownerKillZombie);
+		CompanionService.markDistracted(ownerKillZombie.getUUID(), owner.getUUID());
+		ownerKillZombie.hurtServer(level, level.damageSources().playerAttack(owner), 100.0F);
+		h.assertTrue(ownerKillZombie.getHealth() <= 0.01F, "ownerKillZombie killed");
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep,
+				"owner killing distracted zombie credits mushroom_man once");
+		h.assertTrue(CompanionService.data(owner).golem().xp() == 0,
+				"owner killing distracted zombie does not credit golem");
+		h.assertTrue(!CompanionService.creditKillXp(level, ownerMush, ownerKillZombie),
+				"duplicate credit rejected after AFTER_DEATH owner kill");
+
+		// 2. Owner's Golem kills distracted zombie via real AFTER_DEATH path -> Golem +1 once, Mushroom Man +1 once
+		Zombie golemKillZombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(5.5, 2.0, 5.5));
+		golemKillZombie.setNoAi(true);
+		spawned.add(golemKillZombie);
+		CompanionService.markDistracted(golemKillZombie.getUUID(), owner.getUUID());
+		golemKillZombie.hurtServer(level, level.damageSources().mobAttack(ownerGolem), 100.0F);
+		h.assertTrue(golemKillZombie.getHealth() <= 0.01F, "golemKillZombie killed");
+		h.assertTrue(CompanionService.data(owner).golem().xp() == xpStep,
+				"golem killing distracted zombie credits owner golem once");
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep * 2,
+				"owner's golem killing distracted zombie credits mushroom_man once");
+		h.assertTrue(!CompanionService.creditKillXp(level, ownerGolem, golemKillZombie),
+				"duplicate golem credit rejected after AFTER_DEATH kill");
+		h.assertTrue(!CompanionService.creditKillXp(level, ownerMush, golemKillZombie),
+				"duplicate mushroom_man credit rejected after AFTER_DEATH golem kill");
+
+		// 3. Unrelated player / other Golem / environmental kills do NOT credit owner's Mushroom Man
+		Zombie otherKillZombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(6.5, 2.0, 4.5));
+		otherKillZombie.setNoAi(true);
+		spawned.add(otherKillZombie);
+		CompanionService.markDistracted(otherKillZombie.getUUID(), owner.getUUID());
+		otherKillZombie.hurtServer(level, level.damageSources().playerAttack(otherPlayer), 100.0F);
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep * 2,
+				"another player killing distracted zombie must not credit owner's mushroom_man");
+
+		Zombie otherGolemKillZombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(6.5, 2.0, 5.5));
+		otherGolemKillZombie.setNoAi(true);
+		spawned.add(otherGolemKillZombie);
+		CompanionService.markDistracted(otherGolemKillZombie.getUUID(), owner.getUUID());
+		otherGolemKillZombie.hurtServer(level, level.damageSources().mobAttack(otherGolem), 100.0F);
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep * 2,
+				"another player's golem killing distracted zombie must not credit owner's mushroom_man");
+		h.assertTrue(CompanionService.data(otherPlayer).golem().xp() == xpStep,
+				"other player's golem still receives its own kill XP once");
+
+		Zombie envKillZombie = h.spawn(EntityTypes.ZOMBIE, new Vec3(7.0, 2.0, 4.5));
+		envKillZombie.setNoAi(true);
+		spawned.add(envKillZombie);
+		CompanionService.markDistracted(envKillZombie.getUUID(), owner.getUUID());
+		envKillZombie.hurtServer(level, level.damageSources().generic(), 100.0F);
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep * 2,
+				"environmental death of distracted zombie must not credit mushroom_man");
+
+		// 4. Ineligible non-hostile target (Villager) never awards XP even if marked and killed by owner
+		Villager villager = h.spawn(EntityTypes.VILLAGER, new Vec3(4.5, 2.0, 6.0));
+		spawned.add(villager);
+		CompanionService.markDistracted(villager.getUUID(), owner.getUUID());
+		villager.hurtServer(level, level.damageSources().playerAttack(owner), 100.0F);
+		h.assertTrue(CompanionService.data(owner).mushroomMan().xp() == xpStep * 2,
+				"non-hostile villager kill must not credit mushroom_man");
+
+		h.succeed();
+	}
 }

@@ -153,8 +153,8 @@ public final class MageArena implements ModInitializer {
 			}
 			com.magearena.relic.RelicService.onAfterDamage(entity, source, baseDamageTaken, damageTaken, blocked);
 			com.magearena.mobs.SwampFrogHazardService.onAfterDamage(entity, source, damageTaken, blocked);
-			com.magearena.companion.CompanionService.onAfterDamage(entity, source, damageTaken, blocked);
 		});
+		ServerLivingEntityEvents.AFTER_DEATH.register(com.magearena.companion.CompanionService::onAfterDeath);
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) newPlayer.level()).getServer();
 			PixieDustManager.endForPlayer(oldPlayer, false);

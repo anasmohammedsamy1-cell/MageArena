@@ -405,27 +405,37 @@ public final class CompanionService {
 		}
 	}
 
-	/**
-	 * Hooked into {@code ServerLivingEntityEvents.AFTER_DAMAGE} to catch kills of mobs distracted
-	 * by a player's Mushroom Man (and fallback deaths caused directly by a Golem companion).
-	 */
-	public static void onAfterDamage(Entity entity, DamageSource source, float damageTaken, boolean blocked) {
-		if (blocked || damageTaken <= 0.0F || !(entity instanceof LivingEntity victim)) {
-			return;
+	/** Consumes and returns the active distraction owner UUID for {@code hostileMobUuid}, if unexpired. */
+	private static UUID consumeDistractionMark(UUID hostileMobUuid) {
+		if (hostileMobUuid == null) {
+			return null;
 		}
-		if (victim.getHealth() > 0.01F || !(victim.level() instanceof ServerLevel sl)) {
+		DistractionMark mark = DISTRACTION_MARKS.remove(hostileMobUuid);
+		if (mark == null || System.currentTimeMillis() > mark.expiresAtMs()) {
+			return null;
+		}
+		return mark.ownerUuid();
+	}
+
+	/**
+	 * Hooked into {@code ServerLivingEntityEvents.AFTER_DEATH} (note: Fabric API 26.4
+	 * {@code AFTER_DAMAGE} is guarded by {@code !isDeadOrDying()} and never fires on lethal hits).
+	 * Handles companion death safety net and credits Golem / Mushroom Man kill XP once per victim.
+	 */
+	public static void onAfterDeath(LivingEntity victim, DamageSource source) {
+		if (victim == null || !(victim.level() instanceof ServerLevel sl)) {
 			return;
 		}
 		if (victim instanceof AbstractCompanionEntity companion) {
 			onCompanionDied(sl, companion);
 			return;
 		}
-		Entity attacker = source.getEntity();
+		Entity attacker = source != null ? source.getEntity() : null;
 		if (attacker instanceof GolemCompanionEntity golem) {
 			creditKillXp(sl, golem, victim);
 		}
 		// If a hostile mob distracted by a player's Mushroom Man dies to the owner or their Golem, credit it once.
-		UUID distractionOwnerId = distractedByOwner(victim.getUUID());
+		UUID distractionOwnerId = consumeDistractionMark(victim.getUUID());
 		if (distractionOwnerId != null) {
 			boolean killedByOwnerOrGolem = (attacker instanceof ServerPlayer sp && sp.getUUID().equals(distractionOwnerId))
 					|| (attacker instanceof GolemCompanionEntity g && g.isOwnedBy(distractionOwnerId));
