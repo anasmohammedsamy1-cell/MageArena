@@ -8,14 +8,23 @@ import com.magearena.world.build.PlacementScheduler;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagSite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongConsumer;
@@ -70,8 +79,57 @@ public final class FlagSiteGenerator {
 	private record RegisteredStructure(String structureId, StructureProvider provider) {
 	}
 
+	public enum TeleportRequestStatus {
+		TELEPORTED_EXISTING,
+		STARTED_GENERATION,
+		ALREADY_IN_PROGRESS,
+		INVALID_STATE
+	}
+
+	public record TeleportRequestResult(TeleportRequestStatus status, BlockPos landing, int flagIndex,
+			boolean awaitingArrival) {
+	}
+
+	private record TicketKey(String dimensionId, ChunkPos chunk) {
+	}
+
+	private static final int TELEPORT_TICKET_RADIUS = 2;
+	private static final int TELEPORT_TIMEOUT_TICKS = 300;
+
+	private static final class PendingTeleport {
+		final UUID playerId;
+		final int flagIndex;
+		final String dimensionId;
+		final ServerLevel targetLevel;
+		final ChunkPos originChunk;
+		final int requestedTick;
+		final int timeoutTicks;
+		final boolean notifyAsExisting;
+		BlockPos approxOrigin;
+		BlockPos landing;
+		boolean scheduleAttempted;
+		boolean ticketAcquired;
+
+		PendingTeleport(UUID playerId, int flagIndex, String dimensionId, ServerLevel targetLevel,
+				ChunkPos originChunk, BlockPos approxOrigin, BlockPos landing, int requestedTick,
+				int timeoutTicks, boolean notifyAsExisting) {
+			this.playerId = playerId;
+			this.flagIndex = flagIndex;
+			this.dimensionId = dimensionId;
+			this.targetLevel = targetLevel;
+			this.originChunk = originChunk;
+			this.approxOrigin = approxOrigin.immutable();
+			this.landing = landing.immutable();
+			this.requestedTick = requestedTick;
+			this.timeoutTicks = timeoutTicks;
+			this.notifyAsExisting = notifyAsExisting;
+		}
+	}
+
 	private static final Map<Integer, RegisteredStructure> PROVIDERS = new HashMap<>();
 	private static final Set<Integer> ACTIVE_JOBS = ConcurrentHashMap.newKeySet();
+	private static final Map<UUID, PendingTeleport> PENDING_TELEPORTS = new ConcurrentHashMap<>();
+	private static final Map<TicketKey, Integer> TELEPORT_TICKET_REFS = new HashMap<>();
 	private static final AtomicInteger SUPPRESS_CHUNK_LOAD = new AtomicInteger();
 
 	static {
@@ -106,8 +164,10 @@ public final class FlagSiteGenerator {
 		return reg != null ? reg.structureId() : FlagDefinition.byIndex(flagIndex).placeholderStructureId();
 	}
 
-	/** Clears transient in-flight job tracking on server stop so restarts can resume interrupted PLACING sites. */
+	/** Clears transient in-flight job tracking and releases pending teleport tickets on server stop. */
 	public static void clearTransient() {
+		releaseAllTeleportTickets();
+		PENDING_TELEPORTS.clear();
 		ACTIVE_JOBS.clear();
 		PENDING_FLAGS.clear();
 		PENDING_CHUNKS.clear();
@@ -116,6 +176,25 @@ public final class FlagSiteGenerator {
 		for (RegisteredStructure reg : PROVIDERS.values()) {
 			reg.provider().clearTransient();
 		}
+	}
+
+	/** Cleans up any pending async teleport request when a player disconnects. */
+	public static void onPlayerDisconnect(UUID playerId) {
+		if (playerId == null) {
+			return;
+		}
+		PendingTeleport removed = PENDING_TELEPORTS.remove(playerId);
+		if (removed != null) {
+			releaseTeleportTicket(removed);
+		}
+	}
+
+	public static int pendingTeleportCount() {
+		return PENDING_TELEPORTS.size();
+	}
+
+	public static boolean hasPendingTeleport(UUID playerId) {
+		return playerId != null && PENDING_TELEPORTS.containsKey(playerId);
 	}
 
 	public static boolean isJobActive(int flagIndex) {
@@ -167,9 +246,9 @@ public final class FlagSiteGenerator {
 		return true;
 	}
 
-	/** Drains only requests whose callback tick has passed; all world access happens here. */
+	/** Drains deferred chunk-load requests and advances pending async teleport arrivals within tick budgets. */
 	public static void onServerTickStart(MinecraftServer server) {
-		if (DEFERRED_REQUESTS.isEmpty()) {
+		if (DEFERRED_REQUESTS.isEmpty() && PENDING_TELEPORTS.isEmpty()) {
 			return;
 		}
 		long startNs = System.nanoTime();
@@ -177,32 +256,40 @@ public final class FlagSiteGenerator {
 		long deadlineNs = startNs + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(
 				Math.max(1, config.naturalPlanTimeBudgetMillis));
 		int maxOperations = Math.max(1, config.naturalPlanMaxOperationsPerTick);
-		int requests = DEFERRED_REQUESTS.size();
 		int inspected = 0;
-		for (int i = 0; i < requests; i++) {
-			if (inspected > 0 && (inspected >= maxOperations || System.nanoTime() >= deadlineNs)) {
-				break;
+
+		if (!DEFERRED_REQUESTS.isEmpty()) {
+			int requests = DEFERRED_REQUESTS.size();
+			for (int i = 0; i < requests; i++) {
+				if (inspected > 0 && (inspected >= maxOperations || System.nanoTime() >= deadlineNs)) {
+					break;
+				}
+				DeferredRequest request = DEFERRED_REQUESTS.poll();
+				if (request == null) {
+					break;
+				}
+				inspected++;
+				if (request.readyTick() > server.getTickCount()) {
+					DEFERRED_REQUESTS.add(request);
+					continue;
+				}
+				if (!MageArenaWorldData.get(server).isInitialized()) {
+					DEFERRED_REQUESTS.add(request);
+					continue;
+				}
+				ServerLevel level = findLevel(server, request.dimensionId());
+				if (level == null) {
+					DEFERRED_REQUESTS.add(request);
+					continue;
+				}
+				PENDING_CHUNKS.remove(new ChunkRequestKey(request.dimensionId(), request.chunkX(), request.chunkZ()));
+				processChunkRequest(level, request.chunkX(), request.chunkZ());
 			}
-			DeferredRequest request = DEFERRED_REQUESTS.poll();
-			if (request == null) {
-				return;
-			}
-			inspected++;
-			if (request.readyTick() > server.getTickCount()) {
-				DEFERRED_REQUESTS.add(request);
-				continue;
-			}
-			if (!MageArenaWorldData.get(server).isInitialized()) {
-				DEFERRED_REQUESTS.add(request);
-				continue;
-			}
-			ServerLevel level = findLevel(server, request.dimensionId());
-			if (level == null) {
-				DEFERRED_REQUESTS.add(request);
-				continue;
-			}
-			PENDING_CHUNKS.remove(new ChunkRequestKey(request.dimensionId(), request.chunkX(), request.chunkZ()));
-			processChunkRequest(level, request.chunkX(), request.chunkZ());
+		}
+
+		if (!PENDING_TELEPORTS.isEmpty() && inspected < maxOperations
+				&& (inspected == 0 || System.nanoTime() < deadlineNs)) {
+			tickPendingTeleports(server, deadlineNs, maxOperations - inspected);
 		}
 	}
 
@@ -358,6 +445,7 @@ public final class FlagSiteGenerator {
 					}
 				});
 				MageArena.LOGGER.warn("Natural flag site #{} returned to UNPLACED after a planning failure", flagIndex);
+				failPendingTeleportsForFlag(level.getServer(), flagIndex, "planning failed");
 				return;
 			}
 			latest.findFlagSite(flagIndex).ifPresent(cur -> {
@@ -409,9 +497,272 @@ public final class FlagSiteGenerator {
 	}
 
 	/**
-	 * Used by dev-only OP {@code /mage tp_flag <n>}: loads the small footprint chunk rectangle,
-	 * guarantees the site's dungeon is completely built before arrival, and returns a safe landing spot.
+	 * Non-blocking command entry point for {@code /mage tp_flag <n>}.
+	 * Never calls {@code level.getChunk()}, {@code buildImmediate()}, or {@code BuildBuffer.stampImmediate()},
+	 * and never cancels a valid in-flight natural generation job.
 	 */
+	public static TeleportRequestResult requestTeleportToFlag(ServerPlayer player, ServerLevel targetLevel,
+			int flagIndex) {
+		if (player == null || targetLevel == null) {
+			return new TeleportRequestResult(TeleportRequestStatus.INVALID_STATE, BlockPos.ZERO, flagIndex, false);
+		}
+		var server = targetLevel.getServer();
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		Optional<FlagSite> optSite = data.findFlagSite(flagIndex);
+		RegisteredStructure reg = PROVIDERS.get(flagIndex);
+		if (optSite.isEmpty() || reg == null) {
+			return new TeleportRequestResult(TeleportRequestStatus.INVALID_STATE, BlockPos.ZERO, flagIndex, false);
+		}
+		FlagSite site = optSite.get();
+		UUID playerId = player.getUUID();
+		String dimId = targetLevel.dimension().identifier().toString();
+		String jobName = jobNameFor(flagIndex);
+
+		// Deduplicate repeated /mage tp_flag requests for the same flag while already pending.
+		PendingTeleport existing = PENDING_TELEPORTS.get(playerId);
+		if (existing != null) {
+			if (existing.flagIndex == flagIndex && existing.dimensionId.equals(dimId)) {
+				return new TeleportRequestResult(
+						existing.notifyAsExisting ? TeleportRequestStatus.TELEPORTED_EXISTING : TeleportRequestStatus.ALREADY_IN_PROGRESS,
+						existing.landing, flagIndex, true);
+			}
+			// Player switched to a different flag; release the old teleport ticket without killing generation.
+			PENDING_TELEPORTS.remove(playerId, existing);
+			releaseTeleportTicket(existing);
+		}
+
+		var cleared = clearedDungeonAtSite(data, site);
+		if (site.clearedOnce() || cleared.isPresent() || site.isPlaced()) {
+			BlockPos origin = cleared.isPresent() ? cleared.get().origin()
+					: new BlockPos(site.x(), site.y(), site.z());
+			if ((site.clearedOnce() || cleared.isPresent()) && !site.isPlaced()) {
+				data.updateFlagSite(site.withPlacement(FlagSite.STATE_PLACED, reg.structureId(), origin.getY()));
+			}
+			BlockPos landing = reg.provider().entranceLanding(origin);
+			if (targetLevel.isLoaded(landing)) {
+				prepareSafeLandingPad(targetLevel, landing);
+				teleportPlayerSafely(player, targetLevel, landing);
+				return new TeleportRequestResult(TeleportRequestStatus.TELEPORTED_EXISTING, landing, flagIndex, false);
+			}
+			ChunkPos originChunk = new ChunkPos(origin.getX() >> 4, origin.getZ() >> 4);
+			PendingTeleport pending = new PendingTeleport(playerId, flagIndex, dimId, targetLevel,
+					originChunk, origin, landing, server.getTickCount(), TELEPORT_TIMEOUT_TICKS, true);
+			pending.scheduleAttempted = true;
+			PENDING_TELEPORTS.put(playerId, pending);
+			acquireTeleportTicket(pending);
+			return new TeleportRequestResult(TeleportRequestStatus.TELEPORTED_EXISTING, landing, flagIndex, true);
+		}
+
+		boolean alreadyRunning = ACTIVE_JOBS.contains(flagIndex)
+				|| PlacementScheduler.hasJob(jobName)
+				|| reg.provider().isPendingNatural(jobName);
+		BlockPos approxOrigin = new BlockPos(site.x(), site.y(), site.z());
+		BlockPos landing = reg.provider().entranceLanding(approxOrigin);
+
+		if (targetLevel.isLoaded(approxOrigin)) {
+			// Safe to inspect loaded surface height and start (or resume) the non-blocking async pipeline.
+			if (!alreadyRunning) {
+				ACTIVE_JOBS.add(flagIndex);
+				if (!resumeOrScheduleSite(targetLevel, data, site)) {
+					ACTIVE_JOBS.remove(flagIndex);
+					PENDING_FLAGS.remove(flagIndex);
+				}
+			}
+			FlagSite latest = data.findFlagSite(flagIndex).orElse(site);
+			BlockPos resolvedOrigin = new BlockPos(latest.x(), latest.y(), latest.z());
+			landing = reg.provider().entranceLanding(resolvedOrigin);
+			TeleportRequestStatus status = alreadyRunning
+					? TeleportRequestStatus.ALREADY_IN_PROGRESS
+					: TeleportRequestStatus.STARTED_GENERATION;
+			if (targetLevel.isLoaded(landing)) {
+				prepareSafeLandingPad(targetLevel, landing);
+				teleportPlayerSafely(player, targetLevel, landing);
+				return new TeleportRequestResult(status, landing, flagIndex, false);
+			}
+			ChunkPos originChunk = new ChunkPos(resolvedOrigin.getX() >> 4, resolvedOrigin.getZ() >> 4);
+			PendingTeleport pending = new PendingTeleport(playerId, flagIndex, dimId, targetLevel,
+					originChunk, resolvedOrigin, landing, server.getTickCount(), TELEPORT_TIMEOUT_TICKS, false);
+			pending.scheduleAttempted = true;
+			PENDING_TELEPORTS.put(playerId, pending);
+			acquireTeleportTicket(pending);
+			return new TeleportRequestResult(status, landing, flagIndex, true);
+		}
+
+		// Target origin chunk is unloaded: request only a small async arrival ticket (never full 130x130 footprint).
+		ChunkPos originChunk = new ChunkPos(approxOrigin.getX() >> 4, approxOrigin.getZ() >> 4);
+		PendingTeleport pending = new PendingTeleport(playerId, flagIndex, dimId, targetLevel,
+				originChunk, approxOrigin, landing, server.getTickCount(), TELEPORT_TIMEOUT_TICKS, false);
+		pending.scheduleAttempted = alreadyRunning;
+		PENDING_TELEPORTS.put(playerId, pending);
+		acquireTeleportTicket(pending);
+		return new TeleportRequestResult(
+				alreadyRunning ? TeleportRequestStatus.ALREADY_IN_PROGRESS : TeleportRequestStatus.STARTED_GENERATION,
+				landing, flagIndex, true);
+	}
+
+	private static void tickPendingTeleports(MinecraftServer server, long deadlineNs, int maxOperations) {
+		int processed = 0;
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		Iterator<Map.Entry<UUID, PendingTeleport>> it = PENDING_TELEPORTS.entrySet().iterator();
+		while (it.hasNext() && processed < maxOperations) {
+			if (processed > 0 && System.nanoTime() >= deadlineNs) {
+				break;
+			}
+			PendingTeleport req = it.next().getValue();
+			if (req.targetLevel.getServer() != server) {
+				continue;
+			}
+			processed++;
+			ServerPlayer player = server.getPlayerList().getPlayer(req.playerId);
+			if (player == null || !player.isAlive() || player.isRemoved()) {
+				it.remove();
+				releaseTeleportTicket(req);
+				continue;
+			}
+			if (server.getTickCount() - req.requestedTick > req.timeoutTicks) {
+				it.remove();
+				releaseTeleportTicket(req);
+				player.sendSystemMessage(Component.translatable("mage_arena.command.tp_flag.timeout",
+						req.flagIndex, req.flagIndex));
+				continue;
+			}
+			RegisteredStructure reg = PROVIDERS.get(req.flagIndex);
+			FlagSite site = data.findFlagSite(req.flagIndex).orElse(null);
+			if (reg == null || site == null) {
+				it.remove();
+				releaseTeleportTicket(req);
+				player.sendSystemMessage(Component.translatable("mage_arena.command.tp_flag.failed",
+						req.flagIndex, "missing site or provider"));
+				continue;
+			}
+			if (!req.scheduleAttempted && req.targetLevel.isLoaded(req.approxOrigin)) {
+				req.scheduleAttempted = true;
+				var cleared = clearedDungeonAtSite(data, site);
+				if (site.clearedOnce() || cleared.isPresent() || site.isPlaced()) {
+					BlockPos origin = cleared.isPresent() ? cleared.get().origin()
+							: new BlockPos(site.x(), site.y(), site.z());
+					req.approxOrigin = origin;
+					req.landing = reg.provider().entranceLanding(origin);
+				} else {
+					String jobName = jobNameFor(req.flagIndex);
+					boolean alreadyRunning = ACTIVE_JOBS.contains(req.flagIndex)
+							|| PlacementScheduler.hasJob(jobName)
+							|| reg.provider().isPendingNatural(jobName);
+					if (!alreadyRunning) {
+						ACTIVE_JOBS.add(req.flagIndex);
+						if (!resumeOrScheduleSite(req.targetLevel, data, site)) {
+							ACTIVE_JOBS.remove(req.flagIndex);
+							PENDING_FLAGS.remove(req.flagIndex);
+						}
+					}
+					FlagSite latest = data.findFlagSite(req.flagIndex).orElse(site);
+					req.approxOrigin = new BlockPos(latest.x(), latest.y(), latest.z());
+					req.landing = reg.provider().entranceLanding(req.approxOrigin);
+				}
+			}
+			if (req.scheduleAttempted && req.targetLevel.isLoaded(req.landing)) {
+				prepareSafeLandingPad(req.targetLevel, req.landing);
+				teleportPlayerSafely(player, req.targetLevel, req.landing);
+				it.remove();
+				releaseTeleportTicket(req);
+				Component flagName = Component.translatable(FlagDefinition.byIndex(req.flagIndex).nameKey());
+				String msgKey = req.notifyAsExisting
+						? "mage_arena.command.tp_flag.done"
+						: "mage_arena.command.tp_flag.arrived_generating";
+				player.sendSystemMessage(Component.translatable(msgKey,
+						req.flagIndex, flagName, req.dimensionId,
+						req.landing.getX(), req.landing.getY(), req.landing.getZ()));
+			}
+		}
+	}
+
+	private static void failPendingTeleportsForFlag(MinecraftServer server, int flagIndex, String reason) {
+		Iterator<Map.Entry<UUID, PendingTeleport>> it = PENDING_TELEPORTS.entrySet().iterator();
+		while (it.hasNext()) {
+			PendingTeleport req = it.next().getValue();
+			if (req.flagIndex != flagIndex || req.targetLevel.getServer() != server) {
+				continue;
+			}
+			it.remove();
+			releaseTeleportTicket(req);
+			ServerPlayer player = server.getPlayerList().getPlayer(req.playerId);
+			if (player != null) {
+				player.sendSystemMessage(Component.translatable("mage_arena.command.tp_flag.failed",
+						flagIndex, reason));
+			}
+		}
+	}
+
+	private static void acquireTeleportTicket(PendingTeleport req) {
+		if (req.ticketAcquired) {
+			return;
+		}
+		TicketKey key = new TicketKey(req.dimensionId, req.originChunk);
+		synchronized (TELEPORT_TICKET_REFS) {
+			int refs = TELEPORT_TICKET_REFS.getOrDefault(key, 0);
+			TELEPORT_TICKET_REFS.put(key, refs + 1);
+			if (refs == 0) {
+				req.targetLevel.getChunkSource().addTicketWithRadius(
+						TicketType.PORTAL, req.originChunk, TELEPORT_TICKET_RADIUS);
+			}
+		}
+		req.ticketAcquired = true;
+	}
+
+	private static void releaseTeleportTicket(PendingTeleport req) {
+		if (!req.ticketAcquired) {
+			return;
+		}
+		req.ticketAcquired = false;
+		TicketKey key = new TicketKey(req.dimensionId, req.originChunk);
+		boolean shouldRemove = false;
+		synchronized (TELEPORT_TICKET_REFS) {
+			int refs = TELEPORT_TICKET_REFS.getOrDefault(key, 0);
+			if (refs <= 1) {
+				TELEPORT_TICKET_REFS.remove(key);
+				shouldRemove = refs > 0;
+			} else {
+				TELEPORT_TICKET_REFS.put(key, refs - 1);
+			}
+		}
+		if (shouldRemove) {
+			req.targetLevel.getChunkSource().removeTicketWithRadius(
+					TicketType.PORTAL, req.originChunk, TELEPORT_TICKET_RADIUS);
+		}
+	}
+
+	private static void releaseAllTeleportTickets() {
+		for (PendingTeleport req : PENDING_TELEPORTS.values()) {
+			releaseTeleportTicket(req);
+		}
+		synchronized (TELEPORT_TICKET_REFS) {
+			TELEPORT_TICKET_REFS.clear();
+		}
+	}
+
+	private static void prepareSafeLandingPad(ServerLevel level, BlockPos landing) {
+		if (!level.isLoaded(landing)) {
+			return;
+		}
+		if (level.getBlockState(landing.below()).canBeReplaced()) {
+			level.setBlock(landing.below(), Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		level.setBlock(landing, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		level.setBlock(landing.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+	}
+
+	private static void teleportPlayerSafely(ServerPlayer player, ServerLevel targetLevel, BlockPos landing) {
+		player.resetFallDistance();
+		player.teleportTo(targetLevel,
+				landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
+				Set.<Relative>of(), 0.0F, 0.0F, true);
+	}
+
+	/**
+	 * Legacy synchronous helper retained only for existing already-loaded small S05 GameTests.
+	 * Commands MUST use {@link #requestTeleportToFlag(ServerPlayer, ServerLevel, int)} instead.
+	 */
+	@Deprecated
 	public static BlockPos ensureGeneratedForTeleport(ServerLevel level, int flagIndex) {
 		MageArenaWorldData data = MageArenaWorldData.get(level.getServer());
 		FlagSite site = data.findFlagSite(flagIndex).orElseThrow(() ->

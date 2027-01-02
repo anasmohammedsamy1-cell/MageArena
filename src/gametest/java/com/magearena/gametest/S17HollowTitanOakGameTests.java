@@ -9,13 +9,21 @@ import com.magearena.mobs.AncientTreantMath;
 import com.magearena.mobs.S17Bosses;
 import com.magearena.spell.SpellRules;
 import com.magearena.world.MageArenaWorldData;
+import com.magearena.world.build.BlockOp;
+import com.magearena.world.build.BuildBuffer;
+import com.magearena.world.build.Palette;
+import com.magearena.world.build.PlacementJobState;
+import com.magearena.world.build.PlacementScheduler;
+import com.magearena.world.build.ProceduralBuilder;
 import com.magearena.world.dungeon.DungeonEngine;
 import com.magearena.world.dungeon.DungeonRules;
 import com.magearena.world.dungeon.DungeonState;
 import com.magearena.world.dungeon.FlagSiteGenerator;
 import com.magearena.world.dungeon.oak.HollowTitanOakBuilder;
 import com.magearena.world.dungeon.oak.HollowTitanOakLayout;
+import com.magearena.world.flag.FlagChainService;
 import com.magearena.world.flag.FlagProgress;
+import com.magearena.world.flag.FlagSite;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,17 +33,27 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 
 /**
  * Isolated GameTests for S17: Hollow Titan Oak (Flag Dungeon 1) and Ancient Treant boss.
  */
 public class S17HollowTitanOakGameTests {
 	private static final String ENV = "mage_arena_gametest:s17_hollow_titan_oak";
+	private static final String TP_FLAG_ENV = "mage_arena_gametest:s17_tp_flag_async";
 
 	@GameTest(environment = ENV, maxTicks = 100)
 	public void s17_ancient_treant_boss_tag_stats_and_spec06_immunities(GameTestHelper h) {
@@ -376,5 +394,448 @@ public class S17HollowTitanOakGameTests {
 				&& finished.isHollowTitanOak() && finished.nestSpawners().equals(expectedNests),
 				"withFlagRiseCompleted() must clear unlockPending and preserve structureId/nestSpawners");
 		h.succeed();
+	}
+
+	@GameTest(environment = TP_FLAG_ENV, maxTicks = 120)
+	public void s17_tp_flag_is_non_blocking_deduplicates_and_keeps_server_alive(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		var worldCfg = ConfigManager.get().world;
+
+		FlagSite originalSite = data.findFlagSite(1).orElseThrow();
+		List<DungeonState> originalDungeons = data.dungeons().stream().filter(d -> d.flagIndex() == 1).toList();
+		String jobName = FlagSiteGenerator.jobNameFor(1);
+		PlacementJobState originalJob = data.findPlacementJob(jobName).orElse(null);
+		int oldPlanOps = worldCfg.naturalPlanMaxOperationsPerTick;
+		int oldPlanMs = worldCfg.naturalPlanTimeBudgetMillis;
+		int oldPlaceOps = worldCfg.maxBlocksPerPlacementTick;
+		int oldPlaceMs = worldCfg.placementTimeBudgetMillis;
+
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos testOrigin = h.absolutePos(new BlockPos(2, 64, 2));
+		BlockPos farUntouched = testOrigin.offset(2048, 0, 2048);
+		BlockPos zombiePos = h.absolutePos(new BlockPos(6, 65, 6));
+		BlockPos logPos = h.absolutePos(new BlockPos(8, 65, 6));
+
+		for (int dx = -1; dx <= 3; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				level.setBlock(zombiePos.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+				level.setBlock(zombiePos.offset(dx, 2, dz), Blocks.STONE.defaultBlockState(), 3);
+			}
+		}
+		level.setBlock(logPos, Blocks.OAK_LOG.defaultBlockState(), 3);
+		Zombie zombie = new Zombie(EntityTypes.ZOMBIE, level);
+		zombie.setPos(zombiePos.getX() + 0.5, zombiePos.getY(), zombiePos.getZ() + 0.5);
+		level.addFreshEntity(zombie);
+		int initialZombieTicks = zombie.tickCount;
+
+		worldCfg.naturalPlanMaxOperationsPerTick = 16;
+		worldCfg.naturalPlanTimeBudgetMillis = 4;
+		worldCfg.maxBlocksPerPlacementTick = 16;
+		worldCfg.placementTimeBudgetMillis = 4;
+
+		FlagSiteGenerator.clearTransient();
+		PlacementScheduler.clear();
+		data.removePlacementJob(jobName);
+		data.removeDungeon(1, testOrigin);
+		FlagSiteGenerator.register(1, HollowTitanOakLayout.STRUCTURE_ID, HollowTitanOakBuilder.PROVIDER);
+		data.updateFlagSite(new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
+				testOrigin.getX(), testOrigin.getY(), testOrigin.getZ(), "minecraft:forest", false, false, false,
+				FlagSite.STATE_UNPLACED, ""));
+
+		FlagSiteGenerator.TeleportRequestResult first = FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+		FlagSite afterFirst = data.findFlagSite(1).orElseThrow();
+		boolean jobInFlight = HollowTitanOakBuilder.PROVIDER.isPendingNatural(jobName)
+				|| PlacementScheduler.hasJob(jobName);
+		FlagSiteGenerator.TeleportRequestResult second = FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+
+		h.assertTrue(first.status() == FlagSiteGenerator.TeleportRequestStatus.STARTED_GENERATION,
+				"First tp_flag request must start async generation, got " + first.status());
+		h.assertTrue(afterFirst.isPlacing() && !afterFirst.isPlaced(),
+				"tp_flag must leave Flag 1 in PLACING state instead of stamping synchronously");
+		h.assertTrue(jobInFlight, "tp_flag must enqueue an async natural job or placement job");
+		h.assertTrue(!level.isLoaded(farUntouched), "tp_flag must never force-load unrelated chunks");
+		h.assertTrue(second.status() == FlagSiteGenerator.TeleportRequestStatus.ALREADY_IN_PROGRESS,
+				"Repeated tp_flag request must deduplicate instead of cancelling/restarting, got " + second.status());
+		if (!first.awaitingArrival()) {
+			h.assertTrue(player.blockPosition().distSqr(first.landing()) <= 9.0,
+					"Loaded landing must teleport player safely to Hollow Titan Oak entrance");
+		} else {
+			h.assertTrue(FlagSiteGenerator.hasPendingTeleport(player.getUUID()),
+					"Unloaded landing must register a pending teleport request");
+		}
+
+		h.runAfterDelay(10, () -> {
+			level.destroyBlock(logPos, true, player);
+			h.runAfterDelay(4, () -> {
+				try {
+					FlagSite duringGen = data.findFlagSite(1).orElseThrow();
+					h.assertTrue(zombie.isAlive() && zombie.tickCount > initialZombieTicks,
+							"Entities must keep ticking while S17 generates asynchronously");
+					List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class,
+							AABB.ofSize(Vec3.atCenterOf(logPos), 5.0, 5.0, 5.0));
+					h.assertTrue(!drops.isEmpty(),
+							"Breaking a block during S17 generation must produce item drops");
+					h.assertTrue(duringGen.isPlacing() && !duringGen.isPlaced(),
+							"Hollow Titan Oak must progress across ticks instead of completing instantly");
+				} finally {
+					zombie.discard();
+					for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
+							AABB.ofSize(Vec3.atCenterOf(logPos), 6.0, 6.0, 6.0))) {
+						item.discard();
+					}
+					restoreFlag1State(data, player, jobName, originalSite, originalDungeons, originalJob);
+					worldCfg.naturalPlanMaxOperationsPerTick = oldPlanOps;
+					worldCfg.naturalPlanTimeBudgetMillis = oldPlanMs;
+					worldCfg.maxBlocksPerPlacementTick = oldPlaceOps;
+					worldCfg.placementTimeBudgetMillis = oldPlaceMs;
+				}
+				h.succeed();
+			});
+		});
+	}
+
+	@GameTest(environment = TP_FLAG_ENV, maxTicks = 40)
+	public void s17_tp_flag_unloaded_chunk_defers_without_force_loading_and_cleans_up(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+
+		FlagSite originalSite = data.findFlagSite(1).orElseThrow();
+		List<DungeonState> originalDungeons = data.dungeons().stream().filter(d -> d.flagIndex() == 1).toList();
+		String jobName = FlagSiteGenerator.jobNameFor(1);
+		PlacementJobState originalJob = data.findPlacementJob(jobName).orElse(null);
+
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos farOrigin = new BlockPos(4096, 64, 4096);
+		if (level.isLoaded(farOrigin)) {
+			farOrigin = new BlockPos(8192, 64, 8192);
+		}
+		AtomicInteger scheduleCalls = new AtomicInteger();
+		AtomicInteger immediateCalls = new AtomicInteger();
+		AtomicInteger cancelCalls = new AtomicInteger();
+
+		try {
+			FlagSiteGenerator.clearTransient();
+			PlacementScheduler.clear();
+			data.removePlacementJob(jobName);
+			data.updateFlagSite(new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
+					farOrigin.getX(), farOrigin.getY(), farOrigin.getZ(), "minecraft:forest", false, false, false,
+					FlagSite.STATE_UNPLACED, ""));
+			FlagSiteGenerator.register(1, HollowTitanOakLayout.STRUCTURE_ID,
+					countingProvider(scheduleCalls, immediateCalls, cancelCalls));
+
+			FlagSiteGenerator.TeleportRequestResult first = FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+			h.assertTrue(first.status() == FlagSiteGenerator.TeleportRequestStatus.STARTED_GENERATION,
+					"Unloaded origin tp_flag must report STARTED_GENERATION");
+			h.assertTrue(first.awaitingArrival(), "Unloaded origin must defer arrival asynchronously");
+			h.assertTrue(!level.isLoaded(farOrigin), "tp_flag must NOT force-load farOrigin synchronously");
+			h.assertTrue(FlagSiteGenerator.hasPendingTeleport(player.getUUID()),
+					"Pending teleport must be tracked for player");
+			h.assertTrue(FlagSiteGenerator.pendingTeleportCount() == 1,
+					"Expected exactly 1 pending teleport");
+			h.assertTrue(scheduleCalls.get() == 0 && immediateCalls.get() == 0 && cancelCalls.get() == 0,
+					"Unloaded origin must neither schedule immediately nor run buildImmediate/cancel");
+
+			FlagSiteGenerator.TeleportRequestResult duplicate = FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+			h.assertTrue(duplicate.status() == FlagSiteGenerator.TeleportRequestStatus.ALREADY_IN_PROGRESS,
+					"Repeated unloaded tp_flag request must deduplicate");
+			h.assertTrue(FlagSiteGenerator.pendingTeleportCount() == 1,
+					"Deduplicated request must keep pending count at 1");
+
+			FlagSiteGenerator.onPlayerDisconnect(player.getUUID());
+			h.assertTrue(!FlagSiteGenerator.hasPendingTeleport(player.getUUID())
+					&& FlagSiteGenerator.pendingTeleportCount() == 0,
+					"Disconnect must clear pending teleport and release its chunk ticket");
+		} finally {
+			restoreFlag1State(data, player, jobName, originalSite, originalDungeons, originalJob);
+		}
+		h.succeed();
+	}
+
+	@GameTest(environment = TP_FLAG_ENV, maxTicks = 60)
+	public void s17_tp_flag_reuses_placing_job_and_never_regenerates_cleared(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		var worldCfg = ConfigManager.get().world;
+
+		FlagSite originalSite = data.findFlagSite(1).orElseThrow();
+		List<DungeonState> originalDungeons = data.dungeons().stream().filter(d -> d.flagIndex() == 1).toList();
+		String jobName = FlagSiteGenerator.jobNameFor(1);
+		PlacementJobState originalJob = data.findPlacementJob(jobName).orElse(null);
+		int oldPlaceOps = worldCfg.maxBlocksPerPlacementTick;
+		int oldPlaceMs = worldCfg.placementTimeBudgetMillis;
+
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos testOrigin = h.absolutePos(new BlockPos(10, 64, 10));
+		AtomicInteger scheduleCalls = new AtomicInteger();
+		AtomicInteger immediateCalls = new AtomicInteger();
+		AtomicInteger cancelCalls = new AtomicInteger();
+
+		try {
+			worldCfg.maxBlocksPerPlacementTick = 2;
+			worldCfg.placementTimeBudgetMillis = 50;
+			FlagSiteGenerator.clearTransient();
+			PlacementScheduler.clear();
+			data.removePlacementJob(jobName);
+			FlagSiteGenerator.register(1, HollowTitanOakLayout.STRUCTURE_ID,
+					countingProvider(scheduleCalls, immediateCalls, cancelCalls));
+
+			// Part A: Resume persisted PLACING job without replanning or cancelling.
+			List<BlockOp> ops = List.of(
+					new BlockOp(testOrigin.above(1), Blocks.COBBLESTONE.defaultBlockState()),
+					new BlockOp(testOrigin.above(2), Blocks.COBBLESTONE.defaultBlockState()),
+					new BlockOp(testOrigin.above(3), Blocks.COBBLESTONE.defaultBlockState()),
+					new BlockOp(testOrigin.above(4), Blocks.COBBLESTONE.defaultBlockState()));
+			for (BlockOp op : ops) {
+				level.setBlock(op.pos(), Blocks.AIR.defaultBlockState(), 3);
+			}
+			data.updateFlagSite(new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
+					testOrigin.getX(), testOrigin.getY(), testOrigin.getZ(), "minecraft:forest", false, false, false,
+					FlagSite.STATE_PLACING, HollowTitanOakLayout.STRUCTURE_ID));
+			data.putPlacementJob(new PlacementJobState(jobName, level.dimension().identifier().toString(),
+					1, testOrigin, ops));
+
+			FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+			h.assertTrue(scheduleCalls.get() == 0 && immediateCalls.get() == 0 && cancelCalls.get() == 0,
+					"Resuming a PLACING site must never replan, cancel, or call buildImmediate");
+			h.assertTrue(PlacementScheduler.hasJob(jobName),
+					"Resumed PLACING job must be active in PlacementScheduler");
+
+			PlacementScheduler.tick(server);
+			h.assertTrue(countCobble(level, ops) == 2,
+					"Placement tick must honor maxBlocksPerPlacementTick=2");
+			h.assertTrue(data.findPlacementJob(jobName).orElseThrow().remainingOps().size() == 2,
+					"Durable placement queue must retain remaining 2 ops mid-placement");
+			h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
+					"Site must remain PLACING until final op finishes");
+
+			PlacementScheduler.tick(server);
+			h.assertTrue(countCobble(level, ops) == 4, "Second tick must place final 2 ops");
+			h.assertTrue(data.findPlacementJob(jobName).isEmpty(), "Completed job snapshot must be removed");
+			h.assertTrue(data.findFlagSite(1).orElseThrow().isPlaced(), "Completed site must transition to PLACED");
+
+			// Part B: Cleared dungeon site must never regenerate or overwrite.
+			scheduleCalls.set(0);
+			immediateCalls.set(0);
+			cancelCalls.set(0);
+			data.updateFlagSite(new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
+					testOrigin.getX(), testOrigin.getY(), testOrigin.getZ(), "minecraft:forest", false, true, true,
+					FlagSite.STATE_PLACED, HollowTitanOakLayout.STRUCTURE_ID));
+			FlagSiteGenerator.TeleportRequestResult clearedRes = FlagSiteGenerator.requestTeleportToFlag(player, level, 1);
+			h.assertTrue(clearedRes.status() == FlagSiteGenerator.TeleportRequestStatus.TELEPORTED_EXISTING,
+					"Cleared site must report TELEPORTED_EXISTING");
+			h.assertTrue(scheduleCalls.get() == 0 && immediateCalls.get() == 0 && cancelCalls.get() == 0,
+					"Cleared site must NEVER regenerate or call buildImmediate");
+			h.assertTrue(!PlacementScheduler.hasJob(jobName) && data.findFlagSite(1).orElseThrow().clearedOnce(),
+					"Cleared flag must remain clearedOnce with no active job");
+		} finally {
+			worldCfg.maxBlocksPerPlacementTick = oldPlaceOps;
+			worldCfg.placementTimeBudgetMillis = oldPlaceMs;
+			restoreFlag1State(data, player, jobName, originalSite, originalDungeons, originalJob);
+		}
+		h.succeed();
+	}
+
+	@GameTest(environment = TP_FLAG_ENV, maxTicks = 60)
+	public void s17_natural_plan_and_placement_budgets_respected_and_s13_deferral_intact(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		var server = level.getServer();
+		FlagChainService.ensureInitialized(server);
+		MageArenaWorldData data = MageArenaWorldData.get(server);
+		var worldCfg = ConfigManager.get().world;
+
+		FlagSite originalSite = data.findFlagSite(1).orElseThrow();
+		List<DungeonState> originalDungeons = data.dungeons().stream().filter(d -> d.flagIndex() == 1).toList();
+		String flagJobName = FlagSiteGenerator.jobNameFor(1);
+		PlacementJobState originalJob = data.findPlacementJob(flagJobName).orElse(null);
+		int oldPlaceOps = worldCfg.maxBlocksPerPlacementTick;
+		int oldPlaceMs = worldCfg.placementTimeBudgetMillis;
+
+		String timeJob = "s17_time_budget_test";
+		String deferJob = "s17_unloaded_defer_test";
+		BlockPos base = h.absolutePos(new BlockPos(14, 64, 14));
+		BlockPos unloadedPos = new BlockPos(8192, 64, 8192);
+		AtomicInteger scheduleCalls = new AtomicInteger();
+		AtomicInteger immediateCalls = new AtomicInteger();
+		AtomicInteger cancelCalls = new AtomicInteger();
+
+		try {
+			h.assertTrue(ConfigManager.tunables().find("world.naturalPlanMaxOperationsPerTick").isPresent(),
+					"naturalPlanMaxOperationsPerTick tunable must be registered");
+			h.assertTrue(ConfigManager.tunables().find("world.naturalPlanTimeBudgetMillis").isPresent(),
+					"naturalPlanTimeBudgetMillis tunable must be registered");
+			h.assertTrue(ConfigManager.tunables().find("world.maxBlocksPerPlacementTick").isPresent(),
+					"maxBlocksPerPlacementTick tunable must be registered");
+			h.assertTrue(ConfigManager.tunables().find("world.placementTimeBudgetMillis").isPresent(),
+					"placementTimeBudgetMillis tunable must be registered");
+
+			// 1. FoundationCursor stops at maxSteps budget.
+			ProceduralBuilder.FoundationCursor cursor = new ProceduralBuilder.FoundationCursor(
+					base.getX(), base.getZ(), base.getX() + 4, base.getZ() + 4, base.getY(), 6, level.getMinY() + 2);
+			int steps = new ProceduralBuilder(new BuildBuffer(), 123L).adaptTerrainFoundation(
+					level, cursor, Palette.single(Blocks.COBBLESTONE.defaultBlockState()), 5, Long.MAX_VALUE);
+			h.assertTrue(steps == 5 && !cursor.isFinished(),
+					"FoundationCursor must stop after exact maxSteps budget (got " + steps + ")");
+
+			// 2. Placement time budget stops after 1 op when elapsed clock exceeds 1ms.
+			PlacementScheduler.clear();
+			worldCfg.maxBlocksPerPlacementTick = 10;
+			worldCfg.placementTimeBudgetMillis = 1;
+			BuildBuffer timeBuf = new BuildBuffer();
+			List<BlockOp> timeOps = List.of(
+					new BlockOp(base.above(1), Blocks.COBBLESTONE.defaultBlockState()),
+					new BlockOp(base.above(2), Blocks.COBBLESTONE.defaultBlockState()),
+					new BlockOp(base.above(3), Blocks.COBBLESTONE.defaultBlockState()));
+			for (BlockOp op : timeOps) {
+				level.setBlock(op.pos(), Blocks.AIR.defaultBlockState(), 3);
+				timeBuf.set(op.pos(), op.state());
+			}
+			PlacementScheduler.enqueue(timeJob, level, timeBuf, null);
+			AtomicLong fakeClock = new AtomicLong(0L);
+			PlacementScheduler.tick(server, () -> fakeClock.getAndAdd(10_000_000L));
+			h.assertTrue(countCobble(level, timeOps) == 1,
+					"placementTimeBudgetMillis must stop placement after 1 op on clock overrun");
+			PlacementScheduler.cancelJob(timeJob);
+
+			// 3. Unloaded block op is deferred in durable queue without force-loading.
+			if (!level.isLoaded(unloadedPos)) {
+				worldCfg.maxBlocksPerPlacementTick = 2;
+				worldCfg.placementTimeBudgetMillis = 50;
+				BuildBuffer deferBuf = new BuildBuffer();
+				List<BlockOp> loadedOps = List.of(
+						new BlockOp(base.east(2).above(1), Blocks.COBBLESTONE.defaultBlockState()),
+						new BlockOp(base.east(2).above(2), Blocks.COBBLESTONE.defaultBlockState()));
+				for (BlockOp op : loadedOps) {
+					level.setBlock(op.pos(), Blocks.AIR.defaultBlockState(), 3);
+					deferBuf.set(op.pos(), op.state());
+				}
+				deferBuf.set(unloadedPos, Blocks.COBBLESTONE.defaultBlockState());
+				PlacementScheduler.enqueueNatural(deferJob, level, base, 1, deferBuf, null);
+				for (int i = 0; i < 4; i++) {
+					PlacementScheduler.tick(server);
+				}
+				h.assertTrue(!level.isLoaded(unloadedPos),
+						"PlacementScheduler must never force-load unloaded target chunk");
+				h.assertTrue(countCobble(level, loadedOps) == 2,
+						"Loaded ops must still complete even while an unloaded op is deferred");
+				List<BlockOp> remaining = data.findPlacementJob(deferJob).orElseThrow().remainingOps();
+				h.assertTrue(remaining.size() == 1 && remaining.get(0).pos().equals(unloadedPos),
+						"Unloaded op must remain safely deferred in durable queue");
+				PlacementScheduler.cancelJob(deferJob);
+			}
+
+			// 4. S13 CHUNK_LOAD deferral remains intact (never schedules inline or on same tick).
+			FlagSiteGenerator.clearTransient();
+			data.removePlacementJob(flagJobName);
+			data.updateFlagSite(new FlagSite(1, "hollow_titan_oak", level.dimension().identifier().toString(),
+					base.getX(), base.getY(), base.getZ(), "minecraft:forest", false, false, false,
+					FlagSite.STATE_UNPLACED, ""));
+			FlagSiteGenerator.register(1, HollowTitanOakLayout.STRUCTURE_ID,
+					countingProvider(scheduleCalls, immediateCalls, cancelCalls));
+			boolean queued = FlagSiteGenerator.onChunkLoad(level, base.getX() >> 4, base.getZ() >> 4);
+			FlagSiteGenerator.onServerTickStart(server);
+			h.assertTrue(queued && scheduleCalls.get() == 0,
+					"S13 CHUNK_LOAD must defer scheduling past the callback tick");
+			h.assertTrue(FlagSite.STATE_UNPLACED.equals(data.findFlagSite(1).orElseThrow().placementState()),
+					"S13 CHUNK_LOAD must not mutate site state inline");
+
+			h.runAfterDelay(4, () -> {
+				try {
+					h.assertTrue(scheduleCalls.get() == 1 && immediateCalls.get() == 0,
+							"Deferred S13 CHUNK_LOAD must schedule exactly once on a later tick");
+					h.assertTrue(data.findFlagSite(1).orElseThrow().isPlacing(),
+							"Scheduled S13 site must transition to PLACING");
+				} finally {
+					PlacementScheduler.cancelJob(timeJob);
+					PlacementScheduler.cancelJob(deferJob);
+					worldCfg.maxBlocksPerPlacementTick = oldPlaceOps;
+					worldCfg.placementTimeBudgetMillis = oldPlaceMs;
+					restoreFlag1State(data, null, flagJobName, originalSite, originalDungeons, originalJob);
+				}
+				h.succeed();
+			});
+		} catch (RuntimeException ex) {
+			PlacementScheduler.cancelJob(timeJob);
+			PlacementScheduler.cancelJob(deferJob);
+			worldCfg.maxBlocksPerPlacementTick = oldPlaceOps;
+			worldCfg.placementTimeBudgetMillis = oldPlaceMs;
+			restoreFlag1State(data, null, flagJobName, originalSite, originalDungeons, originalJob);
+			throw ex;
+		}
+	}
+
+	private static FlagSiteGenerator.StructureProvider countingProvider(AtomicInteger scheduleCalls,
+			AtomicInteger immediateCalls, AtomicInteger cancelCalls) {
+		return new FlagSiteGenerator.StructureProvider() {
+			@Override
+			public int schedule(String jobName, ServerLevel level, BlockPos origin, int flagIndex, long seed,
+					LongConsumer onCompleteTotalMs) {
+				scheduleCalls.incrementAndGet();
+				return 1;
+			}
+
+			@Override
+			public long buildImmediate(ServerLevel level, BlockPos origin, int flagIndex, long seed) {
+				immediateCalls.incrementAndGet();
+				return 0L;
+			}
+
+			@Override
+			public boolean isPendingNatural(String jobName) {
+				return false;
+			}
+
+			@Override
+			public void cancelNatural(String jobName) {
+				cancelCalls.incrementAndGet();
+			}
+
+			@Override
+			public BlockPos entranceLanding(BlockPos origin) {
+				return HollowTitanOakBuilder.PROVIDER.entranceLanding(origin);
+			}
+		};
+	}
+
+	private static int countCobble(ServerLevel level, List<BlockOp> ops) {
+		int placed = 0;
+		for (BlockOp op : ops) {
+			if (level.getBlockState(op.pos()).is(Blocks.COBBLESTONE)) {
+				placed++;
+			}
+		}
+		return placed;
+	}
+
+	private static void restoreFlag1State(MageArenaWorldData data, ServerPlayer player, String jobName,
+			FlagSite originalSite, List<DungeonState> originalDungeons, PlacementJobState originalJob) {
+		if (player != null) {
+			FlagSiteGenerator.onPlayerDisconnect(player.getUUID());
+		}
+		FlagSiteGenerator.clearTransient();
+		PlacementScheduler.clear();
+		data.removePlacementJob(jobName);
+		if (originalJob != null) {
+			data.putPlacementJob(originalJob);
+		}
+		for (DungeonState d : List.copyOf(data.dungeons())) {
+			if (d.flagIndex() == 1) {
+				data.removeDungeon(1, d.origin());
+			}
+		}
+		for (DungeonState d : originalDungeons) {
+			data.putDungeon(d);
+		}
+		data.updateFlagSite(originalSite);
+		FlagSiteGenerator.register(1, HollowTitanOakLayout.STRUCTURE_ID, HollowTitanOakBuilder.PROVIDER);
 	}
 }

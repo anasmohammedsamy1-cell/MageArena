@@ -43,9 +43,7 @@ import com.magearena.world.flag.FlagChainService;
 import com.magearena.world.flag.FlagDefinition;
 import com.magearena.world.flag.FlagProgress;
 import com.magearena.world.flag.FlagSite;
-import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.Level;
-import java.util.Set;
 
 /**
  * Root command /mage.
@@ -386,7 +384,7 @@ public final class MageCommands {
 		return 1;
 	}
 
-	/** Dev-only OP command: loads target site chunks, ensures the dungeon is generated, and teleports safely to its entrance. */
+	/** Dev-only OP command: schedules async generation if needed and teleports safely without blocking the server. */
 	private static int tpToFlag(CommandContext<CommandSourceStack> ctx, int flagIndex) throws CommandSyntaxException {
 		ServerPlayer player = player(ctx);
 		var server = ctx.getSource().getServer();
@@ -404,15 +402,49 @@ public final class MageCommands {
 			return 0;
 		}
 		try {
-			BlockPos landing = FlagSiteGenerator.ensureGeneratedForTeleport(targetLevel, flagIndex);
-			player.resetFallDistance();
-			player.teleportTo(targetLevel,
-					landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
-					Set.<Relative>of(), 0.0F, 0.0F, true);
+			FlagSiteGenerator.TeleportRequestResult result =
+					FlagSiteGenerator.requestTeleportToFlag(player, targetLevel, flagIndex);
 			Component flagName = Component.translatable(FlagDefinition.byIndex(flagIndex).nameKey());
-			ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.done",
-					flagIndex, flagName, site.dimensionId(), landing.getX(), landing.getY(), landing.getZ()), false);
-			return 1;
+			return switch (result.status()) {
+				case INVALID_STATE -> {
+					ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.failed",
+							flagIndex, "invalid state or missing provider"));
+					yield 0;
+				}
+				case TELEPORTED_EXISTING -> {
+					if (!result.awaitingArrival()) {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.done",
+								flagIndex, flagName, site.dimensionId(),
+								result.landing().getX(), result.landing().getY(), result.landing().getZ()), false);
+					} else {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.already_pending",
+								flagIndex, flagName), false);
+					}
+					yield 1;
+				}
+				case STARTED_GENERATION -> {
+					if (result.awaitingArrival()) {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.started",
+								flagIndex, flagName), false);
+					} else {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.arrived_generating",
+								flagIndex, flagName, site.dimensionId(),
+								result.landing().getX(), result.landing().getY(), result.landing().getZ()), false);
+					}
+					yield 1;
+				}
+				case ALREADY_IN_PROGRESS -> {
+					if (result.awaitingArrival()) {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.already_pending",
+								flagIndex, flagName), false);
+					} else {
+						ctx.getSource().sendSuccess(() -> Component.translatable("mage_arena.command.tp_flag.arrived_generating",
+								flagIndex, flagName, site.dimensionId(),
+								result.landing().getX(), result.landing().getY(), result.landing().getZ()), false);
+					}
+					yield 1;
+				}
+			};
 		} catch (RuntimeException ex) {
 			MageArena.LOGGER.error("tp_flag {} failed", flagIndex, ex);
 			ctx.getSource().sendFailure(Component.translatable("mage_arena.command.tp_flag.failed",

@@ -198,13 +198,17 @@ public final class PlacementScheduler {
 					job.level.setBlock(op.pos(), op.state(), Block.UPDATE_CLIENTS);
 					operationsLeft--;
 				}
-				List<BlockOp> remaining = new ArrayList<>(job.queue);
-				remaining.addAll(job.deferred);
-				remaining = BuildBuffer.sortedOps(remaining);
-				if (remaining.isEmpty()) {
+				int totalRemaining = job.queue.size() + job.deferred.size();
+				if (totalRemaining == 0) {
 					it.remove();
 					completions.add(new Completion(job, (System.nanoTime() - job.startNs) / 1_000_000L));
-				} else {
+				} else if (job.durable != null && (totalRemaining <= 4096 || (server.getTickCount() % 20) == 0)) {
+					List<BlockOp> remaining = new ArrayList<>(totalRemaining);
+					remaining.addAll(job.queue);
+					if (!job.deferred.isEmpty()) {
+						remaining.addAll(job.deferred);
+						remaining = BuildBuffer.sortedOps(remaining);
+					}
 					progress.add(new Progress(job, List.copyOf(remaining)));
 				}
 			}

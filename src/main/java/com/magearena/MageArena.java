@@ -239,6 +239,7 @@ public final class MageArena implements ModInitializer {
 			com.magearena.items.ToolManager.clearPlayerState(player);
 			com.magearena.relic.RelicService.clearPlayerState(player, true);
 			com.magearena.companion.CompanionService.onPlayerDisconnect(server, player);
+			FlagSiteGenerator.onPlayerDisconnect(player.getUUID());
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
 				FlagSiteGenerator.onChunkLoad(world,
